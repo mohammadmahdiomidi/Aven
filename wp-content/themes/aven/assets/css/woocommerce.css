@@ -248,6 +248,41 @@ label.f .field { width: 100%; color: var(--ink); }
 .pw-login[open] { max-width: none; }
 .woocommerce-account:not(.logged-in) .woocommerce form.login, .woocommerce-account:not(.logged-in) .woocommerce form.register { border-radius: 0; border-color: var(--line); background: var(--wh); }
 
+/* بنر دسته */
+.cat-banner { position: relative; margin: 0 0 32px; aspect-ratio: 21 / 8; overflow: hidden; background: var(--ink); color: var(--iv); }
+.cat-banner .cb-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cat-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to left, rgba(26, 26, 26, .62), rgba(26, 26, 26, 0) 60%); }
+.cat-banner .cb-tx { position: absolute; inset-block-end: clamp(20px, 4vw, 48px); inset-inline-start: clamp(20px, 4vw, 56px); z-index: 1; max-width: 30em; }
+.cat-banner h1 { color: var(--iv); }
+.cat-banner p { margin: 8px 0 0; font-weight: 300; opacity: .9; }
+
+/* «موجود شد، خبرم کن» */
+.notify { margin: 14px 0 0; }
+.notify .link { background: none; border: 0; padding: 0; color: var(--an); text-decoration: underline; font-size: 14.5px; min-height: 32px; text-align: start; }
+.notify-form { display: grid; gap: 12px; margin-top: 10px; padding: 16px; background: var(--wh); border: 1px solid var(--line); }
+.notify-form[hidden] { display: none; }
+.notify-form .btn { min-height: 44px; }
+.notify-form .msg { margin: 0; font-size: 14px; color: var(--an); min-height: 1.4em; }
+
+/* نوار خرید ثابت موبایل */
+.buybar { display: none; }
+@media (max-width: 820px) {
+	.buybar { display: flex; position: fixed; inset-inline: 0; bottom: 0; z-index: 35; gap: 12px; align-items: center; padding: 10px max(4vw, 14px) calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--iv); border-top: 1px solid var(--line); transform: translateY(110%); transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
+	.buybar.on { transform: none; }
+	.buybar .bb-info { flex: 1; display: grid; line-height: 1.4; min-width: 0; }
+	.buybar .bb-t { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.buybar .bb-p { font-size: 14px; color: var(--mute); white-space: nowrap; }
+	.buybar .bb-p del { opacity: .6; }
+	.buybar .btn { min-height: 46px; padding: 0 20px; flex: none; }
+	.single-product .site-footer { padding-bottom: 96px; }
+}
+
+/* هدیه در تسویه‌حساب و جزئیات سفارش */
+.woocommerce-additional-fields .aven-gift { padding: 14px 16px !important; border: 1px solid var(--line); background: var(--iv); }
+.woocommerce-additional-fields .aven-gift label { display: flex; gap: 10px; align-items: center; color: var(--ink) !important; }
+.woocommerce-additional-fields:has(#aven_gift:not(:checked)) .aven-gift-note { display: none; }
+.aven-gift-box { margin: 16px 0; padding: 14px 16px; border: 1px solid var(--ch); background: var(--wh); }
+
 /* پیام کوتاه */
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 140%); background: var(--ink); color: var(--iv); padding: 12px 22px; z-index: 60; transition: transform .35s, visibility .35s; visibility: hidden; font-size: 15px; }
 .toast.on { transform: translate(-50%, 0); visibility: visible; }

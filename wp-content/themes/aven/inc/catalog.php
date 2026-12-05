@@ -169,3 +169,40 @@ add_action(
 	},
 	5
 );
+
+/* ---------- بنر بالای صفحهٔ دسته ---------- */
+
+/**
+ * اگر برای دسته «تصویر بندانگشتی» گذاشته شده باشد (محصولات > دسته‌ها > ویرایش)، بالای صفحهٔ دسته
+ * یک بنر عریض با نام و توضیح دسته نمایش داده می‌شود. تصویر افقی حدود ۲۴۰۰×۱۰۰۰ پیکسل.
+ */
+function aven_category_banner_image( $term = null ) {
+	$term = $term ? $term : get_queried_object();
+	return ( $term && isset( $term->term_id ) ) ? (int) get_term_meta( $term->term_id, 'thumbnail_id', true ) : 0;
+}
+
+add_filter(
+	'woocommerce_show_page_title',
+	function ( $show ) {
+		return ( is_product_category() && aven_category_banner_image() ) ? false : $show;
+	}
+);
+
+add_action(
+	'woocommerce_archive_description',
+	function () {
+		if ( ! is_product_category() || ! aven_category_banner_image() ) {
+			return;
+		}
+		remove_action( 'woocommerce_archive_description', 'woocommerce_taxonomy_archive_description', 10 );
+		$term = get_queried_object();
+		echo '<header class="cat-banner">';
+		echo wp_get_attachment_image( aven_category_banner_image( $term ), 'full', false, array( 'class' => 'cb-img', 'fetchpriority' => 'high', 'alt' => '' ) );
+		echo '<div class="cb-tx"><h1>' . esc_html( $term->name ) . '</h1>';
+		if ( $term->description ) {
+			echo '<p>' . esc_html( wp_strip_all_tags( $term->description ) ) . '</p>';
+		}
+		echo '</div></header>';
+	},
+	5
+);

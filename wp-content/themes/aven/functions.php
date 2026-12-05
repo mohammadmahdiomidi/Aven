@@ -18,6 +18,10 @@
  *   inc/invoice.php        فاکتور Aven (template-parts/invoice.php)
  *   inc/sms.php            پیامک (کاوه‌نگار، SMS.ir): تنظیمات، پیامک وضعیت سفارش
  *   inc/otp.php            ورود و ثبت‌نام با موبایل و کد یکبارمصرف
+ *   inc/restock.php        «موجود شد، خبرم کن» با پیامک
+ *   inc/gift.php           ارسال به‌عنوان هدیه، متن کارت، برگهٔ بسته‌بندی بدون قیمت
+ *   inc/cache.php          پاک شدن خودکار کش Nginx با هر تغییر (docs/server/nginx-cache.md)
+ *   inc/social.php         پیش‌نمایش لینک (Open Graph) و دکمهٔ شناور مشاوره
  *   inc/pages-content.php  متن پیش‌فرض برگه‌ها و شورت‌کدهای [aven_size_guide] و [aven_contact]
  *   inc/setup-wizard.php   «نمایش > تنظیمات اولیهٔ Aven»: پیکربندی یک‌کلیکی فروشگاه و محصولات نمونه
  *
@@ -26,7 +30,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'AVEN_VERSION', '0.4.1' );
+define( 'AVEN_VERSION', '0.5.0' );
 define( 'AVEN_DIR', get_template_directory() );
 define( 'AVEN_URI', get_template_directory_uri() );
 
@@ -48,7 +52,11 @@ if ( class_exists( 'WooCommerce' ) ) {
 	require AVEN_DIR . '/inc/invoice.php';
 	require AVEN_DIR . '/inc/sms.php';
 	require AVEN_DIR . '/inc/otp.php';
+	require AVEN_DIR . '/inc/restock.php';
+	require AVEN_DIR . '/inc/gift.php';
 }
+require AVEN_DIR . '/inc/cache.php';
+require AVEN_DIR . '/inc/social.php';
 
 if ( is_admin() ) {
 	require AVEN_DIR . '/inc/setup-wizard.php';

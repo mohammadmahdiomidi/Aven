@@ -18,6 +18,13 @@ $aven_cat = aven_product_cat_name( $product );
 	<a class="ph" href="<?php the_permalink(); ?>" aria-label="<?php echo esc_attr( $product->get_name() ); ?>">
 		<?php if ( $product->get_image_id() ) : ?>
 			<?php echo $product->get_image( 'aven-card', array( 'loading' => 'lazy' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+			<?php
+			// عکس دوم گالری (مثلاً پشت لباس یا روی مدل) با رفتن موس روی کارت آرام ظاهر می‌شود.
+			$aven_alt = $product->get_gallery_image_ids();
+			if ( $aven_alt ) {
+				echo wp_get_attachment_image( $aven_alt[0], 'aven-card', false, array( 'class' => 'alt', 'loading' => 'lazy', 'alt' => '', 'aria-hidden' => 'true' ) );
+			}
+			?>
 		<?php else : ?>
 			<span class="ph-empty"><?php echo aven_cat_icon( 'party' ); // phpcs:ignore ?></span>
 		<?php endif; ?>

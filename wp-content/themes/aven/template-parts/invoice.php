@@ -17,6 +17,11 @@ $aven_ship  = (float) $order->get_shipping_total() + (float) $order->get_shippin
 $aven_rate  = (float) aven_opt( 'vat_rate' );
 $aven_date  = $order->get_date_created() ? date_i18n( 'Y/m/d', $order->get_date_created()->getOffsetTimestamp() ) : '';
 $aven_items = $order->get_items();
+// برگهٔ بسته‌بندی: بدون قیمت، با متن کارت هدیه (?slip=1؛ پیوندش در صفحهٔ سفارش پیشخوان).
+$aven_slip  = ! empty( $_GET['slip'] ); // phpcs:ignore WordPress.Security.NonceVerification
+// در برگهٔ بسته‌بندی، اگر نشانی ارسال جداست، گیرنده همان است (مثلاً گیرندهٔ هدیه).
+$aven_to    = ( $aven_slip && $order->has_shipping_address() ) ? 'shipping' : 'billing';
+$aven_get   = fn( $f ) => $order->{"get_{$aven_to}_{$f}"}();
 ?>
 <!DOCTYPE html>
 <html <?php language_attributes(); ?> dir="rtl">
@@ -59,6 +64,9 @@ $aven_items = $order->get_items();
 	.row.big { font-size: 18px; font-weight: 500; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 12px; }
 	.row.small { color: var(--mute); font-size: 13.5px; }
 	.note { font-size: 13px; color: var(--mute); margin-top: 24px; }
+	.gift-card { margin: 28px auto 0; max-width: 460px; border: 1px solid var(--ch); padding: 28px; text-align: center; background: var(--iv); }
+	.gift-card .lg { display: block; direction: ltr; font-size: 30px; }
+	.gift-card p { white-space: pre-line; font-size: 17px; margin: 12px 0 0; }
 	@media (max-width: 600px) { .parties { grid-template-columns: minmax(0, 1fr); } table { font-size: 13px; } th, td { padding: 6px 4px; } }
 	@media print {
 		body { background: #fff; }
@@ -78,7 +86,7 @@ $aven_items = $order->get_items();
 	<div class="ih">
 		<span class="logo"><span class="lg">Aven</span><span class="lc">COLLECTION</span></span>
 		<div>
-			<h1><?php esc_html_e( 'صورتحساب فروش', 'aven' ); ?></h1>
+			<h1><?php echo $aven_slip ? esc_html__( 'برگهٔ بسته‌بندی', 'aven' ) : esc_html__( 'صورتحساب فروش', 'aven' ); ?></h1>
 			<div class="meta">
 				<?php esc_html_e( 'شماره', 'aven' ); ?> <span class="ltr"><?php echo esc_html( $order->get_order_number() ); ?></span><br>
 				<?php esc_html_e( 'تاریخ', 'aven' ); ?> <?php echo esc_html( $aven_date ); ?>
@@ -100,24 +108,24 @@ $aven_items = $order->get_items();
 			<?php if ( aven_opt( 'phone' ) ) : ?><?php esc_html_e( 'تلفن', 'aven' ); ?> <span class="ltr"><?php echo esc_html( aven_opt( 'phone' ) ); ?></span><?php endif; ?>
 		</div>
 		<div>
-			<b><?php esc_html_e( 'خریدار', 'aven' ); ?></b>
-			<?php echo esc_html( trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ) ); ?><br>
+			<b><?php echo $aven_slip ? esc_html__( 'گیرنده', 'aven' ) : esc_html__( 'خریدار', 'aven' ); ?></b>
+			<?php echo esc_html( trim( $aven_get( 'first_name' ) . ' ' . $aven_get( 'last_name' ) ) ); ?><br>
 			<?php
 			echo esc_html(
 				implode(
 					'، ',
 					array_filter(
 						array(
-							aven_state_name( $order->get_billing_country(), $order->get_billing_state() ),
-							$order->get_billing_city(),
-							$order->get_billing_address_1(),
+							aven_state_name( $aven_get( 'country' ), $aven_get( 'state' ) ),
+							$aven_get( 'city' ),
+							$aven_get( 'address_1' ),
 						)
 					)
 				)
 			);
 			?>
 			<br>
-			<?php if ( $order->get_billing_postcode() ) : ?><?php esc_html_e( 'کد پستی', 'aven' ); ?> <span class="ltr"><?php echo esc_html( $order->get_billing_postcode() ); ?></span><br><?php endif; ?>
+			<?php if ( $aven_get( 'postcode' ) ) : ?><?php esc_html_e( 'کد پستی', 'aven' ); ?> <span class="ltr"><?php echo esc_html( $aven_get( 'postcode' ) ); ?></span><br><?php endif; ?>
 			<?php if ( $order->get_billing_phone() ) : ?><?php esc_html_e( 'موبایل', 'aven' ); ?> <span class="ltr"><?php echo esc_html( $order->get_billing_phone() ); ?></span><?php endif; ?>
 		</div>
 	</div>
@@ -128,8 +136,10 @@ $aven_items = $order->get_items();
 				<th><?php esc_html_e( 'ردیف', 'aven' ); ?></th>
 				<th><?php esc_html_e( 'شرح کالا', 'aven' ); ?></th>
 				<th class="num"><?php esc_html_e( 'تعداد', 'aven' ); ?></th>
+				<?php if ( ! $aven_slip ) : ?>
 				<th class="num"><?php esc_html_e( 'قیمت واحد', 'aven' ); ?></th>
 				<th class="num"><?php esc_html_e( 'مبلغ', 'aven' ); ?></th>
+				<?php endif; ?>
 			</tr></thead>
 			<tbody>
 			<?php
@@ -146,14 +156,28 @@ $aven_items = $order->get_items();
 						<?php if ( $aven_sku ) : ?><small class="ltr"><?php echo esc_html( $aven_sku ); ?></small><?php endif; ?>
 					</td>
 					<td class="num"><?php echo esc_html( number_format_i18n( $aven_item->get_quantity() ) ); ?></td>
+					<?php if ( ! $aven_slip ) : ?>
 					<td class="num"><?php echo esc_html( $aven_price( $order->get_item_subtotal( $aven_item, true ) ) ); ?></td>
 					<td class="num"><?php echo esc_html( $aven_price( $order->get_line_subtotal( $aven_item, true ) ) ); ?></td>
+					<?php endif; ?>
 				</tr>
 			<?php endforeach; ?>
 			</tbody>
 		</table>
 	</div>
 
+	<?php if ( $aven_slip ) : ?>
+		<?php if ( 'yes' === $order->get_meta( '_aven_gift' ) ) : ?>
+			<div class="gift-card">
+				<span class="lg">Aven</span>
+				<?php if ( $order->get_meta( '_aven_gift_note' ) ) : ?>
+					<p><?php echo esc_html( $order->get_meta( '_aven_gift_note' ) ); ?></p>
+				<?php else : ?>
+					<p><?php esc_html_e( 'هدیه‌ای برای شما', 'aven' ); ?></p>
+				<?php endif; ?>
+			</div>
+		<?php endif; ?>
+	<?php else : ?>
 	<div class="tot">
 		<div class="row"><span><?php esc_html_e( 'جمع کالاها', 'aven' ); ?></span><span><?php echo esc_html( $aven_price( (float) $order->get_subtotal() + ( $aven_tax > 0 ? (float) $order->get_cart_tax() + (float) $order->get_discount_tax() : 0 ) ) ); ?></span></div>
 		<?php if ( (float) $order->get_total_discount( false ) > 0 ) : ?>
@@ -170,6 +194,8 @@ $aven_items = $order->get_items();
 			<div class="row small"><span><?php esc_html_e( 'شمارهٔ پیگیری پرداخت', 'aven' ); ?></span><span class="ltr"><?php echo esc_html( $order->get_transaction_id() ); ?></span></div>
 		<?php endif; ?>
 	</div>
+
+	<?php endif; ?>
 
 	<p class="note"><?php esc_html_e( 'از خرید شما سپاسگزاریم. Sewn with love, worn with confidence.', 'aven' ); ?></p>
 </div>

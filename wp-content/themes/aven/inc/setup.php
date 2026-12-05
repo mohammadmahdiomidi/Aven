@@ -89,3 +89,19 @@ function aven_resource_hints( $urls, $relation ) {
 	}
 	return $urls;
 }
+
+/**
+ * اندازه‌های کوچک‌شدهٔ عکس‌های JPG/PNG به WebP ساخته می‌شوند (حدود نصف حجم، همان کیفیت).
+ * فایل اصلی بارگذاری‌شده دست نمی‌خورد. فقط روی عکس‌هایی که بعد از این نسخه بارگذاری شوند اثر دارد.
+ */
+add_filter(
+	'image_editor_output_format',
+	function ( $formats ) {
+		if ( function_exists( 'imagewebp' ) || class_exists( 'Imagick' ) ) {
+			$formats['image/jpeg'] = 'image/webp';
+			$formats['image/png']  = 'image/webp';
+		}
+		return $formats;
+	}
+);
+add_filter( 'wp_editor_set_quality', fn( $q, $mime ) => 'image/webp' === $mime ? 82 : $q, 10, 2 );

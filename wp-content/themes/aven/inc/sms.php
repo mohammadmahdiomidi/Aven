@@ -33,6 +33,7 @@ function aven_sms_settings() {
 			'api_key'        => '',
 			'otp_template'   => '',
 			'order_template' => '',
+			'restock_template' => '',
 		)
 	);
 }
@@ -187,6 +188,7 @@ add_action(
 						'api_key'        => sanitize_text_field( $v['api_key'] ?? '' ),
 						'otp_template'   => sanitize_text_field( $v['otp_template'] ?? '' ),
 						'order_template' => sanitize_text_field( $v['order_template'] ?? '' ),
+						'restock_template' => sanitize_text_field( $v['restock_template'] ?? '' ),
 					);
 				},
 			)
@@ -217,6 +219,8 @@ function aven_sms_page() {
 					<p class="description">ملی پیامک: کد عددی الگو (bodyId) با متغیر {0}. کاوه‌نگار: نام الگو با %token%. SMS.ir: شناسهٔ قالب با پارامتر CODE. نمونهٔ متن: «کد ورود شما به Aven: {0}»</p></td></tr>
 				<tr><th><label for="aven-order">الگوی وضعیت سفارش</label></th><td><input id="aven-order" class="regular-text" dir="ltr" name="aven_sms[order_template]" value="<?php echo esc_attr( $s['order_template'] ); ?>">
 					<p class="description">خالی = خاموش. ملی پیامک: {0} شمارهٔ سفارش و {1} وضعیت. کاوه‌نگار: %token% و %token10%. SMS.ir: ORDER و STATUS. نمونه: «سفارش {0} در Aven: {1}»</p></td></tr>
+				<tr><th><label for="aven-restock">الگوی «موجود شد»</label></th><td><input id="aven-restock" class="regular-text" dir="ltr" name="aven_sms[restock_template]" value="<?php echo esc_attr( $s['restock_template'] ); ?>">
+					<p class="description">خالی = فرم «خبرم کنید» نمایش داده نمی‌شود. ملی پیامک: {0} نام محصول و {1} سایز/رنگ. کاوه‌نگار: %token20% و %token10%. SMS.ir: PRODUCT و VARIANT. نمونه: «Aven Collection — محصول {0} در سایز {1} موجود شد.»</p></td></tr>
 			</table>
 			<?php submit_button(); ?>
 		</form>

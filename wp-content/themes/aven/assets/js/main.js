@@ -80,6 +80,40 @@
 			.finally(function () { btn.disabled = false; });
 	});
 
+	// ظاهر شدن نرم بخش‌ها هنگام اسکرول. فقط چیزهایی که هنگام بارگذاری پایین‌تر از صفحه‌اند پنهان می‌شوند،
+	// پس چیزی چشمک نمی‌زند؛ بدون جاوااسکریپت یا با «کاهش حرکت» در سیستم‌عامل، همه‌چیز عادی نمایش داده می‌شود.
+	var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	if (!calm && 'IntersectionObserver' in window) {
+		var io = new IntersectionObserver(function (entries) {
+			entries.forEach(function (en) {
+				if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+			});
+		}, { rootMargin: '0px 0px -8% 0px' });
+		var targets = document.querySelectorAll('.sh, .cats .cat, ul.products li.pc, .edit .fig, .edit .tx, .svc > div, .news .w > div, .cat-banner, .acc-list, .related, .upsells');
+		targets.forEach(function (el, i) {
+			if (el.getBoundingClientRect().top > window.innerHeight) {
+				el.classList.add('rv');
+				if (el.matches('li.pc, .cat, .svc > div')) el.style.transitionDelay = ((i % 4) * 80) + 'ms';
+				io.observe(el);
+			}
+		});
+	}
+
+	// حرکت آرام تصویر هیرو هنگام اسکرول (فقط دسکتاپ).
+	var heroFig = document.querySelector('.hero .fig');
+	if (heroFig && !calm && window.innerWidth > 820) {
+		var ticking = false;
+		window.addEventListener('scroll', function () {
+			if (ticking) return;
+			ticking = true;
+			requestAnimationFrame(function () {
+				var y = Math.min(window.scrollY, 900);
+				heroFig.style.transform = 'translate3d(0,' + (y * 0.12).toFixed(1) + 'px,0)';
+				ticking = false;
+			});
+		}, { passive: true });
+	}
+
 	// جست‌وجو
 	var sBtn = document.getElementById('aven-search-toggle');
 	var sBar = document.getElementById('aven-search');

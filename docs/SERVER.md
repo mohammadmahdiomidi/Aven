@@ -54,5 +54,9 @@ curl -sI https://aven-collection.com | head -1
 for u in rava postgresql@16-main mariadb php8.3-fpm; do echo "$u $(( $(systemctl show -p MemoryCurrent --value $u.service) / 1048576 )) MB"; done
 ```
 
+## کش صفحه
+
+نصب و برگرداندن: [`server/nginx-cache.md`](server/nginx-cache.md). پوشهٔ کش: `/var/cache/nginx/aven`.
+
 ## به‌روزرسانی قالب روی سرور
 از پیشخوان: نمایش > پوسته‌ها > افزودن > بارگذاری فایل zip نسخهٔ جدید (وردپرس می‌پرسد جایگزین شود؛ «جایگزینی» را بزنید).

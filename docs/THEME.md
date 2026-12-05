@@ -29,6 +29,10 @@ aven/
 │   ├── invoice.php            فاکتور (قالبش template-parts/invoice.php)
 │   ├── sms.php                پیامک (کاوه‌نگار، SMS.ir)، پیامک وضعیت سفارش، تنظیمات
 │   ├── otp.php                ورود و ثبت‌نام با موبایل
+│   ├── restock.php            «موجود شد، خبرم کن» با پیامک
+│   ├── gift.php               ارسال به‌عنوان هدیه، متن کارت، برگهٔ بسته‌بندی
+│   ├── cache.php              پاک‌سازی کش Nginx با هر تغییر
+│   ├── social.php             پیش‌نمایش لینک (Open Graph)، دکمهٔ مشاوره
 │   └── setup-wizard.php       «نمایش > تنظیمات اولیهٔ Aven» (فقط پیشخوان)
 ├── template-parts/
 │   ├── product-card.php       کارت محصول
@@ -41,7 +45,8 @@ aven/
     ├── js/main.js             سبد کشویی، جست‌وجو، علاقه‌مندی، toast
     ├── js/product.js          دکمه‌های سایز و رنگ، افزودن به سبد با AJAX
     ├── js/otp.js              ورود با موبایل
-    └── fonts/                 فونت‌های محلی (ساخته‌شده با tools/fetch-fonts.py)
+    ├── fonts/                 فونت‌های محلی (ساخته‌شده با tools/fetch-fonts.py)
+    └── img/og-default.png     تصویر پیش‌فرض پیش‌نمایش لینک (۱۲۰۰×۶۳۰)
 ```
 
 ## قراردادها
@@ -64,7 +69,8 @@ aven/
 | ویژگی رنگ | `color` (pa_color) + «کد رنگ» هر گزینه | دایره‌های رنگ |
 | متای محصول | `_aven_care`، `_aven_video` | جنس و نگهداری، ویدیو |
 | متای کاربر | `aven_sizes`، `aven_wishlist`، `aven_mobile` | اندازه‌ها، علاقه‌مندی، ورود با موبایل |
-| متای سفارش | `_aven_tax_id` | شمارهٔ مالیاتی روی فاکتور |
+| متای سفارش | `_aven_tax_id`، `_aven_gift`، `_aven_gift_note` | شمارهٔ مالیاتی، هدیه و متن کارت |
+| متای محصول (منتظرها) | `_aven_notify` | «موجود شد، خبرم کن» |
 | متای کد تخفیف | `_aven_max_discount`، `_aven_first_order` | سقف تخفیف، خرید اول |
 | گزینه‌های وردپرس | `aven_sms`، `aven_subscribers` | تنظیمات پیامک، مشترکان خبرنامه |
 

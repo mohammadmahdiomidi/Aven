@@ -35,6 +35,7 @@ function aven_defaults() {
 		'seller_postcode'=> '',
 		'tier_gold'      => 20000000,
 		'tier_diamond'   => 50000000,
+		'consult_url'    => '',
 	);
 }
 
@@ -73,6 +74,7 @@ function aven_customize( WP_Customize_Manager $wp_customize ) {
 		array( 'hours', 'ساعت پاسخ‌گویی', 'aven_contact', 'text' ),
 		array( 'address', 'نشانی', 'aven_contact', 'textarea' ),
 		array( 'footer_tagline', 'شعار پابرگ', 'aven_contact', 'text' ),
+		array( 'consult_url', 'لینک دکمهٔ مشاوره (واتس‌اپ، تلگرام یا بله؛ خالی = بدون دکمه)', 'aven_contact', 'url' ),
 		array( 'hero_video', 'ویدیوی هیرو (به‌جای طرح خطی؛ MP4 بی‌صدا، زیر ۶ مگابایت)', 'aven_home', 'media' ),
 		array( 'shipping_text', 'متن «ارسال و بازگشت» در صفحهٔ محصول', 'aven_shop', 'textarea' ),
 		array( 'vat_rate', 'نرخ مالیات بر ارزش افزوده (درصد، داخل قیمت‌ها)', 'aven_shop', 'number' ),
@@ -91,7 +93,7 @@ function aven_customize( WP_Customize_Manager $wp_customize ) {
 			'aven_' . $key,
 			array(
 				'default'           => $defaults[ $key ],
-				'sanitize_callback' => in_array( $type, array( 'number', 'media' ), true ) ? 'absint' : ( 'textarea' === $type ? 'sanitize_textarea_field' : 'sanitize_text_field' ),
+				'sanitize_callback' => in_array( $type, array( 'number', 'media' ), true ) ? 'absint' : ( 'textarea' === $type ? 'sanitize_textarea_field' : ( 'url' === $type ? 'esc_url_raw' : 'sanitize_text_field' ) ),
 			)
 		);
 		if ( 'media' === $type ) {

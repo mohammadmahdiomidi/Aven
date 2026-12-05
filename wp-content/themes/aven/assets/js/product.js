@@ -104,6 +104,53 @@
 
 	$('form.variations_form').each(function () { initSwatches($(this)); });
 
+	/* ---------- نوار خرید ثابت در موبایل ---------- */
+	var $mainBtn = $('.single_add_to_cart_button').first();
+	var formEl = $mainBtn.closest('form.cart')[0];
+	if (formEl && 'IntersectionObserver' in window) {
+		var $bar = $('<div class="buybar" aria-hidden="true"><div class="bb-info"><span class="bb-t"></span><span class="bb-p"></span></div><button type="button" class="btn" tabindex="-1"></button></div>');
+		$bar.find('.bb-t').text($('.product_title').first().text());
+		$bar.find('.bb-p').html($('.summary .price').first().html() || '');
+		$bar.find('button').text($mainBtn.text());
+		$('body').append($bar);
+		new IntersectionObserver(function (en) {
+			var show = !en[0].isIntersecting && en[0].boundingClientRect.top < 0;
+			$bar.toggleClass('on', show);
+		}).observe(formEl);
+		$bar.on('click', 'button', function () {
+			if ($mainBtn.is('.disabled') || $mainBtn.prop('disabled')) {
+				formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			} else {
+				$mainBtn.trigger('click');
+			}
+		});
+		$(formEl).on('found_variation', function (e, v) { if (v && v.price_html) $bar.find('.bb-p').html(v.price_html); });
+	}
+
+	/* ---------- «موجود شد، خبرم کن» ---------- */
+	$(document).on('click', '[data-notify-toggle]', function () {
+		var $f = $(this).siblings('.notify-form');
+		var open = $f.prop('hidden');
+		$f.prop('hidden', !open);
+		$(this).attr('aria-expanded', String(open));
+		if (open) $f.find('input[name=mobile]').trigger('focus');
+	});
+	$(document).on('submit', '.notify-form', function (e) {
+		e.preventDefault();
+		var $f = $(this), $box = $f.closest('.notify'), $msg = $f.find('.msg');
+		if (!window.avenData) return;
+		var body = new URLSearchParams({
+			action: 'aven_notify', nonce: avenData.nonce, product: $box.data('product'),
+			variation: $f.find('[name=variation]').val() || 0, mobile: $f.find('[name=mobile]').val()
+		});
+		$f.find('button').prop('disabled', true);
+		fetch(avenData.ajax, { method: 'POST', body: body, credentials: 'same-origin' })
+			.then(function (r) { return r.json(); })
+			.then(function (res) { $msg.text(res.data && res.data.message); if (res.success) $f.find('[name=mobile]').val(''); })
+			.catch(function () { $msg.text('خطای شبکه؛ دوباره تلاش کنید.'); })
+			.finally(function () { $f.find('button').prop('disabled', false); });
+	});
+
 	/* ---------- ۲. افزودن به سبد با AJAX ---------- */
 	var params = window.wc_add_to_cart_params;
 	$(document).on('submit', 'form.cart', function (e) {

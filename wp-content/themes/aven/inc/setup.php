@@ -46,8 +46,8 @@ function aven_widgets() {
 }
 
 /**
- * فونت‌ها از Google Fonts بارگذاری می‌شوند.
- * کار مانده (docs/ROADMAP.md): پیش از راه‌اندازی، فونت‌ها روی سرور خودمان میزبانی شوند.
+ * نشانی Google Fonts. فقط وقتی استفاده می‌شود که فونت‌های محلی (assets/fonts) نباشند؛
+ * فونت‌های محلی با tools/fetch-fonts.py ساخته می‌شوند.
  */
 function aven_fonts_url() {
 	return 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400;1,500&family=Italiana&family=Jost:wght@300;400;500&family=Vazirmatn:wght@200;300;400;500;600&display=swap';
@@ -83,7 +83,7 @@ function aven_assets() {
 
 add_filter( 'wp_resource_hints', 'aven_resource_hints', 10, 2 );
 function aven_resource_hints( $urls, $relation ) {
-	if ( 'preconnect' === $relation ) {
+	if ( 'preconnect' === $relation && ! file_exists( AVEN_DIR . '/assets/fonts/fonts.css' ) ) {
 		$urls[] = 'https://fonts.googleapis.com';
 		$urls[] = array( 'href' => 'https://fonts.gstatic.com', 'crossorigin' );
 	}

@@ -85,3 +85,17 @@ function aven_gift_figure() {
 	</svg>
 	<?php
 }
+
+/**
+ * پیوند منو به برگه‌ای که هنوز منتشر نشده (مثلاً برگه‌های حقوقی پیش‌نویس) به بازدیدکننده نشان داده نمی‌شود.
+ * بعد از انتشار برگه، پیوندش خودکار در منو دیده می‌شود.
+ */
+add_filter(
+	'wp_nav_menu_objects',
+	function ( $items ) {
+		return array_filter(
+			$items,
+			fn( $i ) => 'post_type' !== $i->type || 'publish' === get_post_status( $i->object_id ) || current_user_can( 'edit_post', $i->object_id )
+		);
+	}
+);

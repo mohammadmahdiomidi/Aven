@@ -234,6 +234,20 @@ label.f .field { width: 100%; color: var(--ink); }
 .woocommerce .woocommerce-customer-details .woocommerce-customer-details--phone, .woocommerce .woocommerce-customer-details .woocommerce-customer-details--email { padding-left: 0; padding-right: 1.5em; }
 .woocommerce .woocommerce-customer-details .woocommerce-customer-details--phone::before, .woocommerce .woocommerce-customer-details .woocommerce-customer-details--email::before { left: auto; right: 0; }
 
+/* ورود با موبایل */
+.otp-box { background: var(--wh); border: 1px solid var(--line); padding: 28px; max-width: 460px; margin: 0 auto 24px; position: relative; }
+.otp-box::after { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(185, 167, 127, .45); pointer-events: none; }
+.otp-box h2 { font-size: 24px; margin-bottom: 16px; }
+.otp-step { display: grid; gap: 14px; position: relative; z-index: 1; }
+.otp-step[hidden] { display: none; }
+.otp-code { letter-spacing: .5em; font-size: 20px; text-align: center; }
+.otp-box .link { background: none; border: 0; color: var(--an); text-decoration: underline; font-size: 14px; justify-self: start; padding: 0; min-height: 32px; }
+.otp-box .msg { min-height: 1.6em; font-size: 14.5px; color: var(--an); margin: 10px 0 0; position: relative; z-index: 1; }
+.pw-login { max-width: 460px; margin: 0 auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.pw-login > summary { cursor: pointer; padding: 14px 0; font-weight: 500; list-style: none; text-align: center; color: var(--mute); }
+.pw-login[open] { max-width: none; }
+.woocommerce-account:not(.logged-in) .woocommerce form.login, .woocommerce-account:not(.logged-in) .woocommerce form.register { border-radius: 0; border-color: var(--line); background: var(--wh); }
+
 /* پیام کوتاه */
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 140%); background: var(--ink); color: var(--iv); padding: 12px 22px; z-index: 60; transition: transform .35s, visibility .35s; visibility: hidden; font-size: 15px; }
 .toast.on { transform: translate(-50%, 0); visibility: visible; }

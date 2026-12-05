@@ -16,6 +16,8 @@
  *   inc/checkout.php       فیلدهای ایرانی تسویه‌حساب، بررسی موبایل و کد پستی، ردیف مالیات
  *   inc/coupons.php        سقف تخفیف درصدی و کد «فقط خرید اول»
  *   inc/invoice.php        فاکتور Aven (template-parts/invoice.php)
+ *   inc/sms.php            پیامک (کاوه‌نگار، SMS.ir): تنظیمات، پیامک وضعیت سفارش
+ *   inc/otp.php            ورود و ثبت‌نام با موبایل و کد یکبارمصرف
  *   inc/pages-content.php  متن پیش‌فرض برگه‌ها و شورت‌کدهای [aven_size_guide] و [aven_contact]
  *   inc/setup-wizard.php   «نمایش > تنظیمات اولیهٔ Aven»: پیکربندی یک‌کلیکی فروشگاه و محصولات نمونه
  *
@@ -24,7 +26,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'AVEN_VERSION', '0.3.0' );
+define( 'AVEN_VERSION', '0.4.0' );
 define( 'AVEN_DIR', get_template_directory() );
 define( 'AVEN_URI', get_template_directory_uri() );
 
@@ -44,6 +46,8 @@ if ( class_exists( 'WooCommerce' ) ) {
 	require AVEN_DIR . '/inc/checkout.php';
 	require AVEN_DIR . '/inc/coupons.php';
 	require AVEN_DIR . '/inc/invoice.php';
+	require AVEN_DIR . '/inc/sms.php';
+	require AVEN_DIR . '/inc/otp.php';
 }
 
 if ( is_admin() ) {

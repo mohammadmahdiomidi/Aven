@@ -9,6 +9,12 @@
  *                الگوی وضعیت سفارش: %token% = شمارهٔ سفارش، %token10% = وضعیت.
  *   - smsir      SMS.ir، متد Verify (ارسال با قالب):  https://app.sms.ir/developer/help/verify
  *                قالب کد ورود پارامتر CODE؛ قالب وضعیت سفارش پارامترهای ORDER و STATUS.
+ *   - melipayamak ملی پیامک، ارسال خدماتی با الگو (SendByBaseNumber2):
+ *                https://www.melipayamak.com/api/sendbybasenumber2/
+ *                POST https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber
+ *                (username، password یا کلید API، text = متغیرها به ترتیب با «;»، to، bodyId)
+ *                الگوی کد ورود: {0} = کد. الگوی وضعیت سفارش: {0} = شمارهٔ سفارش، {1} = وضعیت.
+ *                موفقیت: recId بیش از ۱۵ رقم. IP سرور باید در پنل ملی پیامک «IP مجاز» ثبت شود (خطای -109).
  *   - log        فقط برای توسعه: کد در debug.log نوشته می‌شود و فقط وقتی WP_DEBUG روشن است کار می‌کند.
  * سرویس دیگر: فیلتر aven_sms_send را پیاده کنید (خروجی true یا WP_Error).
  *
@@ -23,6 +29,7 @@ function aven_sms_settings() {
 		array(
 			'enabled'        => 0,
 			'driver'         => 'log',
+			'username'       => '',
 			'api_key'        => '',
 			'otp_template'   => '',
 			'order_template' => '',
@@ -73,6 +80,25 @@ function aven_sms_send( $mobile, $template, $params ) {
 			$body = json_decode( wp_remote_retrieve_body( $res ), true );
 			return 1 === (int) ( $body['status'] ?? 0 ) ? true : new WP_Error( 'aven_sms', 'SMS.ir: ' . ( $body['message'] ?? wp_remote_retrieve_response_code( $res ) ) );
 
+		case 'melipayamak':
+			$res = wp_remote_post(
+				'https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber',
+				array(
+					'timeout' => 15,
+					'body'    => array(
+						'username' => $s['username'],
+						'password' => $s['api_key'],
+						'text'     => implode( ';', array_map( fn( $v ) => str_replace( ';', ',', (string) $v ), array_values( $params ) ) ),
+						'to'       => $mobile,
+						'bodyId'   => (int) $template,
+					),
+				)
+			);
+			if ( is_wp_error( $res ) ) {
+				return $res;
+			}
+			return aven_melipayamak_result( wp_remote_retrieve_body( $res ) );
+
 		case 'log':
 		default:
 			if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG ) {
@@ -81,6 +107,37 @@ function aven_sms_send( $mobile, $template, $params ) {
 			error_log( 'Aven SMS to ' . $mobile . ' [' . $template . ']: ' . wp_json_encode( $params, JSON_UNESCAPED_UNICODE ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 			return true;
 	}
+}
+
+/**
+ * پاسخ ملی پیامک: یا JSON با فیلد Value (و RetStatus) یا خود عدد. recId بیش از ۱۵ رقم یعنی موفق.
+ *
+ * @return true|WP_Error
+ */
+function aven_melipayamak_result( $body ) {
+	$json  = json_decode( $body, true );
+	$value = is_array( $json ) ? (string) ( $json['Value'] ?? '' ) : trim( (string) $body, " \t\n\r\0\x0B\"" );
+	if ( preg_match( '/^\d{16,}$/', $value ) ) {
+		return true;
+	}
+	$errors = array(
+		'-110' => 'به‌جای رمز، کلید API پنل را وارد کنید',
+		'-109' => 'IP سرور را در پنل ملی پیامک به «IP مجاز» اضافه کنید',
+		'-108' => 'IP به‌خاطر تلاش‌های ناموفق مسدود شده',
+		'-10'  => 'متغیرها نباید لینک داشته باشند',
+		'-5'   => 'متن با متغیرهای الگو نمی‌خواند',
+		'-4'   => 'کد الگو (bodyId) نادرست یا تأییدنشده است',
+		'-3'   => 'خط ارسال تعریف نشده',
+		'-1'   => 'دسترسی وب‌سرویس غیرفعال است',
+		'0'    => 'نام کاربری یا رمز/کلید API نادرست است',
+		'2'    => 'اعتبار کافی نیست',
+		'11'   => 'ارسال نشد',
+		'18'   => 'شمارهٔ گیرنده نامعتبر است',
+		'19'   => 'از محدودیت ساعتی گذشته‌اید',
+		'35'   => 'شمارهٔ گیرنده در فهرست سیاه مخابرات است',
+	);
+	$label = $errors[ $value ] ?? ( is_array( $json ) && ! empty( $json['StrRetStatus'] ) ? $json['StrRetStatus'] : 'پاسخ نامشخص' );
+	return new WP_Error( 'aven_sms', 'Melipayamak ' . $value . ': ' . $label );
 }
 
 /** پارامترهای کد ورود بر اساس سرویس. */
@@ -125,7 +182,8 @@ add_action(
 				'sanitize_callback' => function ( $v ) {
 					return array(
 						'enabled'        => empty( $v['enabled'] ) ? 0 : 1,
-						'driver'         => in_array( $v['driver'] ?? '', array( 'log', 'kavenegar', 'smsir' ), true ) ? $v['driver'] : 'log',
+						'driver'         => in_array( $v['driver'] ?? '', array( 'log', 'kavenegar', 'smsir', 'melipayamak' ), true ) ? $v['driver'] : 'log',
+						'username'       => sanitize_text_field( $v['username'] ?? '' ),
 						'api_key'        => sanitize_text_field( $v['api_key'] ?? '' ),
 						'otp_template'   => sanitize_text_field( $v['otp_template'] ?? '' ),
 						'order_template' => sanitize_text_field( $v['order_template'] ?? '' ),
@@ -148,18 +206,51 @@ function aven_sms_page() {
 				<tr><th>فعال</th><td><label><input type="checkbox" name="aven_sms[enabled]" value="1" <?php checked( $s['enabled'] ); ?>> ورود با موبایل و پیامک وضعیت سفارش روشن باشد</label></td></tr>
 				<tr><th><label for="aven-driver">سرویس پیامک</label></th><td>
 					<select id="aven-driver" name="aven_sms[driver]">
+						<option value="melipayamak" <?php selected( $s['driver'], 'melipayamak' ); ?>>ملی پیامک</option>
 						<option value="kavenegar" <?php selected( $s['driver'], 'kavenegar' ); ?>>کاوه‌نگار</option>
 						<option value="smsir" <?php selected( $s['driver'], 'smsir' ); ?>>SMS.ir</option>
 						<option value="log" <?php selected( $s['driver'], 'log' ); ?>>آزمایشی (فقط با WP_DEBUG؛ کد در debug.log)</option>
 					</select></td></tr>
-				<tr><th><label for="aven-key">کلید API</label></th><td><input id="aven-key" class="regular-text" dir="ltr" type="password" autocomplete="off" name="aven_sms[api_key]" value="<?php echo esc_attr( $s['api_key'] ); ?>"></td></tr>
+				<tr><th><label for="aven-user">نام کاربری</label></th><td><input id="aven-user" class="regular-text" dir="ltr" autocomplete="off" name="aven_sms[username]" value="<?php echo esc_attr( $s['username'] ); ?>"><p class="description">فقط ملی پیامک: نام کاربری پنل (معمولاً شمارهٔ موبایل).</p></td></tr>
+				<tr><th><label for="aven-key">کلید API</label></th><td><input id="aven-key" class="regular-text" dir="ltr" type="password" autocomplete="new-password" name="aven_sms[api_key]" value="<?php echo esc_attr( $s['api_key'] ); ?>"><p class="description">ملی پیامک: کلید API از «تنظیمات > توسعه‌دهندگان» پنل (به‌جای رمز ورود).</p></td></tr>
 				<tr><th><label for="aven-otp">الگوی کد ورود</label></th><td><input id="aven-otp" class="regular-text" dir="ltr" name="aven_sms[otp_template]" value="<?php echo esc_attr( $s['otp_template'] ); ?>">
-					<p class="description">کاوه‌نگار: نام الگو با %token%. SMS.ir: شناسهٔ قالب با پارامتر CODE. نمونهٔ متن: «کد ورود شما به Aven: %token%»</p></td></tr>
+					<p class="description">ملی پیامک: کد عددی الگو (bodyId) با متغیر {0}. کاوه‌نگار: نام الگو با %token%. SMS.ir: شناسهٔ قالب با پارامتر CODE. نمونهٔ متن: «کد ورود شما به Aven: {0}»</p></td></tr>
 				<tr><th><label for="aven-order">الگوی وضعیت سفارش</label></th><td><input id="aven-order" class="regular-text" dir="ltr" name="aven_sms[order_template]" value="<?php echo esc_attr( $s['order_template'] ); ?>">
-					<p class="description">خالی = خاموش. کاوه‌نگار: %token% شمارهٔ سفارش و %token10% وضعیت. SMS.ir: ORDER و STATUS. نمونه: «سفارش %token% در Aven: %token10%»</p></td></tr>
+					<p class="description">خالی = خاموش. ملی پیامک: {0} شمارهٔ سفارش و {1} وضعیت. کاوه‌نگار: %token% و %token10%. SMS.ir: ORDER و STATUS. نمونه: «سفارش {0} در Aven: {1}»</p></td></tr>
 			</table>
 			<?php submit_button(); ?>
 		</form>
+		<h2>ارسال آزمایشی</h2>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<?php wp_nonce_field( 'aven_sms_test' ); ?>
+			<input type="hidden" name="action" value="aven_sms_test">
+			<input class="regular-text" dir="ltr" name="mobile" placeholder="09121234567" required>
+			<?php submit_button( 'ارسال کد آزمایشی', 'secondary', 'submit', false ); ?>
+		</form>
+		<?php
+		$aven_test = get_transient( 'aven_sms_test_result' );
+		if ( $aven_test ) {
+			delete_transient( 'aven_sms_test_result' );
+			echo '<p><strong>' . esc_html( $aven_test ) . '</strong></p>';
+		}
+		?>
 	</div>
 	<?php
+}
+
+add_action( 'admin_post_aven_sms_test', 'aven_sms_test' );
+function aven_sms_test() {
+	if ( ! current_user_can( 'manage_options' ) || ! check_admin_referer( 'aven_sms_test' ) ) {
+		wp_die( 'دسترسی ندارید.' );
+	}
+	$mobile = aven_normalize_contact( isset( $_POST['mobile'] ) ? sanitize_text_field( wp_unslash( $_POST['mobile'] ) ) : '' );
+	if ( ! $mobile || is_email( $mobile ) ) {
+		$msg = 'شمارهٔ موبایل نادرست است.';
+	} else {
+		$res = aven_sms_send_otp( $mobile, '123456' );
+		$msg = is_wp_error( $res ) ? 'ارسال نشد — ' . $res->get_error_message() : 'ارسال شد: کد آزمایشی ۱۲۳۴۵۶ به ' . $mobile . '.';
+	}
+	set_transient( 'aven_sms_test_result', $msg, 60 );
+	wp_safe_redirect( admin_url( 'options-general.php?page=aven-sms' ) );
+	exit;
 }

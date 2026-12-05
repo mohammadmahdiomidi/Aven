@@ -26,7 +26,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'AVEN_VERSION', '0.4.0' );
+define( 'AVEN_VERSION', '0.4.1' );
 define( 'AVEN_DIR', get_template_directory() );
 define( 'AVEN_URI', get_template_directory_uri() );
 

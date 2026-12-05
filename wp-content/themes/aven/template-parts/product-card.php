@@ -28,6 +28,10 @@ $aven_cat = aven_product_cat_name( $product );
 		<?php else : ?>
 			<span class="ph-empty"><?php echo aven_cat_icon( 'party' ); // phpcs:ignore ?></span>
 		<?php endif; ?>
+		<?php $aven_ml = function_exists( 'aven_card_media_label' ) ? aven_card_media_label( $product ) : ''; ?>
+		<?php if ( $aven_ml ) : ?>
+			<span class="media-label"><?php echo esc_html( $aven_ml ); ?></span>
+		<?php endif; ?>
 	</a>
 	<?php if ( ! $product->is_in_stock() ) : ?>
 		<span class="badge"><?php esc_html_e( 'ناموجود', 'aven' ); ?></span>

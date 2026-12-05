@@ -104,6 +104,86 @@
 
 	$('form.variations_form').each(function () { initSwatches($(this)); });
 
+	/* ---------- عکس‌ها | ۳۶۰° | سه‌بعدی | فیلم (inc/media.php) ---------- */
+	var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	var $tabs = $('.media-tabs');
+	if ($tabs.length) {
+		var $gallery = $('.woocommerce-product-gallery').first();
+		var $panels = $('.media-panel');
+
+		$tabs.on('click', 'button[data-media]', function () {
+			var key = $(this).data('media');
+			$tabs.find('button').attr('aria-selected', 'false');
+			$(this).attr('aria-selected', 'true');
+			$gallery.toggleClass('media-off', key !== 'photos');
+			$panels.each(function () {
+				var on = $(this).data('panel') === key;
+				this.hidden = !on;
+				var v = this.querySelector('video');
+				if (v) { if (on) { v.play().catch(function () {}); } else { v.pause(); } }
+			});
+			if (key === 'spin') initSpin($panels.filter('[data-panel=spin]').find('.spin-stage')[0]);
+			if (key === 'model') loadModelViewer($panels.filter('[data-panel=model]'));
+		});
+	}
+
+	function loadModelViewer($panel) {
+		if (window.customElements && customElements.get('model-viewer')) return;
+		if (document.getElementById('aven-model-viewer')) return;
+		var s = document.createElement('script');
+		s.id = 'aven-model-viewer';
+		s.src = $panel.data('viewer');
+		document.head.appendChild(s);
+	}
+
+	// چرخش ۳۶۰: کشیدن با موس یا انگشت، کلیدهای جهت، و یک دور چرخش خودکار در اولین نمایش.
+	function initSpin(stage) {
+		if (!stage || stage.dataset.ready) return;
+		stage.dataset.ready = '1';
+		var frames = [];
+		try { frames = JSON.parse(stage.getAttribute('data-frames') || '[]'); } catch (e) { return; }
+		if (frames.length < 2) return;
+		var img = stage.querySelector('img');
+		var hint = stage.parentNode.querySelector('.spin-hint');
+		var cache = [], loaded = 0, cur = 0, dragging = false, startX = 0, startFrame = 0, autoTimer = null;
+
+		frames.forEach(function (src, i) {
+			var im = new Image();
+			im.onload = function () { loaded++; if (loaded === frames.length) autoTurn(); };
+			im.src = src;
+			cache[i] = im;
+		});
+
+		function show(i) {
+			cur = ((i % frames.length) + frames.length) % frames.length;
+			img.src = frames[cur];
+		}
+		function stopAuto() { if (autoTimer) { clearInterval(autoTimer); autoTimer = null; } }
+		function autoTurn() {
+			if (calm || stage.dataset.touched) return;
+			var n = 0;
+			autoTimer = setInterval(function () { show(cur + 1); if (++n >= frames.length) stopAuto(); }, 70);
+		}
+		function touched() { stopAuto(); stage.dataset.touched = '1'; if (hint) hint.classList.add('off'); }
+
+		stage.addEventListener('pointerdown', function (e) {
+			touched(); dragging = true; startX = e.clientX; startFrame = cur;
+			stage.setPointerCapture(e.pointerId); stage.classList.add('grab');
+		});
+		stage.addEventListener('pointermove', function (e) {
+			if (!dragging) return;
+			var step = Math.max(5, stage.clientWidth / (frames.length * 1.3));
+			show(startFrame - Math.round((e.clientX - startX) / step));
+		});
+		['pointerup', 'pointercancel'].forEach(function (t) {
+			stage.addEventListener(t, function () { dragging = false; stage.classList.remove('grab'); });
+		});
+		stage.addEventListener('keydown', function (e) {
+			if (e.key === 'ArrowLeft') { touched(); show(cur + 1); e.preventDefault(); }
+			if (e.key === 'ArrowRight') { touched(); show(cur - 1); e.preventDefault(); }
+		});
+	}
+
 	/* ---------- نوار خرید ثابت در موبایل ---------- */
 	var $mainBtn = $('.single_add_to_cart_button').first();
 	var formEl = $mainBtn.closest('form.cart')[0];

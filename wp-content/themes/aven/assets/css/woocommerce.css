@@ -283,6 +283,26 @@ label.f .field { width: 100%; color: var(--ink); }
 .woocommerce-additional-fields:has(#aven_gift:not(:checked)) .aven-gift-note { display: none; }
 .aven-gift-box { margin: 16px 0; padding: 14px 16px; border: 1px solid var(--ch); background: var(--wh); }
 
+/* رسانهٔ محصول: عکس‌ها | ۳۶۰° | سه‌بعدی | فیلم */
+.woocommerce div.product.has-media-tabs .media-tabs { grid-column: 1; grid-row: 1; display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: -10px; }
+.woocommerce div.product.has-media-tabs div.images { grid-row: 2; }
+.woocommerce div.product.has-media-tabs .media-panel { grid-column: 1; grid-row: 2; }
+.woocommerce div.product.has-media-tabs div.summary { grid-row: 1 / span 3; }
+.media-tabs button { min-height: 40px; padding: 0 16px; border: 1px solid var(--line); background: transparent; border-radius: 30px; font-size: 14.5px; }
+.media-tabs button[aria-selected=true] { background: var(--ink); color: var(--iv); border-color: var(--ink); }
+.woocommerce div.product div.images.media-off { display: none; }
+.media-panel[hidden] { display: none !important; }
+.media-panel { position: relative; background: var(--tile); aspect-ratio: 4 / 5; overflow: hidden; }
+.media-panel::after { content: ""; position: absolute; inset: 10px; border: 1px solid rgba(185, 167, 127, .55); pointer-events: none; }
+.media-panel video, .media-panel model-viewer { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--tile); --poster-color: var(--tile); }
+.spin-stage { width: 100%; height: 100%; cursor: grab; touch-action: pan-y; user-select: none; outline-offset: -4px; }
+.spin-stage.grab { cursor: grabbing; }
+.spin-stage img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.spin-hint { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); margin: 0; z-index: 1; background: rgba(26, 26, 26, .72); color: var(--iv); font-size: 13.5px; padding: 6px 14px; border-radius: 20px; transition: opacity .4s; pointer-events: none; white-space: nowrap; }
+.spin-hint.off { opacity: 0; }
+.ar-btn { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); min-height: 44px; padding: 0 20px; border: 0; border-radius: 30px; background: var(--ink); color: var(--iv); font: inherit; font-size: 14.5px; }
+.pc .ph .media-label { position: absolute; z-index: 2; bottom: 18px; inset-inline-start: 18px; font-size: 12px; letter-spacing: .02em; background: rgba(26, 26, 26, .78); color: var(--iv); padding: 1px 9px; border-radius: 12px; pointer-events: none; }
+
 /* پیام کوتاه */
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 140%); background: var(--ink); color: var(--iv); padding: 12px 22px; z-index: 60; transition: transform .35s, visibility .35s; visibility: hidden; font-size: 15px; }
 .toast.on { transform: translate(-50%, 0); visibility: visible; }
@@ -290,7 +310,10 @@ label.f .field { width: 100%; color: var(--ink); }
 /* موبایل و تبلت */
 @media (max-width: 820px) {
 	.woocommerce div.product { grid-template-columns: minmax(0, 1fr); }
-	.woocommerce div.product div.images, .woocommerce div.product .aven-video, .woocommerce div.product div.summary { grid-column: 1; grid-row: auto; position: static; }
+	.woocommerce div.product div.images, .woocommerce div.product .aven-video, .woocommerce div.product div.summary,
+	.woocommerce div.product.has-media-tabs .media-tabs, .woocommerce div.product.has-media-tabs div.images, .woocommerce div.product.has-media-tabs .media-panel, .woocommerce div.product.has-media-tabs div.summary { grid-column: 1; grid-row: auto; position: static; }
+	.woocommerce div.product.has-media-tabs .media-tabs { margin-bottom: 0; }
+	.woocommerce div.product.has-media-tabs .media-panel { position: relative; }
 	.woocommerce div.product div.images { grid-template-columns: minmax(0, 1fr); }
 	.woocommerce div.product div.images .flex-control-thumbs { grid-row: 2; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 	.woocommerce div.product div.images .flex-viewport, .woocommerce div.product div.images > .woocommerce-product-gallery__wrapper { grid-column: 1; }

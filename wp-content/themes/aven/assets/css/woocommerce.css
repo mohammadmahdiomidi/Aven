@@ -1,0 +1,100 @@
+/*
+ * Aven — هماهنگ کردن استایل‌های پیش‌فرض ووکامرس با برند.
+ *
+ * فعلاً استایل‌های خود ووکامرس روشن‌اند و این فایل فقط رنگ، فونت و چیدمان را به برند نزدیک می‌کند.
+ * گام بعد (docs/ROADMAP.md): صفحهٔ محصول، سبد، تسویه‌حساب و حساب کاربری
+ * دقیقاً مطابق design/index.html بازنویسی شوند و استایل پیش‌فرض ووکامرس خاموش شود.
+ */
+
+/* شبکهٔ محصولات: خنثی کردن float و عرض‌های ووکامرس */
+.woocommerce ul.products::before, .woocommerce ul.products::after,
+.woocommerce-page ul.products::before, .woocommerce-page ul.products::after { display: none; }
+.woocommerce ul.products li.product, .woocommerce-page ul.products li.product,
+.woocommerce ul.products[class*=columns-] li.product, .woocommerce-page ul.products[class*=columns-] li.product { float: none; width: auto; margin: 0; padding: 0; text-align: start; }
+.woocommerce ul.products { margin: 0; }
+
+/* دکمه‌ها */
+.woocommerce a.button, .woocommerce button.button, .woocommerce input.button, .woocommerce #respond input#submit,
+.woocommerce a.button.alt, .woocommerce button.button.alt, .woocommerce input.button.alt,
+.wc-block-components-button:not(.is-link) {
+	background: var(--ink); color: var(--iv); border: 1px solid var(--ink); border-radius: 0; font-weight: 400; min-height: 48px; padding: 0 26px; line-height: 46px; transition: background .25s, color .25s;
+}
+.woocommerce a.button:hover, .woocommerce button.button:hover, .woocommerce input.button:hover,
+.woocommerce a.button.alt:hover, .woocommerce button.button.alt:hover, .woocommerce input.button.alt:hover {
+	background: transparent; color: var(--ink);
+}
+.woocommerce button.button:disabled, .woocommerce button.button:disabled[disabled] { opacity: .5; padding: 0 26px; }
+
+/* فرم‌ها */
+.woocommerce form .form-row input.input-text, .woocommerce form .form-row textarea, .woocommerce form .form-row select,
+.woocommerce .quantity .qty, .woocommerce-page .select2-container .select2-selection {
+	border: 1px solid var(--line); background: var(--wh); border-radius: 0; min-height: 44px; padding: 8px 12px; font-size: 16px;
+}
+.woocommerce form .form-row label { color: var(--mute); font-size: 14.5px; }
+
+/* پیام‌ها */
+.woocommerce-message, .woocommerce-info, .woocommerce-error { background: var(--wh); border-top: 2px solid var(--an); color: var(--ink); }
+.woocommerce-message::before, .woocommerce-info::before { color: var(--an); }
+.woocommerce-error { border-top-color: #9B2C2C; }
+
+/* مسیر صفحه */
+.crumb { font-size: 14px; color: var(--mute); margin-bottom: 22px; }
+.crumb a { text-decoration: none; }
+
+/* عنوان و ابزار فهرست */
+.woocommerce-products-header__title { margin-bottom: 20px; }
+.woocommerce .woocommerce-ordering { margin-bottom: 28px; }
+.woocommerce .woocommerce-ordering select { border: 1px solid var(--line); background: var(--wh); min-height: 44px; padding: 0 12px; }
+
+/* صفحهٔ محصول (موقت، تا بازنویسی کامل) */
+.woocommerce div.product { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
+.woocommerce div.product div.images, .woocommerce div.product div.summary { float: none; width: auto; margin: 0; }
+.woocommerce div.product div.images img { background: var(--tile); }
+.woocommerce div.product .woocommerce-tabs, .woocommerce div.product .related, .woocommerce div.product .upsells { grid-column: 1 / -1; }
+.woocommerce div.product .product_title { font-size: clamp(28px, 3vw, 38px); font-weight: 200; margin: 4px 0 6px; }
+.woocommerce div.product p.price, .woocommerce div.product span.price { color: var(--ink); font-size: 20px; }
+.woocommerce div.product .woocommerce-product-details__short-description { color: var(--mute); font-weight: 300; }
+.woocommerce .cat-l { color: var(--an); font-size: 14.5px; }
+.woocommerce div.product form.cart { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.woocommerce div.product form.cart .button { flex: 1; }
+.woocommerce div.product form.cart .variations select { border: 1px solid var(--line); background: var(--wh); min-height: 44px; }
+.woocommerce div.product .woocommerce-tabs ul.tabs li { background: transparent; border-color: var(--line); border-radius: 0; }
+.woocommerce div.product .woocommerce-tabs ul.tabs li.active { background: var(--wh); }
+.woocommerce span.onsale { background: var(--ink); color: var(--iv); border-radius: 0; min-height: 0; min-width: 0; line-height: 1.6; padding: 2px 10px; font-weight: 400; font-size: 13px; }
+.woocommerce .related > h2, .woocommerce .upsells > h2 { margin: 64px 0 28px; }
+
+/* سبد کشویی (woocommerce_mini_cart) */
+.woocommerce-mini-cart { list-style: none; margin: 0; padding: 0; }
+.woocommerce-mini-cart-item { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.woocommerce-mini-cart-item a:not(.remove) { text-decoration: none; display: contents; }
+.woocommerce-mini-cart-item img { grid-row: span 3; width: 64px; aspect-ratio: 4 / 5; object-fit: cover; background: var(--tile); }
+.woocommerce-mini-cart-item .quantity { color: var(--mute); font-size: 14px; }
+.woocommerce-mini-cart-item .variation { margin: 0; font-size: 13px; color: var(--mute); }
+.woocommerce-mini-cart-item .variation dt, .woocommerce-mini-cart-item .variation dd { display: inline; margin: 0; }
+.woocommerce-mini-cart-item .remove, .woocommerce a.remove { position: absolute; left: 0; top: 12px; text-decoration: none; color: var(--mute) !important; font-size: 20px; font-weight: 300; }
+.woocommerce a.remove:hover { background: transparent; color: var(--ink) !important; }
+.woocommerce-mini-cart__total { display: flex; justify-content: space-between; padding: 16px 0 8px; margin: 0; }
+.woocommerce-mini-cart__buttons { display: grid; gap: 8px; margin: 8px 0 0; }
+.woocommerce-mini-cart__buttons a { text-align: center; }
+.woocommerce-mini-cart__buttons a:not(.checkout) { background: transparent; color: var(--ink); }
+.woocommerce-mini-cart__empty-message { text-align: center; color: var(--mute); padding: 48px 0; }
+
+/* جدول‌ها (سبد، سفارش‌ها) */
+.woocommerce table.shop_table { border-radius: 0; border-color: var(--line); background: var(--wh); }
+.woocommerce table.shop_table th { font-weight: 500; }
+.woocommerce table.shop_table td, .woocommerce table.shop_table th { border-color: var(--line); }
+
+/* حساب کاربری */
+.woocommerce-account .woocommerce-MyAccount-navigation ul { list-style: none; margin: 0; padding: 0; border-inline-start: 1px solid var(--line); }
+.woocommerce-account .woocommerce-MyAccount-navigation li a { display: block; padding: 10px 16px; text-decoration: none; border-inline-start: 2px solid transparent; margin-inline-start: -1px; }
+.woocommerce-account .woocommerce-MyAccount-navigation li.is-active a { border-color: var(--ink); font-weight: 500; }
+
+/* صفحه‌بندی */
+.woocommerce nav.woocommerce-pagination ul { border: 0; }
+.woocommerce nav.woocommerce-pagination ul li { border: 0; }
+.woocommerce nav.woocommerce-pagination ul li a, .woocommerce nav.woocommerce-pagination ul li span { min-width: 40px; padding: 10px; }
+.woocommerce nav.woocommerce-pagination ul li span.current { background: var(--ink); color: var(--iv); }
+
+@media (max-width: 820px) {
+	.woocommerce div.product { grid-template-columns: minmax(0, 1fr); }
+}

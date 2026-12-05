@@ -1,0 +1,75 @@
+<?php
+/**
+ * تنظیمات پایهٔ قالب: پشتیبانی‌ها، منوها، اندازهٔ تصاویر، ناحیهٔ ابزارک و فایل‌های CSS/JS.
+ *
+ * @package Aven
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+add_action( 'after_setup_theme', 'aven_setup' );
+function aven_setup() {
+	load_theme_textdomain( 'aven', AVEN_DIR . '/languages' );
+
+	add_theme_support( 'title-tag' );
+	add_theme_support( 'post-thumbnails' );
+	add_theme_support( 'html5', array( 'search-form', 'comment-form', 'comment-list', 'gallery', 'caption', 'style', 'script' ) );
+	add_theme_support( 'responsive-embeds' );
+
+	// منوها: از «نمایش > فهرست‌ها» پر می‌شوند. اگر خالی باشند، منوی پیش‌فرض دسته‌ها نمایش داده می‌شود.
+	register_nav_menus(
+		array(
+			'primary'     => __( 'منوی اصلی (سربرگ)', 'aven' ),
+			'footer_shop' => __( 'پابرگ: فروشگاه', 'aven' ),
+			'footer_help' => __( 'پابرگ: راهنما', 'aven' ),
+		)
+	);
+
+	// تصویر کارت محصول: عمودی ۴:۵ مطابق طراحی. عکس‌ها را با همین نسبت عکاسی کنید.
+	add_image_size( 'aven-card', 800, 1000, true );
+}
+
+add_action( 'widgets_init', 'aven_widgets' );
+function aven_widgets() {
+	// جای نماد اینماد و ساماندهی: کد HTML که سایت اینماد می‌دهد را در ابزارک «HTML دلخواه» اینجا بگذارید.
+	register_sidebar(
+		array(
+			'name'          => __( 'پابرگ: نمادهای اعتماد', 'aven' ),
+			'id'            => 'footer-trust',
+			'description'   => __( 'کد نماد اینماد و ساماندهی را در یک ابزارک HTML دلخواه اینجا قرار دهید.', 'aven' ),
+			'before_widget' => '<div class="trust-item">',
+			'after_widget'  => '</div>',
+			'before_title'  => '<span class="screen-reader-text">',
+			'after_title'   => '</span>',
+		)
+	);
+}
+
+/**
+ * فونت‌ها از Google Fonts بارگذاری می‌شوند.
+ * کار مانده (docs/ROADMAP.md): پیش از راه‌اندازی، فونت‌ها روی سرور خودمان میزبانی شوند.
+ */
+function aven_fonts_url() {
+	return 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400;1,500&family=Italiana&family=Jost:wght@300;400;500&family=Vazirmatn:wght@200;300;400;500;600&display=swap';
+}
+
+add_action( 'wp_enqueue_scripts', 'aven_assets' );
+function aven_assets() {
+	wp_enqueue_style( 'aven-fonts', aven_fonts_url(), array(), null );
+	wp_enqueue_style( 'aven-main', AVEN_URI . '/assets/css/main.css', array(), AVEN_VERSION );
+
+	if ( class_exists( 'WooCommerce' ) ) {
+		wp_enqueue_style( 'aven-woocommerce', AVEN_URI . '/assets/css/woocommerce.css', array( 'aven-main' ), AVEN_VERSION );
+	}
+
+	wp_enqueue_script( 'aven-main', AVEN_URI . '/assets/js/main.js', array(), AVEN_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
+}
+
+add_filter( 'wp_resource_hints', 'aven_resource_hints', 10, 2 );
+function aven_resource_hints( $urls, $relation ) {
+	if ( 'preconnect' === $relation ) {
+		$urls[] = 'https://fonts.googleapis.com';
+		$urls[] = array( 'href' => 'https://fonts.gstatic.com', 'crossorigin' );
+	}
+	return $urls;
+}

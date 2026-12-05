@@ -1,0 +1,15 @@
+# فقط کد خودمان در مخزن است: قالب aven، طراحی و مستندات.
+# هستهٔ وردپرس، افزونه‌ها و فایل‌های آپلودی در مخزن نمی‌آیند.
+/wp-content/*
+!/wp-content/themes/
+/wp-content/themes/*
+!/wp-content/themes/aven/
+
+wp-config.php
+.env
+*.log
+*.sql
+*.sql.gz
+*.zip
+.DS_Store
+node_modules/

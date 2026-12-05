@@ -95,6 +95,7 @@ h2 { font-size: clamp(26px, 3vw, 36px); font-weight: 200; }
 .hero p { font-weight: 300; opacity: .85; max-width: 30em; margin: 0 0 32px; }
 .hero .fig { position: relative; align-self: stretch; min-height: 420px; }
 .hero .fig svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero .hero-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ribbon { position: absolute; top: 0; bottom: 0; width: 46px; background: var(--ch); left: 30%; }
 .cats { display: flex; justify-content: center; gap: clamp(16px, 4vw, 56px); flex-wrap: wrap; }
 .cat { display: grid; justify-items: center; gap: 12px; text-decoration: none; }

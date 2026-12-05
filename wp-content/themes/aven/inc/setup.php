@@ -63,6 +63,14 @@ function aven_assets() {
 	}
 
 	wp_enqueue_script( 'aven-main', AVEN_URI . '/assets/js/main.js', array(), AVEN_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
+	wp_localize_script(
+		'aven-main',
+		'avenData',
+		array(
+			'ajax'  => admin_url( 'admin-ajax.php' ),
+			'nonce' => wp_create_nonce( 'aven' ),
+		)
+	);
 }
 
 add_filter( 'wp_resource_hints', 'aven_resource_hints', 10, 2 );

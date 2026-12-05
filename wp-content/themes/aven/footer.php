@@ -73,6 +73,7 @@ $aven_wc = class_exists( 'WooCommerce' );
 	</aside>
 <?php endif; ?>
 
+<div class="toast" id="aven-toast" role="status" aria-live="polite"></div>
 <?php wp_footer(); ?>
 </body>
 </html>

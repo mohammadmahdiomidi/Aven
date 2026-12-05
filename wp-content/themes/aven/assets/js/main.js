@@ -45,6 +45,41 @@
 		window.jQuery(document.body).on('added_to_cart', function () { setDrawer(true); });
 	}
 
+	// پیام کوتاه پایین صفحه
+	var toastEl = document.getElementById('aven-toast'), toastTimer;
+	function toast(msg) {
+		if (!toastEl) return;
+		toastEl.textContent = msg;
+		toastEl.classList.add('on');
+		clearTimeout(toastTimer);
+		toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 2400);
+	}
+	window.avenToast = toast;
+
+	// علاقه‌مندی‌ها: هر دکمه‌ای با data-aven-wish (کارت، صفحهٔ محصول، حساب من)
+	document.addEventListener('click', function (e) {
+		var btn = e.target.closest('[data-aven-wish]');
+		if (!btn || !window.avenData || !window.fetch) return;
+		e.preventDefault();
+		var id = btn.getAttribute('data-aven-wish');
+		var body = new URLSearchParams({ action: 'aven_wishlist', nonce: avenData.nonce, id: id });
+		btn.disabled = true;
+		fetch(avenData.ajax, { method: 'POST', body: body, credentials: 'same-origin' })
+			.then(function (r) { return r.json(); })
+			.then(function (res) {
+				if (!res.success) throw new Error();
+				document.querySelectorAll('[data-aven-wish="' + id + '"]').forEach(function (b) {
+					b.setAttribute('aria-pressed', String(res.data.on));
+				});
+				toast(res.data.message);
+				// در «حساب من > علاقه‌مندی‌ها» کارت حذف‌شده برداشته شود.
+				var card = btn.closest('.wishlist-grid .pc');
+				if (card && !res.data.on) card.remove();
+			})
+			.catch(function () { toast('خطا؛ دوباره تلاش کنید'); })
+			.finally(function () { btn.disabled = false; });
+	});
+
 	// جست‌وجو
 	var sBtn = document.getElementById('aven-search-toggle');
 	var sBar = document.getElementById('aven-search');

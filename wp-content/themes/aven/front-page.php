@@ -30,7 +30,14 @@ $aven_links = aven_category_links();
 		</div>
 		<div class="fig">
 			<div class="ribbon" aria-hidden="true"></div>
-			<?php aven_hero_figure(); ?>
+			<?php
+			$aven_video = (int) aven_opt( 'hero_video' ) ? wp_get_attachment_url( (int) aven_opt( 'hero_video' ) ) : '';
+			if ( $aven_video ) :
+				?>
+				<video class="hero-video" src="<?php echo esc_url( $aven_video ); ?>" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
+			<?php else : ?>
+				<?php aven_hero_figure(); ?>
+			<?php endif; ?>
 		</div>
 	</div>
 </section>

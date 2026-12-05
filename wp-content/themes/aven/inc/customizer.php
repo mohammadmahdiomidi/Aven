@@ -25,6 +25,16 @@ function aven_defaults() {
 		'hours'          => 'هر روز، ۱۰ تا ۲۲',
 		'address'        => '',
 		'footer_tagline' => 'Quiet luxury, timeless form.',
+		'hero_video'     => 0,
+		'shipping_text'  => "ارسال رایگان برای سفارش‌های بالای ۳۰ میلیون تومان؛ پیک همان‌روز در تهران، تیپاکس و پست پیشتاز برای سایر شهرها.\nتا ۷ روز پس از تحویل، امکان تعویض یا بازگشت با برچسب سالم و بدون استفاده.\nاصلاح قد و تنگ کردن رایگان در آتلیه.",
+		'vat_rate'       => 10,
+		'seller_name'    => 'Aven Collection',
+		'seller_id'      => '',
+		'seller_eco'     => '',
+		'seller_address' => '',
+		'seller_postcode'=> '',
+		'tier_gold'      => 20000000,
+		'tier_diamond'   => 50000000,
 	);
 }
 
@@ -42,6 +52,8 @@ function aven_customize( WP_Customize_Manager $wp_customize ) {
 		'aven_home'    => 'صفحهٔ اول',
 		'aven_shop'    => 'فروشگاه',
 		'aven_contact' => 'تماس و پابرگ',
+		'aven_invoice' => 'فاکتور (مشخصات فروشنده)',
+		'aven_club'    => 'باشگاه مشتریان',
 	);
 	foreach ( $sections as $id => $title ) {
 		$wp_customize->add_section( $id, array( 'title' => $title, 'panel' => 'aven' ) );
@@ -61,6 +73,16 @@ function aven_customize( WP_Customize_Manager $wp_customize ) {
 		array( 'hours', 'ساعت پاسخ‌گویی', 'aven_contact', 'text' ),
 		array( 'address', 'نشانی', 'aven_contact', 'textarea' ),
 		array( 'footer_tagline', 'شعار پابرگ', 'aven_contact', 'text' ),
+		array( 'hero_video', 'ویدیوی هیرو (به‌جای طرح خطی؛ MP4 بی‌صدا، زیر ۶ مگابایت)', 'aven_home', 'media' ),
+		array( 'shipping_text', 'متن «ارسال و بازگشت» در صفحهٔ محصول', 'aven_shop', 'textarea' ),
+		array( 'vat_rate', 'نرخ مالیات بر ارزش افزوده (درصد، داخل قیمت‌ها)', 'aven_shop', 'number' ),
+		array( 'seller_name', 'نام فروشنده روی فاکتور', 'aven_invoice', 'text' ),
+		array( 'seller_id', 'شناسهٔ ملی / کد ملی', 'aven_invoice', 'text' ),
+		array( 'seller_eco', 'کد اقتصادی', 'aven_invoice', 'text' ),
+		array( 'seller_address', 'نشانی فروشنده', 'aven_invoice', 'textarea' ),
+		array( 'seller_postcode', 'کد پستی فروشنده', 'aven_invoice', 'text' ),
+		array( 'tier_gold', 'حداقل خرید ۱۲ ماه اخیر برای سطح طلایی', 'aven_club', 'number' ),
+		array( 'tier_diamond', 'حداقل خرید ۱۲ ماه اخیر برای سطح الماس', 'aven_club', 'number' ),
 	);
 
 	$defaults = aven_defaults();
@@ -69,9 +91,13 @@ function aven_customize( WP_Customize_Manager $wp_customize ) {
 			'aven_' . $key,
 			array(
 				'default'           => $defaults[ $key ],
-				'sanitize_callback' => 'number' === $type ? 'absint' : ( 'textarea' === $type ? 'sanitize_textarea_field' : 'sanitize_text_field' ),
+				'sanitize_callback' => in_array( $type, array( 'number', 'media' ), true ) ? 'absint' : ( 'textarea' === $type ? 'sanitize_textarea_field' : 'sanitize_text_field' ),
 			)
 		);
-		$wp_customize->add_control( 'aven_' . $key, array( 'label' => $label, 'section' => $section, 'type' => $type ) );
+		if ( 'media' === $type ) {
+			$wp_customize->add_control( new WP_Customize_Media_Control( $wp_customize, 'aven_' . $key, array( 'label' => $label, 'section' => $section, 'mime_type' => 'video' ) ) );
+		} else {
+			$wp_customize->add_control( 'aven_' . $key, array( 'label' => $label, 'section' => $section, 'type' => $type ) );
+		}
 	}
 }

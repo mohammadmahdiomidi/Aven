@@ -29,6 +29,7 @@ $aven_cat = aven_product_cat_name( $product );
 	<?php elseif ( aven_is_new( $product ) ) : ?>
 		<span class="badge"><?php esc_html_e( 'جدید', 'aven' ); ?></span>
 	<?php endif; ?>
+	<?php aven_wishlist_button( $product->get_id() ); ?>
 	<div class="pi">
 		<h3><a href="<?php the_permalink(); ?>"><?php echo esc_html( $product->get_name() ); ?></a></h3>
 		<div class="m">

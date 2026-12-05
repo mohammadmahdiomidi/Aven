@@ -53,9 +53,17 @@ function aven_fonts_url() {
 	return 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400;1,500&family=Italiana&family=Jost:wght@300;400;500&family=Vazirmatn:wght@200;300;400;500;600&display=swap';
 }
 
+/** فونت‌ها: اگر نسخهٔ محلی (assets/fonts/fonts.css) هست از سرور خودمان، وگرنه از گوگل. */
+function aven_fonts_stylesheet_url() {
+	if ( file_exists( AVEN_DIR . '/assets/fonts/fonts.css' ) ) {
+		return AVEN_URI . '/assets/fonts/fonts.css?ver=' . AVEN_VERSION;
+	}
+	return aven_fonts_url();
+}
+
 add_action( 'wp_enqueue_scripts', 'aven_assets' );
 function aven_assets() {
-	wp_enqueue_style( 'aven-fonts', aven_fonts_url(), array(), null );
+	wp_enqueue_style( 'aven-fonts', aven_fonts_stylesheet_url(), array(), null );
 	wp_enqueue_style( 'aven-main', AVEN_URI . '/assets/css/main.css', array(), AVEN_VERSION );
 
 	if ( class_exists( 'WooCommerce' ) ) {

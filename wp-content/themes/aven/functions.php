@@ -13,13 +13,18 @@
  *   inc/wishlist.php       علاقه‌مندی‌ها (قلب)
  *   inc/product.php        صفحهٔ محصول: فیلدهای جنس/ویدیو، بخش‌های بازشونده، پیشنهاد سایز
  *   inc/account.php        حساب من: پیشخوان، علاقه‌مندی‌ها، اندازه‌های من، باشگاه مشتریان
+ *   inc/checkout.php       فیلدهای ایرانی تسویه‌حساب، بررسی موبایل و کد پستی، ردیف مالیات
+ *   inc/coupons.php        سقف تخفیف درصدی و کد «فقط خرید اول»
+ *   inc/invoice.php        فاکتور Aven (template-parts/invoice.php)
+ *   inc/pages-content.php  متن پیش‌فرض برگه‌ها و شورت‌کدهای [aven_size_guide] و [aven_contact]
+ *   inc/setup-wizard.php   «نمایش > تنظیمات اولیهٔ Aven»: پیکربندی یک‌کلیکی فروشگاه و محصولات نمونه
  *
  * @package Aven
  */
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'AVEN_VERSION', '0.2.0' );
+define( 'AVEN_VERSION', '0.3.0' );
 define( 'AVEN_DIR', get_template_directory() );
 define( 'AVEN_URI', get_template_directory_uri() );
 
@@ -28,6 +33,7 @@ require AVEN_DIR . '/inc/customizer.php';
 require AVEN_DIR . '/inc/icons.php';
 require AVEN_DIR . '/inc/template-tags.php';
 require AVEN_DIR . '/inc/newsletter.php';
+require AVEN_DIR . '/inc/pages-content.php';
 
 if ( class_exists( 'WooCommerce' ) ) {
 	require AVEN_DIR . '/inc/woocommerce.php';
@@ -35,4 +41,11 @@ if ( class_exists( 'WooCommerce' ) ) {
 	require AVEN_DIR . '/inc/wishlist.php';
 	require AVEN_DIR . '/inc/product.php';
 	require AVEN_DIR . '/inc/account.php';
+	require AVEN_DIR . '/inc/checkout.php';
+	require AVEN_DIR . '/inc/coupons.php';
+	require AVEN_DIR . '/inc/invoice.php';
+}
+
+if ( is_admin() ) {
+	require AVEN_DIR . '/inc/setup-wizard.php';
 }

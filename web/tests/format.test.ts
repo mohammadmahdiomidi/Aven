@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { jdate, normalizeMobile, parseJalali, slugify, toJalaliInput, toLatinDigits } from "../src/lib/format";
+
+describe("تاریخ شمسی", () => {
+  it("تبدیل رفت و برگشت برای ۲۰ سال با Intl یکی است", () => {
+    for (let t = Date.UTC(2016, 0, 1); t < Date.UTC(2036, 0, 1); t += 86400000) {
+      const d = new Date(t);
+      const s = toJalaliInput(d, false);
+      expect(s).toBe(toLatinDigits(jdate(d)));
+      expect(toJalaliInput(parseJalali(s), false)).toBe(s);
+    }
+  });
+  it("ساعت تهران و پایان روز", () => {
+    expect(parseJalali("۱۴۰۵/۰۹/۱۵")?.toISOString()).toBe("2026-12-05T20:30:00.000Z");
+    expect(parseJalali("1405/09/15", true)?.toISOString()).toBe("2026-12-06T20:29:00.000Z");
+    expect(parseJalali("1405/13/01")).toBeNull();
+    expect(parseJalali("abc")).toBeNull();
+  });
+});
+
+describe("ورودی‌ها", () => {
+  it("موبایل", () => {
+    expect(normalizeMobile("۰۹۱۲ ۱۲۳ ۴۵۶۷")).toBe("09121234567");
+    expect(normalizeMobile("+989121234567")).toBe("09121234567");
+    expect(normalizeMobile("0212345678")).toBe("");
+  });
+  it("نامک", () => {
+    expect(slugify("Satin Dress  ۲")).toBe("satin-dress-۲");
+    expect(slugify("<script>")).toBe("script");
+  });
+});

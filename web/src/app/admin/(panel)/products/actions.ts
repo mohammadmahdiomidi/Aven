@@ -1,0 +1,131 @@
+"use server";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { redirect } from "next/navigation";
+import { adminFor } from "@/lib/admin";
+import { getDb, schema } from "@/lib/db";
+import { slugify } from "@/lib/format";
+import { bool, ids, int, intOrNull, str } from "@/lib/form";
+import { notifyRestock } from "@/lib/orders";
+import { cleanHtml } from "@/lib/sanitize";
+
+type VIn = { size: string; colorId: number | null; sku: string; stock: number; price: number | null; isActive: boolean };
+
+async function uniqueSlug(base: string, id: number | null) {
+  const db = await getDb();
+  let slug = base || `p-${Date.now().toString(36)}`;
+  for (let i = 2; ; i++) {
+    const hit = await db.query.products.findFirst({ where: id ? and(eq(schema.products.slug, slug), ne(schema.products.id, id)) : eq(schema.products.slug, slug) });
+    if (!hit) return slug;
+    slug = `${base}-${i}`;
+  }
+}
+
+export async function saveProduct(id: number | null, fd: FormData) {
+  await adminFor("catalog");
+  const db = await getDb();
+  const name = str(fd, "name", 200);
+  if (!name) redirect(`/admin/products/${id ?? "new"}?err=${encodeURIComponent("نام محصول را وارد کنید.")}`);
+  const price = int(fd, "price");
+  if (price <= 0) redirect(`/admin/products/${id ?? "new"}?err=${encodeURIComponent("قیمت را وارد کنید.")}`);
+  const slug = await uniqueSlug(slugify(str(fd, "slug", 120) || name), id);
+  const compare = intOrNull(fd, "compareAtPrice");
+  const status = ["draft", "active", "archived"].includes(str(fd, "status")) ? str(fd, "status") : "draft";
+  const data = {
+    name,
+    slug,
+    status,
+    price,
+    compareAtPrice: compare && compare > price ? compare : null,
+    categoryId: intOrNull(fd, "categoryId"),
+    shortDescription: str(fd, "shortDescription", 500),
+    description: cleanHtml(str(fd, "description", 60000)),
+    care: str(fd, "care", 2000),
+    isNew: bool(fd, "isNew"),
+    hasSizes: fd.get("hasSizes") === "1",
+    images: ids(fd, "images"),
+    spin: ids(fd, "spin"),
+    videoId: intOrNull(fd, "videoId"),
+    modelId: intOrNull(fd, "modelId"),
+    modelIosId: intOrNull(fd, "modelIosId"),
+    related: ids(fd, "related").filter((x) => x !== id).slice(0, 8),
+    sort: int(fd, "sort"),
+    seoTitle: str(fd, "seoTitle", 200),
+    seoDescription: str(fd, "seoDescription", 400),
+    updatedAt: new Date(),
+  };
+  let pid = id;
+  if (pid) await db.update(schema.products).set(data).where(eq(schema.products.id, pid));
+  else pid = (await db.insert(schema.products).values(data).returning({ id: schema.products.id }))[0].id;
+
+  // تنوع‌ها
+  let list: VIn[] = [];
+  try {
+    list = (JSON.parse(String(fd.get("variants") || "[]")) as VIn[]).slice(0, 300);
+  } catch {}
+  const colorIds = new Set((await db.select({ id: schema.colors.id }).from(schema.colors)).map((c) => c.id));
+  const clean = new Map<string, VIn>();
+  for (const v of list) {
+    const size = data.hasSizes ? String(v.size ?? "").trim().toUpperCase().slice(0, 20) : "";
+    const colorId = v.colorId && colorIds.has(Number(v.colorId)) ? Number(v.colorId) : null;
+    clean.set(`${size}|${colorId ?? ""}`, {
+      size,
+      colorId,
+      sku: String(v.sku ?? "").slice(0, 60),
+      stock: Math.max(0, Math.min(1_000_000, Math.floor(Number(v.stock) || 0))),
+      price: v.price && Number(v.price) > 0 ? Math.floor(Number(v.price)) : null,
+      isActive: !!v.isActive,
+    });
+  }
+  if (!clean.size) clean.set("|", { size: "", colorId: null, sku: "", stock: 0, price: null, isActive: true });
+  const existing = await db.query.variants.findMany({ where: eq(schema.variants.productId, pid) });
+  const restocked: number[] = [];
+  for (const [k, v] of clean) {
+    const ex = existing.find((e) => `${e.size}|${e.colorId ?? ""}` === k);
+    if (ex) {
+      await db.update(schema.variants).set(v).where(eq(schema.variants.id, ex.id));
+      if (ex.stock <= 0 && v.stock > 0 && v.isActive) restocked.push(ex.id);
+    } else {
+      await db.insert(schema.variants).values({ ...v, productId: pid });
+    }
+  }
+  const gone = existing.filter((e) => !clean.has(`${e.size}|${e.colorId ?? ""}`));
+  if (gone.length) {
+    const used = new Set(
+      (await db.selectDistinct({ v: schema.orderItems.variantId }).from(schema.orderItems).where(inArray(schema.orderItems.variantId, gone.map((g) => g.id)))).map((r) => r.v),
+    );
+    for (const g of gone) {
+      // تنوعی که در سفارش‌ها آمده حذف نمی‌شود (برای برگشت موجودی و گزارش)، فقط غیرفعال می‌شود.
+      if (used.has(g.id)) await db.update(schema.variants).set({ isActive: false, stock: 0 }).where(eq(schema.variants.id, g.id));
+      else await db.delete(schema.variants).where(eq(schema.variants.id, g.id));
+    }
+  }
+  for (const v of restocked) await notifyRestock(v);
+  redirect(`/admin/products/${pid}?ok=1`);
+}
+
+export async function deleteProduct(id: number) {
+  await adminFor("catalog");
+  const db = await getDb();
+  const used = await db.select({ n: sql<number>`count(*)::int` }).from(schema.orderItems).where(eq(schema.orderItems.productId, id));
+  if (Number(used[0].n) > 0) {
+    await db.update(schema.products).set({ status: "archived" }).where(eq(schema.products.id, id));
+    redirect(`/admin/products/${id}?ok=${encodeURIComponent("این محصول در سفارش‌ها آمده؛ به‌جای حذف بایگانی شد.")}`);
+  }
+  await db.delete(schema.products).where(eq(schema.products.id, id));
+  redirect("/admin/products?ok=" + encodeURIComponent("حذف شد."));
+}
+
+export async function duplicateProduct(id: number) {
+  await adminFor("catalog");
+  const db = await getDb();
+  const p = await db.query.products.findFirst({ where: eq(schema.products.id, id) });
+  if (!p) redirect("/admin/products");
+  const { id: _omit, createdAt: _c, updatedAt: _u, ...rest } = p;
+  const [n] = await db
+    .insert(schema.products)
+    .values({ ...rest, name: `${p.name} (کپی)`, slug: await uniqueSlug(`${p.slug}-copy`, null), status: "draft" })
+    .returning({ id: schema.products.id });
+  const vars = await db.query.variants.findMany({ where: eq(schema.variants.productId, id) });
+  if (vars.length) await db.insert(schema.variants).values(vars.map(({ id: _i, ...v }) => ({ ...v, productId: n.id, stock: 0 })));
+  redirect(`/admin/products/${n.id}?ok=${encodeURIComponent("کپی ساخته شد (پیش‌نویس، موجودی صفر).")}`);
+}

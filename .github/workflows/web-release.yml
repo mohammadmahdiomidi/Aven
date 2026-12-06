@@ -1,0 +1,57 @@
+# Build, test and publish the Aven website release (web/).
+# Every push that changes web/ or scripts/server/ produces a downloadable file:
+#   GitHub > Releases > "web-v<version>" > aven-web-<version>.tar.gz
+# That single file (it contains Node.js too) is what scripts/server/install.sh installs.
+# The release for a version is replaced on each push until package.json version is raised.
+name: web-release
+
+on:
+  push:
+    paths: ["web/**", "scripts/server/**", ".github/workflows/web-release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+      - run: bash scripts/package.sh
+      - name: Smoke test the packaged server
+        run: |
+          cd release/aven-web-*/
+          DATABASE_URL=pglite:/tmp/smoke ./node/bin/node scripts/seed.mjs --demo
+          DATABASE_URL=pglite:/tmp/smoke APP_SECRET=$(openssl rand -hex 32) NODE_ENV=production PORT=3100 HOSTNAME=127.0.0.1 ./node/bin/node server.js &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3100/admin/login && break; sleep 1; done
+          curl -sf -o /dev/null http://127.0.0.1:3100/admin/login
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aven-web
+          path: web/release/*.tar.gz*
+          retention-days: 30
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          TAG="web-v$V"
+          NOTES="Aven website $V (commit ${GITHUB_SHA::7}, branch ${GITHUB_REF_NAME}). Install/update on the server: sudo bash install.sh aven-web-$V.tar.gz - see docs/web/DEPLOY.md"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/*.tar.gz release/*.sha256 --clobber
+            gh release edit "$TAG" --notes "$NOTES" --target "$GITHUB_SHA"
+          else
+            gh release create "$TAG" release/*.tar.gz release/*.sha256 --title "Aven web $V" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi

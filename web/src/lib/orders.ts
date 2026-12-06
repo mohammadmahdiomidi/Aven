@@ -1,0 +1,186 @@
+/**
+ * سفارش: ساخت از سبد، پرداخت، تغییر وضعیت، کم کردن موجودی، پیامک‌ها، «موجود شد، خبرم کن».
+ */
+import "server-only";
+import { and, eq, gte, isNull, sql } from "drizzle-orm";
+import { getDb, schema } from "./db";
+import { randomKey } from "./auth";
+import { ORDER_STATUS } from "./format";
+import type { Pricing } from "./pricing";
+import { getSetting } from "./settings";
+import { sendSms } from "./sms";
+
+export type OrderRow = typeof schema.orders.$inferSelect;
+
+export type CheckoutData = {
+  name: string;
+  mobile: string;
+  email: string;
+  province: string;
+  city: string;
+  address: string;
+  postcode: string;
+  note: string;
+  isGift: boolean;
+  giftNote: string;
+};
+
+export async function addEvent(orderId: number, message: string, adminId?: number) {
+  const db = await getDb();
+  await db.insert(schema.orderEvents).values({ orderId, message, adminId: adminId ?? null });
+}
+
+export async function createOrder(d: CheckoutData, pricing: Pricing, customerId: number | null, gateway: string) {
+  const db = await getDb();
+  const ship = pricing.shipping.find((s) => s.id === pricing.shippingId);
+  const [o] = await db
+    .insert(schema.orders)
+    .values({
+      number: `TMP-${randomKey(8)}`,
+      accessKey: randomKey(16),
+      customerId,
+      status: "pending_payment",
+      ...d,
+      giftNote: d.isGift ? d.giftNote.slice(0, 200) : "",
+      subtotal: pricing.subtotal,
+      discount: pricing.discount,
+      shippingCost: pricing.shippingCost,
+      total: pricing.total,
+      vat: pricing.vat,
+      couponCode: pricing.coupon,
+      shippingMethod: ship?.name ?? "",
+      gateway,
+    })
+    .returning();
+  const number = `AVN-${10000 + o.id}`;
+  await db.update(schema.orders).set({ number }).where(eq(schema.orders.id, o.id));
+  await db.insert(schema.orderItems).values(
+    pricing.lines.map((l) => ({ orderId: o.id, productId: l.productId, variantId: l.variantId, name: l.name, size: l.size, color: l.color, price: l.price, qty: l.qty, image: l.image })),
+  );
+  await addEvent(o.id, "سفارش ثبت شد؛ در انتظار پرداخت");
+  return { ...o, number };
+}
+
+/** پرداخت موفق: وضعیت، کم کردن موجودی (یک بار)، شمارش کد تخفیف، پیامک. */
+export async function markPaid(orderId: number, ref: string) {
+  const db = await getDb();
+  const o = await db.query.orders.findFirst({ where: eq(schema.orders.id, orderId) });
+  if (!o || (o.status !== "pending_payment" && o.status !== "failed")) return o;
+  await db.update(schema.orders).set({ status: "paid", paymentRef: ref, paidAt: new Date(), updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
+  if (!o.stockReduced) {
+    const items = await db.query.orderItems.findMany({ where: eq(schema.orderItems.orderId, orderId) });
+    for (const it of items) {
+      if (!it.variantId) continue;
+      const r = await db
+        .update(schema.variants)
+        .set({ stock: sql`${schema.variants.stock} - ${it.qty}` })
+        .where(and(eq(schema.variants.id, it.variantId), gte(schema.variants.stock, it.qty)))
+        .returning({ id: schema.variants.id });
+      if (!r.length) {
+        await db.update(schema.variants).set({ stock: 0 }).where(eq(schema.variants.id, it.variantId));
+        await addEvent(orderId, `هشدار: موجودی «${it.name} ${it.size}» کافی نبود؛ لطفاً بررسی کنید`);
+      }
+    }
+    await db.update(schema.orders).set({ stockReduced: true }).where(eq(schema.orders.id, orderId));
+  }
+  if (o.couponCode) {
+    await db.update(schema.coupons).set({ usedCount: sql`${schema.coupons.usedCount} + 1` }).where(eq(schema.coupons.code, o.couponCode));
+  }
+  await addEvent(orderId, `پرداخت موفق (شمارهٔ پیگیری ${ref})`);
+  await notifyStatus({ ...o, status: "paid" });
+  return o;
+}
+
+export async function markFailed(orderId: number, reason: string) {
+  const db = await getDb();
+  await db.update(schema.orders).set({ status: "failed", updatedAt: new Date() }).where(and(eq(schema.orders.id, orderId), eq(schema.orders.status, "pending_payment")));
+  await addEvent(orderId, `پرداخت ناموفق: ${reason}`);
+}
+
+/** تغییر وضعیت از پنل؛ با لغو/بازپرداخت، موجودی برمی‌گردد. */
+export async function setStatus(orderId: number, status: string, adminId: number, opts: { trackingCode?: string } = {}) {
+  if (!(status in ORDER_STATUS)) throw new Error("وضعیت نامعتبر");
+  const db = await getDb();
+  const o = await db.query.orders.findFirst({ where: eq(schema.orders.id, orderId) });
+  if (!o) throw new Error("سفارش پیدا نشد");
+  const patch: Partial<OrderRow> = { status, updatedAt: new Date() };
+  if (opts.trackingCode !== undefined) patch.trackingCode = opts.trackingCode;
+  if ((status === "cancelled" || status === "refunded") && o.stockReduced) {
+    const items = await db.query.orderItems.findMany({ where: eq(schema.orderItems.orderId, orderId) });
+    for (const it of items) {
+      if (it.variantId) {
+        await db.update(schema.variants).set({ stock: sql`${schema.variants.stock} + ${it.qty}` }).where(eq(schema.variants.id, it.variantId));
+        await notifyRestock(it.variantId);
+      }
+    }
+    patch.stockReduced = false;
+  }
+  await db.update(schema.orders).set(patch).where(eq(schema.orders.id, orderId));
+  await addEvent(orderId, `وضعیت: ${ORDER_STATUS[status]}${opts.trackingCode ? ` — کد رهگیری ${opts.trackingCode}` : ""}`, adminId);
+  if (status !== o.status) await notifyStatus({ ...o, ...patch } as OrderRow);
+}
+
+async function notifyStatus(o: OrderRow) {
+  const s = await getSetting("sms");
+  if (!s.enabled || !s.orderTemplate) return;
+  if (!["paid", "shipped", "delivered", "cancelled", "refunded"].includes(o.status)) return;
+  const label = o.status === "shipped" && o.trackingCode ? `ارسال شد، کد رهگیری ${o.trackingCode}` : ORDER_STATUS[o.status];
+  const r = await sendSms(o.mobile, s.orderTemplate, [o.number, label]);
+  await addEvent(o.id, r.ok ? `پیامک «${label}» ارسال شد` : `پیامک ارسال نشد: ${r.detail}`);
+}
+
+/** وقتی تنوعی موجود شد، به منتظرها پیامک می‌رود (یک بار برای هر نفر). */
+export async function notifyRestock(variantId: number) {
+  const s = await getSetting("sms");
+  if (!s.enabled || !s.restockTemplate) return 0;
+  const db = await getDb();
+  const v = await db
+    .select({ stock: schema.variants.stock, size: schema.variants.size, name: schema.products.name, color: schema.colors.name })
+    .from(schema.variants)
+    .innerJoin(schema.products, eq(schema.variants.productId, schema.products.id))
+    .leftJoin(schema.colors, eq(schema.variants.colorId, schema.colors.id))
+    .where(eq(schema.variants.id, variantId));
+  if (!v[0] || v[0].stock <= 0) return 0;
+  const waiting = await db.query.restockRequests.findMany({ where: and(eq(schema.restockRequests.variantId, variantId), isNull(schema.restockRequests.notifiedAt)) });
+  let sent = 0;
+  const label = [v[0].size, v[0].color].filter(Boolean).join("، ") || "-";
+  for (const w of waiting) {
+    const r = await sendSms(w.mobile, s.restockTemplate, [v[0].name, label]);
+    if (r.ok) {
+      sent++;
+      await db.update(schema.restockRequests).set({ notifiedAt: new Date() }).where(eq(schema.restockRequests.id, w.id));
+    }
+  }
+  return sent;
+}
+
+/** مجموع خرید پرداخت‌شدهٔ ۱۲ ماه اخیر (برای باشگاه). */
+export async function spentLastYear(customerId: number) {
+  const db = await getDb();
+  const r = await db
+    .select({ s: sql<number>`coalesce(sum(${schema.orders.total}),0)::bigint` })
+    .from(schema.orders)
+    .where(
+      and(
+        eq(schema.orders.customerId, customerId),
+        sql`${schema.orders.status} in ('paid','processing','shipped','delivered')`,
+        sql`${schema.orders.createdAt} > now() - interval '365 days'`,
+      ),
+    );
+  return Number(r[0]?.s ?? 0);
+}
+
+export async function customerTier(customerId: number) {
+  const loyalty = await getSetting("loyalty");
+  const spent = await spentLastYear(customerId);
+  const tiers = [...loyalty.tiers].sort((a, b) => a.min - b.min);
+  let cur = tiers[0];
+  let next: (typeof tiers)[number] | undefined;
+  tiers.forEach((t, i) => {
+    if (spent >= t.min) {
+      cur = t;
+      next = tiers[i + 1];
+    }
+  });
+  return { cur, next, spent, tiers };
+}

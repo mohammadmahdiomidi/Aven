@@ -1,0 +1,32 @@
+"use server";
+import { eq } from "drizzle-orm";
+import { redirect } from "next/navigation";
+import { adminFor } from "@/lib/admin";
+import { getDb, schema } from "@/lib/db";
+import { str } from "@/lib/form";
+import { addEvent, setStatus } from "@/lib/orders";
+
+export async function updateOrder(id: number, fd: FormData) {
+  const a = await adminFor("orders");
+  const db = await getDb();
+  const o = await db.query.orders.findFirst({ where: eq(schema.orders.id, id) });
+  if (!o) redirect("/admin/orders");
+  let err = "";
+  try {
+    const status = str(fd, "status", 30);
+    const trackingCode = str(fd, "trackingCode", 60);
+    if (status !== o.status || trackingCode !== o.trackingCode) {
+      if (status === "shipped" && !trackingCode && o.status !== "shipped") throw new Error("برای «ارسال شد» کد رهگیری پستی را وارد کنید.");
+      await setStatus(id, status, a.id, { trackingCode });
+    }
+    const taxId = str(fd, "taxId", 60);
+    const adminNote = str(fd, "adminNote", 4000);
+    if (taxId !== o.taxId || adminNote !== o.adminNote) {
+      await db.update(schema.orders).set({ taxId, adminNote, updatedAt: new Date() }).where(eq(schema.orders.id, id));
+      if (taxId !== o.taxId) await addEvent(id, `شمارهٔ مالیاتی ثبت شد: ${taxId || "—"}`, a.id);
+    }
+  } catch (e) {
+    err = e instanceof Error ? e.message : "خطا";
+  }
+  redirect(`/admin/orders/${id}?${err ? `err=${encodeURIComponent(err)}` : "ok=1"}`);
+}

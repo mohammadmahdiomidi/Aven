@@ -1,0 +1,38 @@
+# دیتابیس Aven
+
+PostgreSQL 16. تعریف دقیق: `web/src/lib/db/schema.ts`. پول همه‌جا **تومان** و عدد صحیح است.
+
+| جدول | چه چیزی |
+|---|---|
+| `settings` | تنظیمات پنل (کلید → JSON): store، announcement، home، menu، shop، invoice، loyalty، sms، payment، seo |
+| `admins` | مدیران: نام کاربری، هش Argon2id، نقش (owner/manager/staff)، فعال |
+| `customers` | مشتری‌ها با موبایل؛ اندازه‌ها (`sizes`)، علاقه‌مندی‌ها (`wishlist`)، یادداشت داخلی |
+| `addresses` | نشانی‌های ذخیره‌شدهٔ مشتری |
+| `sessions` | نشست‌های ورود (فقط هش توکن) |
+| `otp_codes` | کد ورود پیامکی (هش، ۲ دقیقه، ۵ تلاش) |
+| `rate_limits` | شمارندهٔ محدودیت تلاش |
+| `media` | فایل‌های آپلودی (عکس/فیلم/سه‌بعدی)؛ `variants` = نسخه‌های WebP |
+| `categories` | دسته‌ها: نامک، آیکون، بنر، ترتیب، سئو |
+| `colors` | رنگ‌ها (نام و کد رنگ) |
+| `products` | محصول: قیمت، قیمت قبل از تخفیف، توضیحات، عکس‌ها (`images`)، فریم‌های ۳۶۰ (`spin`)، فیلم، مدل GLB/USDZ، مرتبط‌ها، وضعیت (draft/active/archived) |
+| `variants` | تنوع = سایز × رنگ؛ موجودی، قیمت جدا (اختیاری)، کد انبار |
+| `pages` | برگه‌های متنی (درباره، ارسال، قوانین…) |
+| `coupons` | کد تخفیف: درصد/مبلغ، سقف، حداقل خرید، بازهٔ زمانی، سقف استفاده، هر نفر، خرید اول، ارسال رایگان |
+| `shipping_methods` | روش ارسال: هزینه، استان‌ها، مشمول ارسال رایگان |
+| `orders` | سفارش (`AVN-10001`…): گیرنده، مبالغ، مالیات داخل مبلغ، درگاه، کد پیگیری، کد رهگیری پست، شمارهٔ مالیاتی، `stock_reduced` |
+| `order_items` | اقلام سفارش (کپی نام/قیمت لحظهٔ خرید) |
+| `order_events` | تاریخچهٔ سفارش (چه کسی، چه وقت، چه کاری) |
+| `restock_requests` | «موجود شد، خبرم کن» |
+| `subscribers` | خبرنامه |
+| `sms_log` | گزارش پیامک‌ها |
+
+## پشتیبان
+روی سرور هر شب ساعت ۳:۴۰ در `/var/backups/aven` (۱۴ نسخهٔ دیتابیس، ۴ نسخهٔ هفتگی فایل‌ها). پشتیبان دستی: `sudo /usr/local/sbin/aven-backup --uploads`.
+
+بازگردانی دیتابیس از پشتیبان (سایت چند ثانیه می‌خوابد):
+```bash
+sudo systemctl stop aven-web
+sudo -u postgres dropdb -p 5433 aven && sudo -u postgres createdb -p 5433 -O aven aven
+sudo -u postgres pg_restore -p 5433 -d aven --no-owner --role=aven /var/backups/aven/db-YYYYMMDD-HHMM.dump
+sudo systemctl start aven-web
+```

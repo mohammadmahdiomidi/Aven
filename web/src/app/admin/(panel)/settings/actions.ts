@@ -1,0 +1,61 @@
+"use server";
+import sanitizeHtml from "sanitize-html";
+import { adminFor } from "@/lib/admin";
+import { DEFAULTS, saveSetting, type SettingKey } from "@/lib/settings";
+
+const AREA: Record<SettingKey, "content" | "settings" | "secure"> = {
+  home: "content", menu: "content", announcement: "content",
+  store: "settings", shop: "settings", invoice: "settings", loyalty: "settings", seo: "settings",
+  payment: "secure", sms: "secure",
+};
+
+/** مقدار ورودی را به شکل مقدار پیش‌فرض درمی‌آورد (کلید اضافه حذف، نوع‌ها اصلاح، طول متن محدود). */
+function coerce(def: unknown, val: unknown): unknown {
+  if (Array.isArray(def)) {
+    if (!Array.isArray(val)) return def;
+    const proto = def[0];
+    return val.slice(0, 200).map((x) => (proto === undefined ? x : coerce(proto, x)));
+  }
+  if (def === null) return typeof val === "number" && val > 0 ? Math.floor(val) : null;
+  if (typeof def === "object" && def) {
+    const out: Record<string, unknown> = {};
+    for (const [k, d] of Object.entries(def)) out[k] = coerce(d, (val as Record<string, unknown> | null)?.[k]);
+    return out;
+  }
+  if (typeof def === "number") return Number.isFinite(Number(val)) ? Number(val) : def;
+  if (typeof def === "boolean") return !!val;
+  if (typeof def === "string") return typeof val === "string" ? val.slice(0, 5000) : typeof val === "number" ? String(val) : def;
+  return def;
+}
+
+export async function saveSettings(key: SettingKey, json: string) {
+  try {
+    const admin = await adminFor(AREA[key]);
+    const input = JSON.parse(json);
+    // عکس/فیلم صفحهٔ اول: پیش‌فرضشان null است؛ coerce عدد مثبت را نگه می‌دارد.
+    const value = coerce(DEFAULTS[key], input) as Record<string, unknown>;
+    if (key === "store") {
+      const prev = (await import("@/lib/settings")).getSetting("store");
+      if (admin.role !== "owner") value.trustHtml = (await prev).trustHtml;
+      else
+        value.trustHtml = sanitizeHtml(String(value.trustHtml || ""), {
+          allowedTags: ["a", "img"],
+          allowedAttributes: { a: ["href", "target", "referrerpolicy", "rel"], img: ["src", "alt", "referrerpolicy", "style", "code", "id"] },
+          allowedSchemes: ["https"],
+        });
+    }
+    if (key === "sms" && !value.apiKey) {
+      // کلید در فرم نمایش داده نمی‌شود؛ خالی ماندن یعنی «بدون تغییر»
+      value.apiKey = (await (await import("@/lib/settings")).getSetting("sms")).apiKey;
+    }
+    if (key === "shop") {
+      const v = value as { vatRate: number; sizes: string[] };
+      v.vatRate = Math.min(30, Math.max(0, v.vatRate));
+      v.sizes = v.sizes.map((s) => String(s).trim().toUpperCase()).filter(Boolean);
+    }
+    await saveSetting(key, value as never);
+    return { ok: true, message: "ذخیره شد." };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "ذخیره نشد" };
+  }
+}

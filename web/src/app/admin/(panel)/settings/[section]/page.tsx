@@ -1,0 +1,49 @@
+import { notFound } from "next/navigation";
+import { desc } from "drizzle-orm";
+import { requireAdmin } from "@/lib/admin";
+import { getDb, schema } from "@/lib/db";
+import { jdatetime } from "@/lib/format";
+import { getSetting } from "@/lib/settings";
+import { SettingsForm } from "@/components/admin/SettingsForm";
+import { SECTIONS } from "../fields";
+import { saveSettings } from "../actions";
+import { SmsTest } from "./sms-test";
+
+export default async function SettingsPage({ params }: { params: Promise<{ section: string }> }) {
+  const sec = SECTIONS[(await params).section];
+  if (!sec) notFound();
+  await requireAdmin(sec.key === "payment" || sec.key === "sms" ? "secure" : "settings");
+  const value = { ...(await getSetting(sec.key)) } as Record<string, unknown>;
+  // کلید API پیامک هرگز به مرورگر فرستاده نمی‌شود
+  const hasKey = sec.key === "sms" && !!value.apiKey;
+  if (sec.key === "sms") value.apiKey = "";
+  const db = await getDb();
+  const log = sec.key === "sms" ? await db.select().from(schema.smsLog).orderBy(desc(schema.smsLog.id)).limit(15) : [];
+  return (
+    <>
+      <div className="ad-top"><h1>تنظیمات: {sec.title}</h1></div>
+      {sec.intro && <p className="note" style={{ marginTop: -8 }}>{sec.intro}</p>}
+      {hasKey && <p className="note">کلید API ذخیره شده است؛ برای تغییر، کلید تازه را وارد کنید (خالی = بدون تغییر).</p>}
+      <SettingsForm fields={sec.fields} value={value as never} media={{}} save={saveSettings.bind(null, sec.key)} />
+      {sec.key === "sms" && (
+        <>
+          <SmsTest />
+          <div className="box">
+            <h2>گزارش آخرین پیامک‌ها</h2>
+            <div className="scroll">
+              <table className="tbl">
+                <thead><tr><th>زمان</th><th>موبایل</th><th>الگو</th><th>نتیجه</th></tr></thead>
+                <tbody>
+                  {log.map((l) => (
+                    <tr key={l.id}><td>{jdatetime(l.createdAt)}</td><td className="ltr">{l.mobile}</td><td className="ltr">{l.template}</td><td><span className={`pill ${l.ok ? "on" : "off"}`}>{l.ok ? "ارسال شد" : "ناموفق"}</span> <span className="note">{l.ok ? "" : l.detail}</span></td></tr>
+                  ))}
+                  {!log.length && <tr><td colSpan={4} className="note">هنوز پیامکی ارسال نشده است.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

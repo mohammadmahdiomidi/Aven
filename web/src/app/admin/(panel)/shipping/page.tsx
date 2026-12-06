@@ -1,0 +1,86 @@
+import { asc, eq } from "drizzle-orm";
+import { redirect } from "next/navigation";
+import { adminFor, requireAdmin } from "@/lib/admin";
+import { getDb, schema } from "@/lib/db";
+import { PROVINCES } from "@/lib/format";
+import { bool, int, str } from "@/lib/form";
+import { getSetting } from "@/lib/settings";
+import { Flash, type SP } from "@/components/admin/Flash";
+import { Confirm } from "@/components/admin/Confirm";
+
+export const metadata = { title: "ارسال" };
+
+async function save(id: number | null, fd: FormData) {
+  "use server";
+  await adminFor("settings");
+  const db = await getDb();
+  const name = str(fd, "name", 80);
+  if (!name) redirect("/admin/shipping?err=" + encodeURIComponent("نام روش ارسال را وارد کنید."));
+  const provs = fd.getAll("provinces").map(String).filter((p) => PROVINCES.includes(p));
+  const data = {
+    name,
+    description: str(fd, "description", 200),
+    cost: Math.max(0, int(fd, "cost")),
+    provinces: bool(fd, "allProvinces") || !provs.length ? "all" : provs.join(","),
+    freeEligible: bool(fd, "freeEligible"),
+    sort: int(fd, "sort"),
+    isActive: bool(fd, "isActive"),
+  };
+  if (id) await db.update(schema.shippingMethods).set(data).where(eq(schema.shippingMethods.id, id));
+  else await db.insert(schema.shippingMethods).values(data);
+  redirect("/admin/shipping?ok=1");
+}
+async function remove(id: number) {
+  "use server";
+  await adminFor("settings");
+  const db = await getDb();
+  await db.delete(schema.shippingMethods).where(eq(schema.shippingMethods.id, id));
+  redirect("/admin/shipping?ok=" + encodeURIComponent("حذف شد."));
+}
+
+export default async function Shipping({ searchParams }: { searchParams: SP }) {
+  await requireAdmin("settings");
+  const db = await getDb();
+  const list = await db.query.shippingMethods.findMany({ orderBy: [asc(schema.shippingMethods.sort), asc(schema.shippingMethods.id)] });
+  const shop = await getSetting("shop");
+  const Form = ({ m }: { m?: (typeof list)[number] }) => {
+    const sel = m && m.provinces !== "all" ? m.provinces.split(",") : [];
+    return (
+      <form action={save.bind(null, m?.id ?? null)} style={{ display: "grid", gap: 12 }}>
+        <div className="g3">
+          <label className="f">نام<input className="in" name="name" defaultValue={m?.name} required placeholder="پیک تهران" /></label>
+          <label className="f">هزینه (تومان؛ ۰ = رایگان)<input className="in ltr" name="cost" defaultValue={m?.cost ?? 0} /></label>
+          <label className="f">ترتیب<input className="in ltr" name="sort" defaultValue={m?.sort ?? 0} /></label>
+        </div>
+        <label className="f">توضیح (مثل «۱ تا ۲ روز کاری»)<input className="in" name="description" defaultValue={m?.description} /></label>
+        <details>
+          <summary className="note" style={{ cursor: "pointer" }}>استان‌ها: {m && m.provinces !== "all" ? m.provinces.replace(/,/g, "، ") : "همهٔ ایران"}</summary>
+          <label className="chk" style={{ margin: "10px 0" }}><input type="checkbox" name="allProvinces" defaultChecked={!m || m.provinces === "all"} /> همهٔ استان‌ها</label>
+          <div className="row">
+            {PROVINCES.map((p) => <label key={p} className="chk" style={{ fontSize: 13.5 }}><input type="checkbox" name="provinces" value={p} defaultChecked={sel.includes(p)} /> {p}</label>)}
+          </div>
+        </details>
+        <div className="row">
+          <label className="chk"><input type="checkbox" name="freeEligible" defaultChecked={m?.freeEligible ?? true} /> مشمول ارسال رایگان خریدهای بالای آستانه</label>
+          <label className="chk"><input type="checkbox" name="isActive" defaultChecked={m?.isActive ?? true} /> فعال</label>
+          <span className="sp" />
+          <button className="btn">{m ? "ذخیره" : "افزودن"}</button>
+        </div>
+      </form>
+    );
+  };
+  return (
+    <>
+      <div className="ad-top"><h1>روش‌های ارسال</h1></div>
+      <p className="note" style={{ marginTop: -8 }}>آستانهٔ ارسال رایگان: {shop.freeShippingOver ? `${shop.freeShippingOver.toLocaleString("fa-IR")} تومان` : "خاموش"} (تنظیمات › خرید و سایز).</p>
+      <Flash sp={await searchParams} />
+      {list.map((m) => (
+        <div key={m.id} className="box">
+          <Form m={m} />
+          <form action={remove.bind(null, m.id)} style={{ marginTop: 8 }}><Confirm text={`«${m.name}» حذف شود؟`} label="حذف" /></form>
+        </div>
+      ))}
+      <div className="box"><h2>روش تازه</h2><Form /></div>
+    </>
+  );
+}

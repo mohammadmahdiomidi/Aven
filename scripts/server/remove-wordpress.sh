@@ -70,7 +70,7 @@ if [ "$YES" -ne 1 ]; then
   echo "This deletes the WordPress site, its database, MariaDB and PHP from this server."
   echo "rava is NOT touched. Type YES to continue:"
   read -r ANSWER
-  [ "$ANSWER" = "YES" ] || die "cancelled"
+  case "$ANSWER" in YES|yes|Yes) ;; *) die "cancelled" ;; esac
 fi
 
 if [ "$BACKUP" -eq 1 ]; then
@@ -118,8 +118,7 @@ KEY="/etc/letsencrypt/live/$DOMAIN/privkey.pem"
     echo "    location / { return 301 https://$DOMAIN\$request_uri; }"
     echo "}"
     echo "server {"
-    echo "    listen 443 ssl; listen [::]:443 ssl;"
-    echo "    http2 on;"
+    echo "    listen 443 ssl http2; listen [::]:443 ssl http2;"
     echo "    server_name $DOMAIN www.$DOMAIN;"
     echo "    ssl_certificate $CERT;"
     echo "    ssl_certificate_key $KEY;"

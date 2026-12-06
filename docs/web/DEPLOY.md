@@ -6,29 +6,29 @@
 ## ۱. گرفتن فایل انتشار
 
 با هر push، GitHub Actions سایت را می‌سازد، آزمایش می‌کند و فایل نهایی را منتشر می‌کند:
-**GitHub › مخزن Aven › Releases › `web-v1.0.0`** → دو فایل `aven-web-1.0.0.tar.gz` و `aven-web-1.0.0.tar.gz.sha256` را دانلود کنید.
+**GitHub › مخزن Aven › Releases › `web-v1.0.1`** → دو فایل `aven-web-1.0.1.tar.gz` و `aven-web-1.0.1.tar.gz.sha256` را دانلود کنید.
 (اگر آنجا نبود: تب Actions › آخرین اجرای `web-release` › بخش Artifacts.)
 
 این فایل همه‌چیز را دارد، حتی خود Node.js؛ سرور به اینترنت خارجی یا npm نیازی ندارد.
 
 **راه ساده — دانلود مستقیم روی سرور** (اگر سرور به github.com دسترسی دارد):
 ```bash
-cd /root && curl -fLO https://github.com/mohammadmahdiomidi/Aven/releases/download/web-v1.0.0/aven-web-1.0.0.tar.gz && curl -fLO https://github.com/mohammadmahdiomidi/Aven/releases/download/web-v1.0.0/aven-web-1.0.0.tar.gz.sha256 && sha256sum -c aven-web-1.0.0.tar.gz.sha256
+cd /root && curl -fLO https://github.com/mohammadmahdiomidi/Aven/releases/download/web-v1.0.1/aven-web-1.0.1.tar.gz && curl -fLO https://github.com/mohammadmahdiomidi/Aven/releases/download/web-v1.0.1/aven-web-1.0.1.tar.gz.sha256 && sha256sum -c aven-web-1.0.1.tar.gz.sha256
 ```
 باید `OK` چاپ شود. اگر دانلود نشد، روی کامپیوتر خودتان دانلود کنید و به سرور بفرستید
 (در ویندوز از PowerShell یا با WinSCP):
 ```bash
-scp aven-web-1.0.0.tar.gz aven-web-1.0.0.tar.gz.sha256 root@45.149.79.133:/root/
+scp aven-web-1.0.1.tar.gz aven-web-1.0.1.tar.gz.sha256 root@45.149.79.133:/root/
 ```
 
 ## ۲. حذف وردپرس قبلی (یک بار)
 
 روی سرور (SSH):
 ```bash
-cd /root && tar -xzf aven-web-1.0.0.tar.gz aven-web-1.0.0/server-scripts
+cd /root && tar -xzf aven-web-1.0.1.tar.gz aven-web-1.0.1/server-scripts
 ```
 ```bash
-sudo bash /root/aven-web-1.0.0/server-scripts/remove-wordpress.sh
+sudo bash /root/aven-web-1.0.1/server-scripts/remove-wordpress.sh
 ```
 اسکریپت اول فهرست کارها را نشان می‌دهد و `YES` می‌خواهد. کارهایش:
 - پشتیبان از دیتابیس و عکس‌های وردپرس در `/root/aven-wp-backup-<تاریخ>/` (بعداً می‌توانید پاکش کنید)
@@ -40,7 +40,7 @@ sudo bash /root/aven-web-1.0.0/server-scripts/remove-wordpress.sh
 ## ۳. نصب سایت تازه
 
 ```bash
-sudo bash /root/aven-web-1.0.0/server-scripts/install.sh /root/aven-web-1.0.0.tar.gz
+sudo bash /root/aven-web-1.0.1/server-scripts/install.sh /root/aven-web-1.0.1.tar.gz
 ```
 کارها: کاربر سیستمی `aven`، خوشهٔ PostgreSQL جدا (`postgresql@16-aven`، پورت 5433)، فایل تنظیمات `/etc/aven/aven.env`
 (رمز دیتابیس و کلید محرمانه خودکار ساخته می‌شوند و جایی نمایش داده نمی‌شوند)، ساخت جدول‌ها و دادهٔ پایه

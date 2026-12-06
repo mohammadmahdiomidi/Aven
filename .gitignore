@@ -3,6 +3,7 @@
 .env.*
 *.log
 *.sql
+!web/drizzle/*.sql
 *.sql.gz
 *.zip
 *.tar.gz

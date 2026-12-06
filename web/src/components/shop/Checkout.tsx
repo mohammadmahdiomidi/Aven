@@ -17,6 +17,9 @@ type Pricing = {
   shippingCost: number;
   total: number;
   vat: number;
+  giftCard: string;
+  giftCardAmount: number;
+  giftCardMessage: string;
   ok: boolean;
 };
 
@@ -47,6 +50,9 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
   });
   const [coupon, setCoupon] = useState("");
   const [applied, setApplied] = useState("");
+  const [gift, setGift] = useState("");
+  const [giftApplied, setGiftApplied] = useState("");
+  const [showGift, setShowGift] = useState(false);
   const [shippingId, setShippingId] = useState<number | null>(null);
   const [pricing, setPricing] = useState<Pricing | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,14 +62,28 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
     const r = await fetch("/api/cart", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })), coupon: applied, province: f.province, shippingId, mobile: f.mobile }),
+      body: JSON.stringify({ items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })), coupon: applied, giftCard: giftApplied, province: f.province, shippingId, mobile: f.mobile }),
     });
     setPricing(await r.json());
-  }, [items, applied, f.province, shippingId, f.mobile]);
+  }, [items, applied, giftApplied, f.province, shippingId, f.mobile]);
 
   useEffect(() => {
     if (items.length) refresh();
   }, [refresh, items.length]);
+
+  // ذخیرهٔ سبد برای یادآوری (فقط وقتی موبایل کامل وارد شده)
+  useEffect(() => {
+    const m = f.mobile.replace(/[^\d۰-۹]/g, "");
+    if (m.length < 11 || !items.length) return;
+    const t = window.setTimeout(() => {
+      fetch("/api/cart/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mobile: f.mobile, name: f.name, items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })) }),
+      }).catch(() => {});
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [f.mobile, f.name, items]);
 
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF({ ...f, [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value });
@@ -85,7 +105,7 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
     const r = await fetch("/api/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...f, items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })), coupon: applied, shippingId: pricing?.shippingId }),
+      body: JSON.stringify({ ...f, items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })), coupon: applied, giftCard: giftApplied, shippingId: pricing?.shippingId }),
     });
     const j = await r.json().catch(() => ({ ok: false, message: "خطای شبکه" }));
     if (j.ok) {
@@ -188,18 +208,28 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
           <button className="btn lt" type="button" onClick={() => setApplied(coupon.trim())}>اعمال</button>
         </div>
         {applied && pricing && <p className={pricing.coupon ? "ok" : "err"} style={{ margin: "4px 0 10px" }}>{pricing.couponMessage}</p>}
+        {showGift || giftApplied ? (
+          <div className="code">
+            <input className="field ltr" placeholder="AVEN-XXXX-XXXX" aria-label="کد کارت هدیه" value={gift} onChange={(e) => setGift(e.target.value)} style={{ textAlign: "right" }} />
+            <button className="btn lt" type="button" onClick={() => setGiftApplied(gift.trim())}>اعمال</button>
+          </div>
+        ) : (
+          <button type="button" className="link note" style={{ background: "none", border: 0, padding: "0 0 10px", textDecoration: "underline" }} onClick={() => setShowGift(true)}>کارت هدیه دارید؟</button>
+        )}
+        {giftApplied && pricing && <p className={pricing.giftCard ? "ok" : "err"} style={{ margin: "4px 0 10px" }}>{pricing.giftCardMessage}</p>}
         {pricing && (
           <>
             <div className="row"><span>جمع کالاها</span><span className="price">{toman(pricing.subtotal)}</span></div>
             {pricing.discount > 0 && <div className="row dis"><span>تخفیف ({pricing.coupon})</span><span className="price">− {toman(pricing.discount)}</span></div>}
             <div className="row"><span>ارسال</span><span className="price">{pricing.shippingCost ? toman(pricing.shippingCost) : "رایگان"}</span></div>
+            {pricing.giftCardAmount > 0 && <div className="row dis"><span>کارت هدیه</span><span className="price">− {toman(pricing.giftCardAmount)}</span></div>}
             <div className="row tot"><span>مبلغ قابل پرداخت</span><span className="price">{toman(pricing.total)}</span></div>
             {vatRate > 0 && <p className="note" style={{ margin: "6px 0 16px" }}>شامل {toman(pricing.vat)} مالیات بر ارزش افزوده</p>}
           </>
         )}
         {error && <p className="err" role="alert">{error}</p>}
-        <button className="btn full" type="submit" disabled={busy || !pricing?.ok || !gatewayReady}>
-          {busy ? "در حال انتقال به درگاه…" : pricing ? `پرداخت ${toman(pricing.total)}` : "پرداخت"}
+        <button className="btn full" type="submit" disabled={busy || !pricing?.ok || (!gatewayReady && (pricing?.total ?? 1) > 0)}>
+          {busy ? "در حال ثبت…" : pricing ? (pricing.total > 0 ? `پرداخت ${toman(pricing.total)}` : "ثبت سفارش") : "پرداخت"}
         </button>
         {!gatewayReady && <p className="note">پرداخت آنلاین به‌زودی فعال می‌شود.</p>}
         <p className="note" style={{ textAlign: "center" }}>با پرداخت، <a href="/pages/terms">شرایط خرید</a> را می‌پذیرید.</p>

@@ -10,6 +10,11 @@ import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import { getMediaMap, imageUrl } from "./media";
 import { getSetting } from "./settings";
+import { canSee, vipAccess } from "./vip";
+
+/** کد کارت هدیه: حروف بزرگ، ارقام لاتین، بدون فاصله. */
+export const normalizeGiftCode = (s: string) =>
+  s.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^(AVEN)?(.{4})(.{4})(.{4})?$/, (_m, _a, b, c, d) => `AVEN-${b}-${c}${d ? `-${d}` : ""}`);
 
 export type CartInput = { variantId: number; qty: number }[];
 
@@ -42,12 +47,15 @@ export type Pricing = {
   total: number;
   vat: number;
   freeShippingOver: number;
+  giftCard: string; // کد کارت هدیهٔ اعمال‌شده
+  giftCardAmount: number; // مبلغی که از کارت کم می‌شود (از total کم شده)
+  giftCardMessage: string;
   ok: boolean;
 };
 
 export async function priceCart(
   input: CartInput,
-  opts: { coupon?: string; province?: string; shippingId?: number | null; customerId?: number | null; mobile?: string } = {},
+  opts: { coupon?: string; province?: string; shippingId?: number | null; customerId?: number | null; mobile?: string; giftCard?: string } = {},
 ): Promise<Pricing> {
   const db = await getDb();
   const shop = await getSetting("shop");
@@ -62,13 +70,14 @@ export async function priceCart(
     : [];
   const media = await getMediaMap(vars.map((x) => x.p.images[0]));
 
+  const access = vars.some((x) => x.p.exclusiveUntil) ? await vipAccess() : { all: true, tiers: [] };
   const lines: PricedLine[] = [];
   for (const item of input) {
     const row = vars.find((x) => x.v.id === Number(item.variantId));
     if (!row) continue;
     const qty = Math.max(1, Math.min(10, Math.floor(Number(item.qty) || 1)));
     const price = row.v.price ?? row.p.price;
-    const available = row.p.status === "active" && row.v.isActive;
+    const available = row.p.status === "active" && row.v.isActive && canSee(access, row.p);
     const problem = !available ? "این محصول دیگر موجود نیست" : row.v.stock <= 0 ? "ناموجود" : qty > row.v.stock ? `فقط ${row.v.stock} عدد موجود است` : "";
     lines.push({
       variantId: row.v.id,
@@ -137,8 +146,27 @@ export async function priceCart(
     });
   const chosen = shipping.find((s) => s.id === opts.shippingId) ?? shipping[0] ?? null;
   const shippingCost = lines.length && chosen ? chosen.cost : 0;
-  const total = Math.max(0, afterDiscount + shippingCost);
-  const vat = shop.vatRate > 0 ? Math.round((total * shop.vatRate) / (100 + shop.vatRate)) : 0;
+  const gross = Math.max(0, afterDiscount + shippingCost);
+  // مالیات روی ارزش کالا/خدمت است؛ کارت هدیه فقط روش پرداخت است، پس پیش از کسر کارت حساب می‌شود.
+  const vat = shop.vatRate > 0 ? Math.round((gross * shop.vatRate) / (100 + shop.vatRate)) : 0;
+
+  // کارت هدیه
+  let giftCard = "";
+  let giftCardAmount = 0;
+  let giftCardMessage = "";
+  if (opts.giftCard?.trim()) {
+    const code = normalizeGiftCode(opts.giftCard);
+    const g = await db.query.giftCards.findFirst({ where: eq(schema.giftCards.code, code) });
+    if (!g || !g.isActive) giftCardMessage = "کارت هدیه معتبر نیست.";
+    else if (g.expiresAt && g.expiresAt.getTime() < Date.now()) giftCardMessage = "اعتبار این کارت هدیه تمام شده است.";
+    else if (g.balance <= 0) giftCardMessage = "موجودی این کارت هدیه صفر است.";
+    else {
+      giftCard = code;
+      giftCardAmount = Math.min(g.balance, gross);
+      giftCardMessage = `${giftCardAmount.toLocaleString("fa-IR")} تومان از کارت هدیه کم شد${g.balance > giftCardAmount ? `؛ مانده: ${(g.balance - giftCardAmount).toLocaleString("fa-IR")} تومان` : ""}.`;
+    }
+  }
+  const total = gross - giftCardAmount;
 
   return {
     lines,
@@ -152,6 +180,9 @@ export async function priceCart(
     total,
     vat,
     freeShippingOver: shop.freeShippingOver,
+    giftCard,
+    giftCardAmount,
+    giftCardMessage,
     ok: lines.length > 0 && lines.every((l) => !l.problem) && !!chosen,
   };
 }

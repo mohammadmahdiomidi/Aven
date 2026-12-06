@@ -29,7 +29,7 @@ export const useStore = () => {
   return c;
 };
 
-const KEY = "aven-cart";
+export const KEY = "aven-cart";
 
 export function StoreProvider({ children, freeShippingOver }: { children: React.ReactNode; freeShippingOver: number }) {
   const [items, setItems] = useState<CartItem[]>([]);

@@ -3,7 +3,10 @@ import { usePathname } from "next/navigation";
 
 export function Nav({ groups }: { groups: { title: string; items: [string, string][] }[] }) {
   const path = usePathname();
-  const active = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(href + "/"));
+  // فقط دقیق‌ترین پیوند فعال شود (مثلاً «ثبت سفارش دستی» نه «سفارش‌ها»)
+  const all = groups.flatMap((g) => g.items.map(([h]) => h));
+  const best = all.filter((h) => (h === "/admin" ? path === "/admin" : path === h || path.startsWith(h + "/"))).sort((a, b) => b.length - a.length)[0];
+  const active = (href: string) => href === best;
   return (
     <>
       {groups.map((g) => (

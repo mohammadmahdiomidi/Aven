@@ -25,6 +25,14 @@ PostgreSQL 16. تعریف دقیق: `web/src/lib/db/schema.ts`. پول همه‌
 | `restock_requests` | «موجود شد، خبرم کن» |
 | `subscribers` | خبرنامه |
 | `sms_log` | گزارش پیامک‌ها |
+| `carts` | سبد ذخیره‌شده با موبایل برای یادآوری؛ `token` در لینک `/r/`، `reminded_at`، `recovered_order_id` |
+| `reviews` | نظر خریدار: امتیاز، متن، اندازه (`fit`)، عکس‌ها، وضعیت (pending/approved/rejected)، پاسخ |
+| `looks` | لوک‌بوک: عکس‌ها و نقطه‌های محصول (`images` = `[{mediaId, spots:[{x,y,productId}]}]`) |
+| `gift_cards`، `gift_card_uses` | کارت هدیه (کد، مبلغ، موجودی، گیرنده، انقضا) و ریز استفاده/برگشت |
+| `return_requests` | مرجوعی/تعویض: اقلام، دلیل، سایز جدید، وضعیت، مبلغ بازپرداخت، `restocked` |
+
+ستون‌های تازه در ۱.۱: `products.exclusive_until/exclusive_tier` (فروش خصوصی)، `orders.channel` (web/instagram/phone/store)،
+`orders.gift_card_code/gift_card_amount`، `orders.review_token`، `order_items.meta` (اطلاعات کارت هدیه)، `shipping_methods.tracking_url`.
 
 ## پشتیبان
 روی سرور هر شب ساعت ۳:۴۰ در `/var/backups/aven` (۱۴ نسخهٔ دیتابیس، ۴ نسخهٔ هفتگی فایل‌ها). پشتیبان دستی: `sudo /usr/local/sbin/aven-backup --uploads`.

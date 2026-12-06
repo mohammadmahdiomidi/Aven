@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { getDb, schema } from "@/lib/db";
 import { getMediaMap, imageUrl, mediaUrl, type MediaRow } from "@/lib/media";
 import { getSetting } from "@/lib/settings";
+import { toJalaliInput } from "@/lib/format";
 import { Flash, type SP } from "@/components/admin/Flash";
 import { Confirm } from "@/components/admin/Confirm";
 import { MediaMulti, MediaSingle } from "@/components/admin/Media";
@@ -23,6 +24,7 @@ export default async function ProductEdit({ params, searchParams }: { params: Pr
   const p = isNew ? null : await db.query.products.findFirst({ where: eq(schema.products.id, Number(raw) || 0) });
   if (!isNew && !p) notFound();
   const vars = p ? await db.query.variants.findMany({ where: eq(schema.variants.productId, p.id), orderBy: [asc(schema.variants.id)] }) : [];
+  const loyalty = await getSetting("loyalty");
   const [cats, colors, shop] = await Promise.all([
     db.query.categories.findMany({ orderBy: [asc(schema.categories.sort)] }),
     db.query.colors.findMany({ orderBy: [asc(schema.colors.sort)] }),
@@ -101,6 +103,16 @@ export default async function ProductEdit({ params, searchParams }: { params: Pr
               </label>
               <label className="chk"><input type="checkbox" name="isNew" defaultChecked={p?.isNew} /> برچسب «جدید» (حتی پس از گذشت زمان)</label>
               <label className="f">ترتیب نمایش (کوچک‌تر = جلوتر)<input className="in ltr" name="sort" defaultValue={p?.sort ?? 0} /></label>
+            </div>
+            <div className="box" style={{ display: "grid", gap: 12 }}>
+              <h2 style={{ margin: 0 }}>فروش خصوصی (اختیاری)</h2>
+              <label className="f">فقط برای اعضای ویژه تا تاریخ (شمسی)<input className="in ltr" name="exclusiveUntil" defaultValue={toJalaliInput(p?.exclusiveUntil, true)} placeholder="1405/10/01 20:00" /><span className="h">خالی = برای همه. پس از این زمان خودکار برای همه دیده می‌شود.</span></label>
+              <label className="f">حداقل سطح باشگاه
+                <select className="in" name="exclusiveTier" defaultValue={p?.exclusiveTier ?? ""}>
+                  <option value="">فقط با لینک دسترسی (تنظیمات › فروش خصوصی)</option>
+                  {[...loyalty.tiers].sort((a, b) => a.min - b.min).map((t) => <option key={t.key} value={t.key}>{t.name} و بالاتر (یا با لینک)</option>)}
+                </select>
+              </label>
             </div>
             <div className="box">
               <h2>تکمیل استایل</h2>

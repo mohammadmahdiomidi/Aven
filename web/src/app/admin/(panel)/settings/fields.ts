@@ -1,7 +1,7 @@
 /** فیلدهای هر بخش تنظیمات در پنل. افزودن تنظیم جدید: اول DEFAULTS در src/lib/settings.ts، بعد اینجا. */
 import type { Field } from "@/components/admin/SettingsForm";
 
-export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "payment" | "sms" | "invoice" | "loyalty" | "seo"; intro?: string; fields: Field[] }> = {
+export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "payment" | "sms" | "invoice" | "loyalty" | "seo" | "alerts" | "marketing" | "giftCard" | "privateSale" | "returns"; intro?: string; fields: Field[] }> = {
   store: {
     title: "فروشگاه",
     key: "store",
@@ -57,6 +57,67 @@ export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "
       { k: "otpTemplate", label: "الگوی کد ورود ({0} = کد)", type: "text", ltr: true },
       { k: "orderTemplate", label: "الگوی وضعیت سفارش ({0} = شماره، {1} = وضعیت)", type: "text", ltr: true },
       { k: "restockTemplate", label: "الگوی «موجود شد» ({0} = محصول، {1} = سایز/رنگ)", type: "text", ltr: true },
+      { k: "adminTemplate", label: "الگوی پیام به مدیر: هشدار و گزارش روزانه ({0} = متن)", type: "text", ltr: true, hint: "متن پیشنهادی الگو: «Aven: {0}»" },
+      { k: "cartTemplate", label: "الگوی یادآوری سبد ({0} = نام، {1} = کد)", type: "text", ltr: true, hint: "پیشنهاد: «{0} عزیز، سبد خریدتان در Aven منتظر شماست: aven-collection.com/r/{1}»" },
+      { k: "reviewTemplate", label: "الگوی درخواست نظر ({0} = نام، {1} = کد)", type: "text", ltr: true, hint: "پیشنهاد: «{0} عزیز، نظرتان دربارهٔ خریدتان از Aven برایمان ارزشمند است: aven-collection.com/review/{1}»" },
+      { k: "giftTemplate", label: "الگوی کارت هدیه ({0} = فرستنده، {1} = مبلغ، {2} = کد)", type: "text", ltr: true, hint: "پیشنهاد: «{0} برای شما کارت هدیهٔ Aven به مبلغ {1} تومان فرستاده است. کد: {2} — aven-collection.com»" },
+      { k: "returnTemplate", label: "الگوی وضعیت مرجوعی ({0} = شمارهٔ سفارش، {1} = وضعیت)", type: "text", ltr: true },
+    ],
+  },
+  alerts: {
+    title: "هشدار و گزارش",
+    key: "alerts",
+    intro: "پیامک به مدیران با الگوی «پیام به مدیر» (تنظیمات › پیامک). سرور هر ۵ دقیقه سلامت سایت را بررسی می‌کند.",
+    fields: [
+      { k: "mobiles", label: "موبایل مدیران (با کاما جدا کنید)", type: "text", ltr: true },
+      { k: "dailyReport", label: "گزارش فروش هر شب ساعت ۲۲ (سفارش‌ها، فروش، موجودی رو به اتمام)", type: "bool" },
+      { k: "errorAlerts", label: "هشدار خطاهای پیاپی سایت (حداکثر یک پیام در ساعت)", type: "bool" },
+      { k: "downAlerts", label: "هشدار از دسترس خارج شدن سایت (پس از برگشت، با مدت قطعی)", type: "bool" },
+    ],
+  },
+  marketing: {
+    title: "یادآوری و نظرها",
+    key: "marketing",
+    fields: [
+      { k: "cartReminder", label: "پیامک یادآوری سبد رهاشده (یک بار برای هر سبد)", type: "bool" },
+      { k: "cartDelayHours", label: "چند ساعت پس از رها شدن سبد", type: "number" },
+      { k: "reviewRequest", label: "پیامک درخواست نظر پس از تحویل", type: "bool" },
+      { k: "reviewDelayDays", label: "چند روز پس از «تحویل شد»", type: "number" },
+      { k: "reviewsEnabled", label: "نمایش نظرهای تأییدشده در صفحهٔ محصول", type: "bool" },
+    ],
+  },
+  giftCard: {
+    title: "کارت هدیه",
+    key: "giftCard",
+    intro: "صفحهٔ خرید: /gift-card — کدها در «بازاریابی › کارت‌های هدیه» دیده می‌شوند.",
+    fields: [
+      { k: "enabled", label: "فروش کارت هدیه فعال", type: "bool" },
+      { k: "title", label: "عنوان صفحه", type: "text" },
+      { k: "text", label: "متن صفحه", type: "textarea" },
+      { k: "imageId", label: "عکس کارت", type: "media", accept: "image/*" },
+      { k: "amounts", label: "مبلغ‌های پیشنهادی (تومان، با کاما)", type: "csv" },
+      { k: "minCustom", label: "حداقل مبلغ دلخواه (۰ = بدون مبلغ دلخواه)", type: "number" },
+      { k: "maxCustom", label: "حداکثر مبلغ دلخواه", type: "number" },
+      { k: "validMonths", label: "اعتبار (ماه)", type: "number" },
+    ],
+  },
+  privateSale: {
+    title: "فروش خصوصی",
+    key: "privateSale",
+    intro: "در صفحهٔ هر محصول می‌توانید «فقط برای اعضای ویژه تا تاریخ …» را بزنید. اعضای سطح لازم باشگاه، یا هر کس لینک دسترسی را باز کند، آن را می‌بینند.",
+    fields: [
+      { k: "accessCode", label: "کد لینک دسترسی (لینک: aven-collection.com/vip/کد)", type: "text", ltr: true, hint: "حروف و عدد انگلیسی؛ خالی = لینک خاموش" },
+      { k: "label", label: "برچسب روی محصول", type: "text" },
+      { k: "text", label: "متن برای دیگران", type: "textarea" },
+    ],
+  },
+  returns: {
+    title: "مرجوعی و تعویض",
+    key: "returns",
+    fields: [
+      { k: "enabled", label: "درخواست مرجوعی/تعویض از حساب مشتری", type: "bool" },
+      { k: "days", label: "مهلت (روز پس از تحویل)", type: "number" },
+      { k: "reasons", label: "دلیل‌ها (با کاما)", type: "csv" },
     ],
   },
   invoice: {

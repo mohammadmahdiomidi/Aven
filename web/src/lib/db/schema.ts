@@ -162,6 +162,8 @@ export const products = pgTable(
     modelId: integer("model_id").references(() => media.id, { onDelete: "set null" }),
     modelIosId: integer("model_ios_id").references(() => media.id, { onDelete: "set null" }),
     related: jsonb("related").$type<number[]>().notNull().default([]), // «تکمیل استایل»
+    exclusiveUntil: timestamp("exclusive_until", { withTimezone: true }), // فروش خصوصی: تا این زمان فقط اعضای ویژه
+    exclusiveTier: text("exclusive_tier").notNull().default(""), // حداقل سطح باشگاه (کلید سطح)؛ خالی = هر عضو با لینک دسترسی
     sort: integer("sort").notNull().default(0),
     seoTitle: text("seo_title").notNull().default(""),
     seoDescription: text("seo_description").notNull().default(""),
@@ -226,6 +228,7 @@ export const shippingMethods = pgTable("shipping_methods", {
   // all: همهٔ استان‌ها | فهرست استان‌ها با کاما (مثلاً «تهران»)
   provinces: text("provinces").notNull().default("all"),
   freeEligible: boolean("free_eligible").notNull().default(true), // مشمول ارسال رایگان بالای آستانه؟
+  trackingUrl: text("tracking_url").notNull().default(""), // نشانی رهگیری با {code}، مثل https://tracking.post.ir/?id={code}
   sort: integer("sort").notNull().default(0),
   isActive: boolean("is_active").notNull().default(true),
 });
@@ -264,6 +267,10 @@ export const orders = pgTable(
     taxId: text("tax_id").notNull().default(""), // شمارهٔ مالیاتی سامانهٔ مودیان
     adminNote: text("admin_note").notNull().default(""),
     stockReduced: boolean("stock_reduced").notNull().default(false),
+    channel: text("channel").notNull().default("web"), // web | instagram | phone | store
+    giftCardCode: text("gift_card_code").notNull().default(""),
+    giftCardAmount: money("gift_card_amount").notNull().default(0), // مبلغ پرداخت‌شده با کارت هدیه (از total کم شده)
+    reviewToken: text("review_token").notNull().default(""),
     createdAt: created(),
     updatedAt: updated(),
   },
@@ -281,6 +288,7 @@ export const orderItems = pgTable("order_items", {
   price: money("price").notNull(),
   qty: integer("qty").notNull(),
   image: text("image").notNull().default(""),
+  meta: jsonb("meta").$type<{ giftCard?: { recipientName: string; recipientMobile: string; message: string } }>().notNull().default({}),
 });
 
 export const orderEvents = pgTable("order_events", {
@@ -319,3 +327,99 @@ export const smsLog = pgTable("sms_log", {
   detail: text("detail").notNull().default(""),
   createdAt: created(),
 });
+
+/* ---------- سبد رهاشده (برای پیامک یادآوری) ---------- */
+export const carts = pgTable(
+  "carts",
+  {
+    id: serial("id").primaryKey(),
+    token: text("token").notNull().unique(), // در لینک بازگردانی سبد
+    mobile: text("mobile").notNull(),
+    name: text("name").notNull().default(""),
+    customerId: integer("customer_id"),
+    items: jsonb("items").$type<{ variantId: number; qty: number }[]>().notNull().default([]),
+    total: money("total").notNull().default(0),
+    remindedAt: timestamp("reminded_at", { withTimezone: true }),
+    recoveredOrderId: integer("recovered_order_id"),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [uniqueIndex("carts_mobile_idx").on(t.mobile)],
+);
+
+/* ---------- نظر مشتری ---------- */
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+    orderId: integer("order_id").references(() => orders.id, { onDelete: "set null" }),
+    customerId: integer("customer_id"),
+    name: text("name").notNull(),
+    rating: integer("rating").notNull(), // ۱ تا ۵
+    text: text("text").notNull().default(""),
+    size: text("size").notNull().default(""), // سایزی که خریده
+    fit: text("fit").notNull().default(""), // small | true | large
+    images: jsonb("images").$type<number[]>().notNull().default([]),
+    status: text("status").notNull().default("pending"), // pending | approved | rejected
+    reply: text("reply").notNull().default(""), // پاسخ Aven
+    createdAt: created(),
+  },
+  (t) => [index("reviews_product_idx").on(t.productId, t.status), uniqueIndex("reviews_order_product_idx").on(t.orderId, t.productId)],
+);
+
+/* ---------- لوک‌بوک ---------- */
+export type LookImage = { mediaId: number; spots: { x: number; y: number; productId: number }[] };
+export const looks = pgTable("looks", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  subtitle: text("subtitle").notNull().default(""),
+  description: text("description").notNull().default(""),
+  images: jsonb("images").$type<LookImage[]>().notNull().default([]),
+  status: text("status").notNull().default("draft"), // draft | published
+  sort: integer("sort").notNull().default(0),
+  createdAt: created(),
+});
+
+/* ---------- کارت هدیه ---------- */
+export const giftCards = pgTable("gift_cards", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(), // مثل AVEN-7KQ2-M9XD
+  initialAmount: money("initial_amount").notNull(),
+  balance: money("balance").notNull(),
+  orderId: integer("order_id").references(() => orders.id, { onDelete: "set null" }), // سفارش خرید کارت (خالی = ساخت دستی در پنل)
+  recipientName: text("recipient_name").notNull().default(""),
+  recipientMobile: text("recipient_mobile").notNull().default(""),
+  message: text("message").notNull().default(""),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: created(),
+});
+export const giftCardUses = pgTable("gift_card_uses", {
+  id: serial("id").primaryKey(),
+  giftCardId: integer("gift_card_id").notNull().references(() => giftCards.id, { onDelete: "cascade" }),
+  orderId: integer("order_id").references(() => orders.id, { onDelete: "set null" }),
+  amount: money("amount").notNull(), // منفی = برگشت به کارت (لغو سفارش)
+  createdAt: created(),
+});
+
+/* ---------- مرجوعی و تعویض ---------- */
+export type ReturnLine = { orderItemId: number; qty: number; reason: string; exchangeSize?: string };
+export const returnRequests = pgTable(
+  "return_requests",
+  {
+    id: serial("id").primaryKey(),
+    orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+    type: text("type").notNull(), // return | exchange
+    items: jsonb("items").$type<ReturnLine[]>().notNull().default([]),
+    note: text("note").notNull().default(""), // توضیح مشتری
+    status: text("status").notNull().default("requested"), // requested | approved | received | refunded | exchanged | rejected
+    refundAmount: money("refund_amount").notNull().default(0),
+    restocked: boolean("restocked").notNull().default(false),
+    adminNote: text("admin_note").notNull().default(""),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [index("returns_order_idx").on(t.orderId)],
+);

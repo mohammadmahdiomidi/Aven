@@ -6,7 +6,8 @@ import { DEFAULTS, saveSetting, type SettingKey } from "@/lib/settings";
 const AREA: Record<SettingKey, "content" | "settings" | "secure"> = {
   home: "content", menu: "content", announcement: "content",
   store: "settings", shop: "settings", invoice: "settings", loyalty: "settings", seo: "settings",
-  payment: "secure", sms: "secure",
+  payment: "secure", sms: "secure", alerts: "secure",
+  marketing: "settings", giftCard: "settings", privateSale: "settings", returns: "settings",
 };
 
 /** مقدار ورودی را به شکل مقدار پیش‌فرض درمی‌آورد (کلید اضافه حذف، نوع‌ها اصلاح، طول متن محدود). */

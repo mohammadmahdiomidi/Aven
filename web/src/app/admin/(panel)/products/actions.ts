@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { adminFor } from "@/lib/admin";
 import { getDb, schema } from "@/lib/db";
 import { slugify } from "@/lib/format";
-import { bool, ids, int, intOrNull, str } from "@/lib/form";
+import { bool, ids, int, intOrNull, jdate, str } from "@/lib/form";
 import { notifyRestock } from "@/lib/orders";
 import { cleanHtml } from "@/lib/sanitize";
 
@@ -49,6 +49,8 @@ export async function saveProduct(id: number | null, fd: FormData) {
     modelIosId: intOrNull(fd, "modelIosId"),
     related: ids(fd, "related").filter((x) => x !== id).slice(0, 8),
     sort: int(fd, "sort"),
+    exclusiveUntil: jdate(fd, "exclusiveUntil"),
+    exclusiveTier: str(fd, "exclusiveTier", 40),
     seoTitle: str(fd, "seoTitle", 200),
     seoDescription: str(fd, "seoDescription", 400),
     updatedAt: new Date(),

@@ -35,6 +35,12 @@ web/
      auth.ts             نشست‌ها، نقش‌ها، محدودیت تلاش
      media.ts            ذخیرهٔ فایل و ساخت WebP
      format.ts           عدد و تاریخ فارسی، تبدیل شمسی↔میلادی
+     jobs.ts             کارهای زمان‌بندی‌شده: یادآوری سبد، درخواست نظر، گزارش روزانه، هشدار به مدیران
+     giftcards.ts        صدور، کسر و برگشت کارت هدیه
+     reviews.ts          نظرهای تأییدشده و خلاصهٔ امتیاز/اندازه
+     returns.ts          مرجوعی و تعویض
+     reports.ts          گزارش‌های فروش
+     vip.ts              فروش خصوصی (دسترسی بر اساس سطح باشگاه یا لینک)
   src/components/shop/   اجزای فروشگاه (مطابق design/index.html)
   src/components/admin/  اجزای پنل (فرم تنظیمات، رسانه، ویرایشگر، ماتریس تنوع)
   src/styles/            shop.css (ظاهر فروشگاه، برگردان دقیق طراحی)، admin.css
@@ -62,8 +68,13 @@ npm run seed:demo                 # دادهٔ پایه + ۸ محصول نمون
 ADMIN_PASSWORD=yourpass123 npm run admin:create -- owner
 npm run dev                       # http://localhost:3100  و  /admin
 ```
-بررسی‌ها: `npm run typecheck`، `npm test`، و آزمون سرتاسری روی سایت در حال اجرا:
-`ADMIN_PASS=yourpass123 node tests/e2e.mjs` (نیاز به Playwright).
+بررسی‌ها: `npm run typecheck`، `npm test`، و آزمون‌های سرتاسری روی سایت در حال اجرا (دیتابیس تازه با `seed:demo`؛ نیاز به Playwright):
+`ADMIN_PASS=yourpass123 node tests/e2e.mjs` سپس `ADMIN_PASS=yourpass123 APP_SECRET=<کلید سرور> node tests/e2e-features.mjs`.
+
+## کارهای زمان‌بندی‌شده
+سایت خودش زمان‌بندی ندارد؛ تایمرهای systemd روی سرور (`install.sh` می‌سازد) `scripts/cron.mjs` را اجرا می‌کنند که
+`POST /api/internal/cron?task=...` را با توکن ساخته‌شده از `APP_SECRET` صدا می‌زند: `every15` (یادآوری سبد و نظر)، `daily` (گزارش ۲۲:۰۰)،
+`down` (از ناظر سلامت). خطاهای سرور در `src/instrumentation.ts` شمرده می‌شوند و بیش از ۵ خطا در ۱۰ دقیقه به مدیران پیامک می‌شود.
 
 ## تغییر ساختار دیتابیس
 1. `src/lib/db/schema.ts` را تغییر دهید.

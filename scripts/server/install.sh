@@ -217,6 +217,8 @@ NGX
 echo '    add_header Strict-Transport-Security "max-age=31536000" always;'
 fi
 cat <<NGX
+    # CDN: trusted edge IPs -> real visitor IP (filled by cdn-realip.sh; empty = no CDN)
+    include /etc/nginx/snippets/aven-realip.conf;
     client_max_body_size 200m;
     gzip on;
     gzip_types text/css application/javascript application/json image/svg+xml text/plain;
@@ -256,6 +258,8 @@ cat <<NGX
 NGX
 } > "$SITE"
 ln -sf "$SITE" /etc/nginx/sites-enabled/aven
+mkdir -p /etc/nginx/snippets
+[ -f /etc/nginx/snippets/aven-realip.conf ] || echo "# no CDN (see cdn-realip.sh)" > /etc/nginx/snippets/aven-realip.conf
 # nginx (www-data) must read uploads and static files
 usermod -aG aven www-data 2>/dev/null
 chmod 750 /var/lib/aven /var/lib/aven/uploads
@@ -278,11 +282,35 @@ mkdir -p "$D"
 STAMP="$(date +%Y%m%d-%H%M)"
 sudo -u postgres pg_dump -p 5433 -Fc aven > "$D/db-$STAMP.dump"
 ls -1t "$D"/db-*.dump | tail -n +15 | xargs -r rm -f
+UP=""
 if [ "$(date +%u)" = "5" ] || [ "${1:-}" = "--uploads" ]; then
   tar -czf "$D/uploads-$STAMP.tar.gz" -C /var/lib/aven uploads
   ls -1t "$D"/uploads-*.tar.gz | tail -n +5 | xargs -r rm -f
+  UP="$D/uploads-$STAMP.tar.gz"
+fi
+# off-site copy (S3-compatible storage), only if /etc/aven/backup.env is filled in
+if grep -q '^S3_SECRET_KEY=.\+' /etc/aven/backup.env 2>/dev/null; then
+  N=/opt/aven/current/node/bin/node
+  O=/opt/aven/current/scripts/offsite.mjs
+  { date; "$N" "$O" upload "$D/db-$STAMP.dump" $UP && "$N" "$O" prune; echo "exit=$?"; } >> "$D/offsite.log" 2>&1
+  tail -n 200 "$D/offsite.log" > "$D/offsite.log.tmp" && mv "$D/offsite.log.tmp" "$D/offsite.log"
 fi
 BK
+if [ ! -f /etc/aven/backup.env ]; then
+  cat > /etc/aven/backup.env <<'BE'
+# Off-site backup (S3-compatible object storage, e.g. ParsPack or ArvanCloud).
+# Fill in from your storage panel, then test:  sudo bash /opt/aven/current/server-scripts/offsite-test.sh
+# Leave S3_SECRET_KEY empty to disable.
+S3_ENDPOINT=
+S3_BUCKET=
+S3_ACCESS_KEY=
+S3_SECRET_KEY=
+S3_REGION=us-east-1
+S3_PREFIX=aven/
+KEEP_DAYS=30
+BE
+fi
+chmod 600 /etc/aven/backup.env
 chmod 750 /usr/local/sbin/aven-backup
 cat > /etc/systemd/system/aven-backup.service <<'UNIT'
 [Unit]
@@ -305,6 +333,81 @@ WantedBy=timers.target
 UNIT
 systemctl daemon-reload
 systemctl enable --now aven-backup.timer >/dev/null 2>&1 && ok "backup timer active (03:40 daily) -> /var/backups/aven"
+
+say "7b. Scheduled jobs and watchdog"
+# every 15 min: abandoned-cart reminders + review requests; 22:00: daily report SMS
+cat > /etc/systemd/system/aven-cron@.service <<'UNIT'
+[Unit]
+Description=Aven scheduled job %i
+After=aven-web.service
+[Service]
+Type=oneshot
+User=aven
+WorkingDirectory=/opt/aven/current
+ExecStart=/opt/aven/current/node/bin/node scripts/cron.mjs %i
+UNIT
+cat > /etc/systemd/system/aven-cron-every15.timer <<'UNIT'
+[Unit]
+Description=Aven reminders every 15 minutes
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+Unit=aven-cron@every15.service
+[Install]
+WantedBy=timers.target
+UNIT
+cat > /etc/systemd/system/aven-cron-daily.timer <<'UNIT'
+[Unit]
+Description=Aven daily report 22:00
+[Timer]
+OnCalendar=*-*-* 22:00:00
+Persistent=false
+Unit=aven-cron@daily.service
+[Install]
+WantedBy=timers.target
+UNIT
+# watchdog: every 2 min check /api/health; restart after 2 failures; SMS when back up
+cat > /usr/local/sbin/aven-watchdog <<'WD'
+#!/usr/bin/env bash
+F=/var/lib/aven/down-since
+C=/var/lib/aven/down-count
+if curl -sf -m 15 -o /dev/null http://127.0.0.1:3100/api/health; then
+  if [ -f "$F" ]; then
+    MIN=$(( ( $(date +%s) - $(cat "$F") ) / 60 + 1 ))
+    rm -f "$F" "$C"
+    cd /opt/aven/current && sudo -u aven /opt/aven/current/node/bin/node scripts/cron.mjs down "$MIN" >/dev/null 2>&1
+  fi
+  rm -f "$C"
+  exit 0
+fi
+[ -f "$F" ] || date +%s > "$F"
+N=$(( $(cat "$C" 2>/dev/null || echo 0) + 1 ))
+echo "$N" > "$C"
+if [ "$N" -ge 2 ]; then
+  logger -t aven-watchdog "health check failed $N times, restarting aven-web"
+  systemctl restart aven-web
+  echo 0 > "$C"
+fi
+WD
+chmod 750 /usr/local/sbin/aven-watchdog
+cat > /etc/systemd/system/aven-watchdog.service <<'UNIT'
+[Unit]
+Description=Aven health watchdog
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/aven-watchdog
+UNIT
+cat > /etc/systemd/system/aven-watchdog.timer <<'UNIT'
+[Unit]
+Description=Aven health watchdog every 2 minutes
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=2min
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now aven-cron-every15.timer aven-cron-daily.timer aven-watchdog.timer >/dev/null 2>&1 && ok "timers: reminders every 15 min, report 22:00, watchdog every 2 min"
 
 say "8. Old releases"
 ls -1dt /opt/aven/releases/*/ | tail -n +4 | xargs -r rm -rf

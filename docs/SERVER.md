@@ -24,7 +24,10 @@
 | کد | `/opt/aven/current` → `/opt/aven/releases/<نسخه>` |
 | تنظیمات و رمزها | `/etc/aven/aven.env` |
 | عکس/فیلم/سه‌بعدی | `/var/lib/aven/uploads` |
-| پشتیبان | `/var/backups/aven` (تایمر `aven-backup.timer`، ۳:۴۰ بامداد) |
+| پشتیبان | `/var/backups/aven` (تایمر `aven-backup.timer`، ۳:۴۰ بامداد)؛ کپی بیرون از سرور با `/etc/aven/backup.env` |
+| کارهای زمان‌بندی‌شده (۱.۱) | `aven-cron-every15.timer` (یادآوری سبد/نظر)، `aven-cron-daily.timer` (گزارش ۲۲:۰۰)، `aven-watchdog.timer` (سلامت هر ۲ دقیقه) |
+| CDN | `/etc/nginx/snippets/aven-realip.conf` (با `cdn-realip.sh`) |
+| نسخهٔ آزمایشی (اختیاری) | `staging.sh` → `aven-staging` روی 127.0.0.1:3101، دیتابیس `aven_staging`، `/opt/aven-staging` |
 | Nginx | `/etc/nginx/sites-available/aven`؛ rava در `sites-enabled/rava` جداست |
 
 وردپرس قبلی (MariaDB، PHP 8.3، `/var/www/aven`، کش Nginx) با `remove-wordpress.sh` حذف شد؛ پشتیبانش در `/root/aven-wp-backup-*`.

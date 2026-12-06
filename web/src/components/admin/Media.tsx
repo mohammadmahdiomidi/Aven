@@ -4,7 +4,7 @@ import { useState } from "react";
 
 export type MediaItem = { id: number; kind: string; name: string; url: string };
 
-async function upload(files: FileList | File[], onProgress: (s: string) => void): Promise<MediaItem[]> {
+export async function upload(files: FileList | File[], onProgress: (s: string) => void): Promise<MediaItem[]> {
   const list = Array.from(files);
   const out: MediaItem[] = [];
   // دسته‌های کوچک تا حجم هر درخواست زیاد نشود

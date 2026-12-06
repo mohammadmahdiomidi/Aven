@@ -30,3 +30,15 @@ export async function updateOrder(id: number, fd: FormData) {
   }
   redirect(`/admin/orders/${id}?${err ? `err=${encodeURIComponent(err)}` : "ok=1"}`);
 }
+
+export async function markPaidManual(id: number, fd: FormData) {
+  const a = await adminFor("orders");
+  const ref = str(fd, "ref", 100);
+  if (!ref) redirect(`/admin/orders/${id}?err=${encodeURIComponent("شمارهٔ پیگیری یا توضیح پرداخت را وارد کنید.")}`);
+  const { markPaid } = await import("@/lib/orders");
+  const db = await getDb();
+  await db.update(schema.orders).set({ gateway: "manual" }).where(eq(schema.orders.id, id));
+  await markPaid(id, `دستی: ${ref}`);
+  await addEvent(id, "پرداخت به‌صورت دستی ثبت شد", a.id);
+  redirect(`/admin/orders/${id}?ok=${encodeURIComponent("پرداخت ثبت شد.")}`);
+}

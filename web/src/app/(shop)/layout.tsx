@@ -4,10 +4,12 @@ import { getSetting } from "@/lib/settings";
 import { Icon, Logo } from "@/components/Icons";
 import { CartButton, CartDrawer, Motion, SearchToggle } from "@/components/shop/Client";
 import { StoreProvider } from "@/components/shop/Store";
+import { JsonLd } from "@/components/JsonLd";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   const [store, ann, menu, shop] = await Promise.all([getSetting("store"), getSetting("announcement"), getSetting("menu"), getSetting("shop")]);
   if (store.comingSoon && !(await getAdmin())) return <ComingSoon />;
+  const site = (process.env.SITE_URL || "").replace(/\/$/, "");
   return (
     <StoreProvider freeShippingOver={shop.freeShippingOver}>
       <a className="skip" href="#main">رفتن به محتوا</a>
@@ -74,6 +76,28 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       )}
       <CartDrawer />
       <Motion />
+      <JsonLd
+        data={[
+          {
+            "@context": "https://schema.org",
+            "@type": "ClothingStore",
+            name: store.name,
+            url: site,
+            logo: `${site}/favicon.svg`,
+            ...(store.phone ? { telephone: store.phone } : {}),
+            ...(store.email ? { email: store.email } : {}),
+            ...(store.address ? { address: store.address } : {}),
+            ...(store.instagram ? { sameAs: [`https://instagram.com/${store.instagram}`] } : {}),
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: store.name,
+            url: site,
+            potentialAction: { "@type": "SearchAction", target: `${site}/shop?q={search_term_string}`, "query-input": "required name=search_term_string" },
+          },
+        ]}
+      />
     </StoreProvider>
   );
 }

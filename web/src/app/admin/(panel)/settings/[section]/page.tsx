@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { getDb, schema } from "@/lib/db";
 import { jdatetime } from "@/lib/format";
 import { getSetting } from "@/lib/settings";
+import { getMediaMap, imageUrl, mediaUrl } from "@/lib/media";
 import { SettingsForm } from "@/components/admin/SettingsForm";
 import { SECTIONS } from "../fields";
 import { saveSettings } from "../actions";
@@ -12,19 +13,27 @@ import { SmsTest } from "./sms-test";
 export default async function SettingsPage({ params }: { params: Promise<{ section: string }> }) {
   const sec = SECTIONS[(await params).section];
   if (!sec) notFound();
-  await requireAdmin(sec.key === "payment" || sec.key === "sms" ? "secure" : "settings");
+  await requireAdmin(sec.key === "payment" || sec.key === "sms" || sec.key === "alerts" ? "secure" : "settings");
   const value = { ...(await getSetting(sec.key)) } as Record<string, unknown>;
   // کلید API پیامک هرگز به مرورگر فرستاده نمی‌شود
   const hasKey = sec.key === "sms" && !!value.apiKey;
   if (sec.key === "sms") value.apiKey = "";
   const db = await getDb();
+  const mediaFields = sec.fields.filter((f) => f.type === "media").map((f) => f.k);
+  const mm = await getMediaMap(mediaFields.map((k) => value[k] as number | null));
+  const media = Object.fromEntries(
+    mediaFields.map((k) => {
+      const r = value[k] ? mm.get(value[k] as number) : undefined;
+      return [k, r ? { id: r.id, kind: r.kind, name: r.originalName, url: r.kind === "image" ? imageUrl(r, 400) : mediaUrl(r.path) } : null];
+    }),
+  );
   const log = sec.key === "sms" ? await db.select().from(schema.smsLog).orderBy(desc(schema.smsLog.id)).limit(15) : [];
   return (
     <>
       <div className="ad-top"><h1>تنظیمات: {sec.title}</h1></div>
       {sec.intro && <p className="note" style={{ marginTop: -8 }}>{sec.intro}</p>}
       {hasKey && <p className="note">کلید API ذخیره شده است؛ برای تغییر، کلید تازه را وارد کنید (خالی = بدون تغییر).</p>}
-      <SettingsForm fields={sec.fields} value={value as never} media={{}} save={saveSettings.bind(null, sec.key)} />
+      <SettingsForm fields={sec.fields} value={value as never} media={media} save={saveSettings.bind(null, sec.key)} />
       {sec.key === "sms" && (
         <>
           <SmsTest />

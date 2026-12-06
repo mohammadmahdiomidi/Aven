@@ -44,13 +44,18 @@ export default async function Orders({ searchParams }: { searchParams: SP }) {
         <button className="btn lt">جست‌وجو</button>
         {!status && <span className="note">سفارش‌های پرداخت‌نشدهٔ قدیمی‌تر از ۲ روز پنهان‌اند (<a href="/admin/orders?all=1">نمایش همه</a>).</span>}
       </form>
-      <div className="box scroll">
+      <form className="box scroll" action="/admin/labels" target="_blank">
+        <div className="row" style={{ marginBottom: 10 }}>
+          <button className="btn lt sm">چاپ برچسب ارسال برای انتخاب‌شده‌ها</button>
+          <span className="note">برای چاپ برچسب چند سفارش با هم، تیک بزنید.</span>
+        </div>
         <table className="tbl">
-          <thead><tr><th>سفارش</th><th>تاریخ</th><th>مشتری</th><th>شهر</th><th>وضعیت</th><th className="num">مبلغ</th></tr></thead>
+          <thead><tr><th></th><th>سفارش</th><th>تاریخ</th><th>مشتری</th><th>شهر</th><th>وضعیت</th><th className="num">مبلغ</th></tr></thead>
           <tbody>
             {rows.slice(0, PER).map((o) => (
               <tr key={o.id}>
-                <td><a href={`/admin/orders/${o.id}`}><b>{o.number}</b></a>{o.isGift && <span className="note"> 🎁</span>}</td>
+                <td><input type="checkbox" name="id" value={o.id} defaultChecked={status === "paid" || status === "processing"} aria-label={`انتخاب ${o.number}`} /></td>
+                <td><a href={`/admin/orders/${o.id}`}><b>{o.number}</b></a>{o.isGift && <span className="note"> 🎁</span>}{o.channel !== "web" && <span className="pill" style={{ marginInlineStart: 6 }}>{({ instagram: "اینستاگرام", phone: "تلفن", store: "حضوری" } as Record<string, string>)[o.channel] ?? o.channel}</span>}</td>
                 <td>{jdatetime(o.createdAt)}</td>
                 <td>{o.name}<div className="note ltr">{o.mobile}</div></td>
                 <td>{o.province}، {o.city}</td>
@@ -58,10 +63,10 @@ export default async function Orders({ searchParams }: { searchParams: SP }) {
                 <td className="num">{toman(o.total)}</td>
               </tr>
             ))}
-            {!rows.length && <tr><td colSpan={6} className="note">سفارشی پیدا نشد.</td></tr>}
+            {!rows.length && <tr><td colSpan={7} className="note">سفارشی پیدا نشد.</td></tr>}
           </tbody>
         </table>
-      </div>
+      </form>
       <Pager page={page} more={rows.length > PER} base={base} />
     </>
   );

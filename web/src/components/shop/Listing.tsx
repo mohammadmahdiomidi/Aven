@@ -2,24 +2,24 @@ import { getCategories, listProducts } from "@/lib/catalog";
 import { getSetting } from "@/lib/settings";
 import { ProductGrid } from "./ProductCard";
 
-type SP = { sort?: string; size?: string; q?: string };
+type SP = { sort?: string; size?: string; q?: string; view?: string };
 
 /** فهرست محصولات با نوار فیلتر (دسته، سایز، مرتب‌سازی، جست‌وجو). همه با نشانی (قابل اشتراک). */
 export async function Listing({ category, sp, title, banner }: { category?: string; sp: SP; title: string; banner?: React.ReactNode }) {
   const shop = await getSetting("shop");
   const sizes = (sp.size || "").split(",").filter((s) => shop.sizes.includes(s));
-  const [cats, items] = await Promise.all([getCategories(), listProducts({ category, sort: sp.sort, size: sizes, q: sp.q })]);
+  const [cats, items] = await Promise.all([getCategories(), listProducts({ category, sort: sp.sort, size: sizes, q: sp.q, exclusiveOnly: sp.view === "private" })]);
   const base = category ? `/c/${category}` : "/shop";
   const qs = (patch: Record<string, string | undefined>) => {
     const u = new URLSearchParams();
-    const next = { sort: sp.sort, size: sizes.join(",") || undefined, q: sp.q, ...patch };
+    const next = { sort: sp.sort, size: sizes.join(",") || undefined, q: sp.q, view: sp.view, ...patch };
     Object.entries(next).forEach(([k, v]) => v && u.set(k, v));
     const s = u.toString();
     return s ? `?${s}` : "";
   };
   return (
     <div className="w band">
-      {banner ?? <h1 className="page-title">{sp.q ? `نتیجهٔ جست‌وجو برای «${sp.q}»` : title}</h1>}
+      {banner ?? <h1 className="page-title">{sp.q ? `نتیجهٔ جست‌وجو برای «${sp.q}»` : sp.view === "private" ? (await getSetting("privateSale")).label : title}</h1>}
       <div className="filters">
         <div className="chips">
           <a className="chip" href={`/shop${qs({ q: undefined })}`} aria-current={!category && sp.sort !== "new" ? "true" : "false"}>همه</a>

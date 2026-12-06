@@ -48,6 +48,8 @@ export async function createOrder(d: CheckoutData, pricing: Pricing, customerId:
       total: pricing.total,
       vat: pricing.vat,
       couponCode: pricing.coupon,
+      giftCardCode: pricing.giftCard,
+      giftCardAmount: pricing.giftCardAmount,
       shippingMethod: ship?.name ?? "",
       gateway,
     })
@@ -83,10 +85,29 @@ export async function markPaid(orderId: number, ref: string) {
     }
     await db.update(schema.orders).set({ stockReduced: true }).where(eq(schema.orders.id, orderId));
   }
+  const gc = await import("./giftcards");
+  if (o.giftCardCode && o.giftCardAmount > 0) {
+    const r = await gc.chargeGiftCard(orderId, o.giftCardCode, o.giftCardAmount);
+    if (!r.ok) await addEvent(orderId, `هشدار: موجودی کارت هدیه ${o.giftCardCode} کافی نبود؛ فقط ${r.charged.toLocaleString("fa-IR")} تومان کم شد. مابه‌التفاوت را بررسی کنید.`);
+  }
+  // سفارش خرید کارت هدیه: صدور کارت‌ها
+  const items = await db.query.orderItems.findMany({ where: eq(schema.orderItems.orderId, orderId) });
+  const cards = items.filter((i) => i.meta?.giftCard);
+  for (const it of cards) {
+    const m = it.meta.giftCard!;
+    for (let k = 0; k < it.qty; k++) {
+      const r = await gc.issueGiftCard({ amount: it.price, recipientName: m.recipientName, recipientMobile: m.recipientMobile, message: m.message, orderId, senderName: o.name.split(" ")[0], sendSms: true });
+      await addEvent(orderId, `کارت هدیه ${r.card.code} صادر شد${r.sms ? ` — ${r.sms}` : ""}`);
+    }
+  }
+  if (cards.length && cards.length === items.length) {
+    await db.update(schema.orders).set({ status: "delivered", updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
+  }
   if (o.couponCode) {
     await db.update(schema.coupons).set({ usedCount: sql`${schema.coupons.usedCount} + 1` }).where(eq(schema.coupons.code, o.couponCode));
   }
   await addEvent(orderId, `پرداخت موفق (شمارهٔ پیگیری ${ref})`);
+  await (await import("./jobs")).markCartRecovered(o.mobile, orderId);
   await notifyStatus({ ...o, status: "paid" });
   return o;
 }
@@ -114,6 +135,10 @@ export async function setStatus(orderId: number, status: string, adminId: number
       }
     }
     patch.stockReduced = false;
+  }
+  if ((status === "cancelled" || status === "refunded") && ["paid", "processing", "shipped", "delivered"].includes(o.status) && o.giftCardAmount > 0) {
+    const back = await (await import("./giftcards")).refundGiftCard(orderId);
+    if (back) await addEvent(orderId, `${back.toLocaleString("fa-IR")} تومان به کارت هدیه ${o.giftCardCode} برگشت`, adminId);
   }
   await db.update(schema.orders).set(patch).where(eq(schema.orders.id, orderId));
   await addEvent(orderId, `وضعیت: ${ORDER_STATUS[status]}${opts.trackingCode ? ` — کد رهگیری ${opts.trackingCode}` : ""}`, adminId);

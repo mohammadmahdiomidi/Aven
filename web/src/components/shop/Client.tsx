@@ -148,7 +148,7 @@ export function Motion() {
       (en) => en.forEach((e) => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target))),
       { rootMargin: "0px 0px -8% 0px" },
     );
-    document.querySelectorAll<HTMLElement>(".sh, .cats .cat, .grid > .pc, .edit .fig, .edit .tx, .svc > div, .news .w > div, .cat-banner, .related").forEach((el, i) => {
+    document.querySelectorAll<HTMLElement>(".sh, .cats .cat, .grid > .pc, .edit .fig, .edit .tx, .svc > div, .news .w > div, .cat-banner, .related, .look-card, .look-fig, .reviews").forEach((el, i) => {
       if (el.getBoundingClientRect().top > window.innerHeight) {
         el.classList.add("rv");
         if (el.matches(".pc, .cat, .svc > div")) el.style.transitionDelay = `${(i % 4) * 80}ms`;

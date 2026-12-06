@@ -23,7 +23,11 @@ export default async function Orders() {
                   <td>{jdate(o.createdAt)}</td>
                   <td><span className={`st ${o.status}`}>{ORDER_STATUS[o.status]}</span></td>
                   <td className="num">{toman(o.total)}</td>
-                  <td><a href={`/order/${o.number}`}>جزئیات</a></td>
+                  <td>
+                    <a href={`/order/${o.number}`}>جزئیات</a>
+                    {o.status === "delivered" && <> · <a href={`/review/order/${o.number}`}>ثبت نظر</a></>}
+                    {o.status === "delivered" && <> · <a href={`/returns/new?order=${o.number}`}>مرجوعی/تعویض</a></>}
+                  </td>
                 </tr>
               ))}
             </tbody>

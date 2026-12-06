@@ -12,6 +12,7 @@ import { getSetting } from "@/lib/settings";
 type In = {
   items: CartInput;
   coupon?: string;
+  giftCard?: string;
   shippingId?: number;
   name: string;
   mobile: string;
@@ -49,6 +50,7 @@ export async function POST(req: Request) {
 
   const pricing = await priceCart(Array.isArray(b.items) ? b.items : [], {
     coupon: b.coupon,
+    giftCard: b.giftCard,
     province: b.province,
     shippingId: b.shippingId ? Number(b.shippingId) : null,
     customerId: customer?.id ?? null,
@@ -56,6 +58,8 @@ export async function POST(req: Request) {
   });
   if (!pricing.ok) return json({ ok: false, message: pricing.lines.find((l) => l.problem)?.problem ?? "سبد خرید یا روش ارسال معتبر نیست.", pricing }, 400);
   if (b.coupon && !pricing.coupon) return json({ ok: false, message: pricing.couponMessage, pricing }, 400);
+  if (b.giftCard && !pricing.giftCard) return json({ ok: false, message: pricing.giftCardMessage, pricing }, 400);
+  if (b.giftCard && (await rateLimited(`gc:${ip}`, 15, 3600))) return json({ ok: false, message: "تعداد تلاش زیاد است." }, 429);
 
   const gateway = await activeGateway();
   if (!gateway && pricing.total > 0) return json({ ok: false, message: "پرداخت آنلاین هنوز فعال نشده است. لطفاً بعداً تلاش کنید یا با پشتیبانی تماس بگیرید." }, 503);
@@ -87,7 +91,7 @@ export async function POST(req: Request) {
   }
 
   if (pricing.total === 0) {
-    await markPaid(order.id, "FREE");
+    await markPaid(order.id, pricing.giftCardAmount ? `GIFT-${pricing.giftCard}` : "FREE");
     return json({ ok: true, redirect: `/order/${order.number}?key=${order.accessKey}` });
   }
   const start = await startPayment({ id: order.id, number: order.number, accessKey: order.accessKey, total: order.total, mobile, email: order.email });

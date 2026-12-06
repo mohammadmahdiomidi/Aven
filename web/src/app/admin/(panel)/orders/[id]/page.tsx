@@ -4,7 +4,8 @@ import { requireAdmin } from "@/lib/admin";
 import { getDb, schema } from "@/lib/db";
 import { ORDER_STATUS, fa, jdatetime, toman } from "@/lib/format";
 import { Flash, type SP } from "@/components/admin/Flash";
-import { updateOrder } from "../actions";
+import { markPaidManual, updateOrder } from "../actions";
+import { CopyLink } from "./copy";
 
 export const metadata = { title: "سفارش" };
 
@@ -51,10 +52,22 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 <tr><td>جمع اقلام</td><td className="num">{toman(o.subtotal)}</td></tr>
                 {o.discount > 0 && <tr><td>تخفیف {o.couponCode && <span className="pill">{o.couponCode}</span>}</td><td className="num">− {toman(o.discount)}</td></tr>}
                 <tr><td>ارسال ({o.shippingMethod || "—"})</td><td className="num">{o.shippingCost ? toman(o.shippingCost) : "رایگان"}</td></tr>
-                <tr><td><b>مبلغ کل</b> <span className="note">(مالیات داخل مبلغ: {toman(o.vat)})</span></td><td className="num"><b>{toman(o.total)}</b></td></tr>
+                {o.giftCardAmount > 0 && <tr><td>کارت هدیه <span className="pill ltr">{o.giftCardCode}</span></td><td className="num">− {toman(o.giftCardAmount)}</td></tr>}
+                <tr><td><b>مبلغ پرداختی</b> <span className="note">(مالیات داخل مبلغ: {toman(o.vat)})</span></td><td className="num"><b>{toman(o.total)}</b></td></tr>
               </tbody>
             </table>
           </div>
+          {(o.status === "pending_payment" || o.status === "failed") && (
+            <div className="box" style={{ display: "grid", gap: 10 }}>
+              <h2 style={{ margin: 0 }}>پرداخت این سفارش</h2>
+              <CopyLink url={`${(process.env.SITE_URL || "").replace(/\/$/, "")}/pay/${encodeURIComponent(o.number)}?key=${o.accessKey}`} />
+              <p className="note" style={{ margin: 0 }}>این لینک را در دایرکت/واتس‌اپ برای مشتری بفرستید؛ با پرداخت، سفارش خودکار «پرداخت‌شده» می‌شود.</p>
+              <form action={markPaidManual.bind(null, o.id)} className="row">
+                <input className="in" name="ref" placeholder="یا اگر کارت‌به‌کارت/نقد گرفته‌اید: شمارهٔ پیگیری" style={{ maxWidth: 360 }} />
+                <button className="btn lt">ثبت پرداخت دستی</button>
+              </form>
+            </div>
+          )}
           <form className="box" action={updateOrder.bind(null, o.id)}>
             <h2>مدیریت سفارش</h2>
             <div className="g2">
@@ -93,9 +106,16 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           {o.isGift && (
             <div className="box"><h2>🎁 ارسال به‌عنوان هدیه</h2><p style={{ margin: 0 }}>{o.giftNote || "بدون کارت پیام"}</p><p className="note">قیمت در بسته نباشد.</p></div>
           )}
+          {o.reviewToken && (
+            <div className="box">
+              <h2>لینک نظر مشتری</h2>
+              <CopyLink url={`${(process.env.SITE_URL || "").replace(/\/$/, "")}/review/${o.reviewToken}`} />
+            </div>
+          )}
           <div className="box">
             <h2>پرداخت</h2>
             <p style={{ margin: 0, lineHeight: 2 }} className="note">
+              کانال: {({ web: "سایت", instagram: "اینستاگرام", phone: "تلفن", store: "حضوری" } as Record<string, string>)[o.channel] ?? o.channel}<br />
               درگاه: {o.gateway || "—"}<br />
               پیگیری: <span className="ltr">{o.paymentRef || "—"}</span><br />
               زمان پرداخت: {jdatetime(o.paidAt) || "—"}<br />

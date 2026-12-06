@@ -48,7 +48,7 @@ try {
   ok("coming-soon off, test gateway on");
 
   step = "admin pages";
-  const pages = ["/admin", "/admin/orders", "/admin/customers", "/admin/products", "/admin/products/new", "/admin/inventory", "/admin/categories", "/admin/colors", "/admin/coupons", "/admin/coupons/new", "/admin/restock", "/admin/subscribers", "/admin/content/home", "/admin/content/menus", "/admin/pages", "/admin/pages/new", "/admin/settings/store", "/admin/shipping", "/admin/settings/shop", "/admin/settings/payment", "/admin/settings/sms", "/admin/settings/invoice", "/admin/settings/loyalty", "/admin/settings/seo", "/admin/admins", "/admin/profile"];
+  const pages = ["/admin", "/admin/orders", "/admin/customers", "/admin/products", "/admin/products/new", "/admin/inventory", "/admin/categories", "/admin/colors", "/admin/coupons", "/admin/coupons/new", "/admin/restock", "/admin/subscribers", "/admin/content/home", "/admin/content/menus", "/admin/pages", "/admin/pages/new", "/admin/settings/store", "/admin/shipping", "/admin/settings/shop", "/admin/settings/payment", "/admin/settings/sms", "/admin/settings/invoice", "/admin/settings/loyalty", "/admin/settings/seo", "/admin/admins", "/admin/profile", "/admin/orders/new", "/admin/returns", "/admin/reports", "/admin/gift-cards", "/admin/reviews", "/admin/carts", "/admin/lookbook", "/admin/lookbook/new", "/admin/settings/alerts", "/admin/settings/marketing", "/admin/settings/giftCard", "/admin/settings/privateSale", "/admin/settings/returns"];
   for (const p of pages) {
     const r = await page.goto(`${BASE}${p}`);
     must(r.status() === 200, `${p} → ${r.status()}`);

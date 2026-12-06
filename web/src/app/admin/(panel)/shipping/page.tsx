@@ -23,6 +23,7 @@ async function save(id: number | null, fd: FormData) {
     cost: Math.max(0, int(fd, "cost")),
     provinces: bool(fd, "allProvinces") || !provs.length ? "all" : provs.join(","),
     freeEligible: bool(fd, "freeEligible"),
+    trackingUrl: /^https:\/\/[^\s]+$/.test(str(fd, "trackingUrl", 300)) ? str(fd, "trackingUrl", 300) : "",
     sort: int(fd, "sort"),
     isActive: bool(fd, "isActive"),
   };
@@ -53,6 +54,7 @@ export default async function Shipping({ searchParams }: { searchParams: SP }) {
           <label className="f">ترتیب<input className="in ltr" name="sort" defaultValue={m?.sort ?? 0} /></label>
         </div>
         <label className="f">توضیح (مثل «۱ تا ۲ روز کاری»)<input className="in" name="description" defaultValue={m?.description} /></label>
+        <label className="f">نشانی رهگیری (اختیاری؛ {"{code}"} = کد رهگیری)<input className="in ltr" name="trackingUrl" defaultValue={m?.trackingUrl} placeholder="https://tracking.post.ir/?id={code}" /><span className="h">مشتری در صفحهٔ سفارش دکمهٔ «رهگیری مرسوله» می‌بیند.</span></label>
         <details>
           <summary className="note" style={{ cursor: "pointer" }}>استان‌ها: {m && m.provinces !== "all" ? m.provinces.replace(/,/g, "، ") : "همهٔ ایران"}</summary>
           <label className="chk" style={{ margin: "10px 0" }}><input type="checkbox" name="allProvinces" defaultChecked={!m || m.provinces === "all"} /> همهٔ استان‌ها</label>

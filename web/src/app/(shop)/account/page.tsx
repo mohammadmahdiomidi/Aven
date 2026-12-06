@@ -30,7 +30,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     <AccountShell path="/account" title={`سلام ${c.name || ""}`.trim()}>
       {loyalty.enabled && <TierCard t={await customerTier(c.id)} />}
       <div className="cards3" style={{ marginBottom: 28 }}>
-        {last && <a className="card" href={`/order/${last.number}`}><b>آخرین سفارش</b><span>{last.number} · {ORDER_STATUS[last.status]} · {toman(last.total)}</span></a>}
+        {last && <a className="card" href={`/order/${last.number}`}><b>آخرین سفارش</b><span>{last.number} — {ORDER_STATUS[last.status]} — {toman(last.total)}</span></a>}
         <a className="card" href="/account/sizes"><b>اندازه‌های من</b><span>برای پیشنهاد سایز در هر محصول</span></a>
         <a className="card" href="/account/wishlist"><b>علاقه‌مندی‌ها</b><span>{c.wishlist.length.toLocaleString("fa-IR")} محصول</span></a>
       </div>

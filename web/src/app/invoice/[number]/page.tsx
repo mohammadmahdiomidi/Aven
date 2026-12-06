@@ -72,6 +72,7 @@ export default async function Invoice({ params, searchParams }: { params: Promis
             <div className="row"><span>جمع کالاها</span><span className="price">{toman(o.subtotal)}</span></div>
             {o.discount > 0 && <div className="row dis"><span>تخفیف ({o.couponCode})</span><span className="price">− {toman(o.discount)}</span></div>}
             <div className="row"><span>ارسال ({o.shippingMethod})</span><span className="price">{o.shippingCost ? toman(o.shippingCost) : "رایگان"}</span></div>
+            {o.giftCardAmount > 0 && <div className="row dis"><span>کارت هدیه ({o.giftCardCode})</span><span className="price">− {toman(o.giftCardAmount)}</span></div>}
             <div className="row tot"><span>مبلغ پرداخت‌شده</span><span className="price">{toman(o.total)}</span></div>
             {o.vat > 0 && <div className="row note"><span>شامل مالیات بر ارزش افزوده {fa(shop.vatRate)}٪</span><span>{toman(o.vat)}</span></div>}
             {o.paymentRef && <div className="row note"><span>شمارهٔ پیگیری پرداخت</span><span className="ltr">{o.paymentRef}</span></div>}

@@ -7,6 +7,7 @@ import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import { getMediaMap, imageUrl, srcSet } from "./media";
 import { getSetting } from "./settings";
+import { isExclusive, visibleSql, vipAccess, type VipAccess } from "./vip";
 
 export type CardProduct = {
   id: number;
@@ -36,12 +37,13 @@ export async function getColors() {
   return db.query.colors.findMany({ orderBy: [asc(schema.colors.sort), asc(schema.colors.id)] });
 }
 
-type ListOpts = { category?: string; size?: string[]; sort?: string; q?: string; ids?: number[]; limit?: number; newOnly?: boolean };
+type ListOpts = { category?: string; size?: string[]; sort?: string; q?: string; ids?: number[]; limit?: number; newOnly?: boolean; access?: VipAccess; exclusiveOnly?: boolean };
 
 export async function listProducts(opts: ListOpts = {}): Promise<CardProduct[]> {
   const db = await getDb();
   const shop = await getSetting("shop");
-  const where = [eq(schema.products.status, "active")];
+  const where = [eq(schema.products.status, "active"), visibleSql(opts.access ?? (await vipAccess()))];
+  if (opts.exclusiveOnly) where.push(sql`${schema.products.exclusiveUntil} > now()`);
   let cats = await getCategories(false);
   if (opts.category) {
     const c = cats.find((x) => x.slug === opts.category);
@@ -81,6 +83,7 @@ export async function listProducts(opts: ListOpts = {}): Promise<CardProduct[]> 
   const mediaMap = await getMediaMap(rows.flatMap((r) => [r.images[0], r.images[1]]));
   cats = cats.length ? cats : [];
   const newCut = Date.now() - shop.newDays * 86400000;
+  const privateLabel = (await getSetting("privateSale")).label;
   const list = rows.map((r) => {
     const img = mediaMap.get(r.images[0]);
     const hover = mediaMap.get(r.images[1]);
@@ -96,7 +99,7 @@ export async function listProducts(opts: ListOpts = {}): Promise<CardProduct[]> 
       image: imageUrl(img, 800),
       imageSet: srcSet(img),
       hoverImage: imageUrl(hover, 800),
-      badge: !inStock ? "ناموجود" : r.compareAtPrice && r.compareAtPrice > r.price ? "فروش ویژه" : isNew ? "جدید" : "",
+      badge: !inStock ? "ناموجود" : isExclusive(r) ? privateLabel : r.compareAtPrice && r.compareAtPrice > r.price ? "فروش ویژه" : isNew ? "جدید" : "",
       mediaLabel: r.spin.length >= 2 || r.modelId ? "۳۶۰°" : r.videoId ? "فیلم" : "",
       inStock,
     };

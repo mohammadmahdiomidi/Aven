@@ -62,6 +62,8 @@ export const DEFAULTS = {
       { label: "مجلسی", href: "/c/party" },
       { label: "روزمره", href: "/c/daily" },
       { label: "اکسسوری", href: "/c/acc" },
+      { label: "لوک‌بوک", href: "/lookbook" },
+      { label: "کارت هدیه", href: "/gift-card" },
     ] as MenuItem[],
     footerHelp: [
       { label: "راهنمای سایز", href: "/pages/size-guide" },
@@ -108,6 +110,44 @@ export const DEFAULTS = {
     otpTemplate: "",
     orderTemplate: "",
     restockTemplate: "",
+    adminTemplate: "", // پیامک به مدیر: هشدار و گزارش روزانه ({0} = متن)
+    cartTemplate: "", // یادآوری سبد ({0} = نام، {1} = کد لینک)
+    reviewTemplate: "", // درخواست نظر ({0} = نام، {1} = کد لینک)
+    giftTemplate: "", // کارت هدیه به گیرنده ({0} = نام فرستنده، {1} = مبلغ، {2} = کد)
+    returnTemplate: "", // وضعیت مرجوعی ({0} = شمارهٔ سفارش، {1} = وضعیت)
+  },
+  alerts: {
+    mobiles: "", // موبایل مدیران برای هشدار (با کاما)
+    errorAlerts: true, // هشدار خطاهای پیاپی سایت
+    downAlerts: true, // هشدار از دسترس خارج شدن (پس از برگشت)
+    dailyReport: true, // گزارش فروش هر شب ساعت ۲۲
+  },
+  marketing: {
+    cartReminder: true,
+    cartDelayHours: 3,
+    reviewRequest: true,
+    reviewDelayDays: 3, // چند روز پس از «تحویل شد»
+    reviewsEnabled: true, // نمایش نظرها در صفحهٔ محصول
+  },
+  giftCard: {
+    enabled: true,
+    amounts: [3000000, 5000000, 10000000, 20000000],
+    minCustom: 1000000, // ۰ = مبلغ دلخواه خاموش
+    maxCustom: 100000000,
+    validMonths: 12,
+    imageId: null as number | null,
+    title: "کارت هدیه Aven",
+    text: "هدیه‌ای که همیشه اندازه است. کد کارت با پیامک برای گیرنده فرستاده می‌شود و در هر خریدی، تا سقف مبلغ کارت، قابل استفاده است.",
+  },
+  privateSale: {
+    accessCode: "", // لینک دسترسی: /vip/کد ؛ خالی = فقط بر اساس سطح باشگاه
+    label: "فروش خصوصی",
+    text: "این محصول فعلاً فقط برای اعضای ویژهٔ Aven در دسترس است.",
+  },
+  returns: {
+    enabled: true,
+    days: 7, // مهلت درخواست پس از تحویل
+    reasons: ["سایز مناسب نبود", "با عکس فرق داشت", "کیفیت مطابق انتظار نبود", "منصرف شدم", "سایر"],
   },
   payment: {
     gateway: "none" as "none" | "zarinpal" | "zibal" | "test",

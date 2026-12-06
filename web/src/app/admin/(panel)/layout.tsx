@@ -8,11 +8,11 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: { default: "پنل مدیریت", template: "%s — پنل Aven" }, robots: { index: false } };
 
 const GROUPS: { title: string; area: Parameters<typeof can>[1]; items: [string, string][] }[] = [
-  { title: "فروش", area: "orders", items: [["/admin", "پیشخوان"], ["/admin/orders", "سفارش‌ها"], ["/admin/customers", "مشتری‌ها"]] },
+  { title: "فروش", area: "orders", items: [["/admin", "پیشخوان"], ["/admin/orders", "سفارش‌ها"], ["/admin/orders/new", "ثبت سفارش دستی"], ["/admin/returns", "مرجوعی و تعویض"], ["/admin/customers", "مشتری‌ها"], ["/admin/reports", "گزارش‌ها"]] },
   { title: "کاتالوگ", area: "catalog", items: [["/admin/products", "محصولات"], ["/admin/inventory", "موجودی"], ["/admin/categories", "دسته‌ها"], ["/admin/colors", "رنگ‌ها"]] },
-  { title: "بازاریابی", area: "marketing", items: [["/admin/coupons", "کدهای تخفیف"], ["/admin/restock", "منتظر موجودی"], ["/admin/subscribers", "خبرنامه"]] },
-  { title: "محتوا", area: "content", items: [["/admin/content/home", "صفحهٔ اول"], ["/admin/content/menus", "منوها"], ["/admin/pages", "برگه‌ها"]] },
-  { title: "تنظیمات", area: "settings", items: [["/admin/settings/store", "فروشگاه"], ["/admin/shipping", "ارسال"], ["/admin/settings/shop", "خرید و سایز"], ["/admin/settings/payment", "پرداخت"], ["/admin/settings/sms", "پیامک"], ["/admin/settings/invoice", "فاکتور"], ["/admin/settings/loyalty", "باشگاه"], ["/admin/settings/seo", "سئو"]] },
+  { title: "بازاریابی", area: "marketing", items: [["/admin/coupons", "کدهای تخفیف"], ["/admin/gift-cards", "کارت‌های هدیه"], ["/admin/reviews", "نظرها"], ["/admin/carts", "سبدهای رهاشده"], ["/admin/restock", "منتظر موجودی"], ["/admin/subscribers", "خبرنامه"]] },
+  { title: "محتوا", area: "content", items: [["/admin/content/home", "صفحهٔ اول"], ["/admin/content/menus", "منوها"], ["/admin/lookbook", "لوک‌بوک"], ["/admin/pages", "برگه‌ها"]] },
+  { title: "تنظیمات", area: "settings", items: [["/admin/settings/store", "فروشگاه"], ["/admin/shipping", "ارسال"], ["/admin/settings/shop", "خرید و سایز"], ["/admin/settings/payment", "پرداخت"], ["/admin/settings/sms", "پیامک"], ["/admin/settings/alerts", "هشدار و گزارش"], ["/admin/settings/marketing", "یادآوری و نظرها"], ["/admin/settings/giftCard", "کارت هدیه"], ["/admin/settings/privateSale", "فروش خصوصی"], ["/admin/settings/returns", "مرجوعی"], ["/admin/settings/invoice", "فاکتور"], ["/admin/settings/loyalty", "باشگاه"], ["/admin/settings/seo", "سئو"]] },
   { title: "دسترسی", area: "admins", items: [["/admin/admins", "مدیران"]] },
 ];
 

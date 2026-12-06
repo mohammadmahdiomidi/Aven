@@ -11,7 +11,12 @@
 
 این فایل همه‌چیز را دارد، حتی خود Node.js؛ سرور به اینترنت خارجی یا npm نیازی ندارد.
 
-انتقال به سرور (در ویندوز از PowerShell یا با WinSCP):
+**راه ساده — دانلود مستقیم روی سرور** (اگر سرور به github.com دسترسی دارد):
+```bash
+cd /root && curl -fLO https://github.com/mohammadmahdiomidi/Aven/releases/download/web-v1.0.0/aven-web-1.0.0.tar.gz && curl -fLO https://github.com/mohammadmahdiomidi/Aven/releases/download/web-v1.0.0/aven-web-1.0.0.tar.gz.sha256 && sha256sum -c aven-web-1.0.0.tar.gz.sha256
+```
+باید `OK` چاپ شود. اگر دانلود نشد، روی کامپیوتر خودتان دانلود کنید و به سرور بفرستید
+(در ویندوز از PowerShell یا با WinSCP):
 ```bash
 scp aven-web-1.0.0.tar.gz aven-web-1.0.0.tar.gz.sha256 root@45.149.79.133:/root/
 ```

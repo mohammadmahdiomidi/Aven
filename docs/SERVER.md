@@ -15,7 +15,7 @@
 | Nameserverهای دامنه | `alluvium.parspack.net`، `wind.parspack.net` (مخصوص حساب؛ **نه** `ns1/ns2.parspack.co`) |
 | SSL | Let's Encrypt با certbot؛ تمدید خودکار؛ اعتبار فعلی تا ۲۰۲۷-۰۳-۰۵ |
 
-## Aven پس از نصب سایت اختصاصی
+## Aven (سایت اختصاصی ۱.۰.۱ — نصب شد، آذر ۱۴۰۵)
 
 | بخش | مسیر/نام |
 |---|---|
@@ -27,7 +27,7 @@
 | پشتیبان | `/var/backups/aven` (تایمر `aven-backup.timer`، ۳:۴۰ بامداد) |
 | Nginx | `/etc/nginx/sites-available/aven`؛ rava در `sites-enabled/rava` جداست |
 
-وردپرس قبلی (MariaDB، PHP 8.3، `/var/www/aven`، کش Nginx) با `remove-wordpress.sh` حذف می‌شود.
+وردپرس قبلی (MariaDB، PHP 8.3، `/var/www/aven`، کش Nginx) با `remove-wordpress.sh` حذف شد؛ پشتیبانش در `/root/aven-wp-backup-*`.
 
 ## تقسیم منابع با rava
 

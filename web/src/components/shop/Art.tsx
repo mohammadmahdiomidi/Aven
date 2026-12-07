@@ -145,8 +145,8 @@ function Form() {
 const ARTS: Record<HeroArtName, () => ReactElement> = { monogram: Monogram, arch: Arch, silk: Silk, form: Form };
 
 /** تصویر هیرو وقتی در پنل عکس/فیلم گذاشته نشده؛ طرح از پنل انتخاب می‌شود. */
-export function HeroArt({ name = "monogram" }: { name?: string }) {
-  const key = (HERO_ARTS as readonly string[]).includes(name) ? (name as HeroArtName) : "monogram";
+export function HeroArt({ name = "arch" }: { name?: string }) {
+  const key = (HERO_ARTS as readonly string[]).includes(name) ? (name as HeroArtName) : "arch";
   const Body = ARTS[key];
   return (
     <svg viewBox="0 0 400 520" preserveAspectRatio={key === "silk" ? "xMidYMid slice" : key === "form" ? "xMidYMax meet" : "xMidYMid meet"} fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ zIndex: 2, direction: "ltr" }}>

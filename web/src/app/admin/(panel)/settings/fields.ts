@@ -1,15 +1,15 @@
 /** فیلدهای هر بخش تنظیمات در پنل. افزودن تنظیم جدید: اول DEFAULTS در src/lib/settings.ts، بعد اینجا. */
 import type { Field } from "@/components/admin/SettingsForm";
 
-export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "payment" | "sms" | "invoice" | "loyalty" | "seo" | "alerts" | "marketing" | "giftCard" | "privateSale" | "returns" | "consult" | "trust" | "referral" | "birthday"; intro?: string; fields: Field[] }> = {
+export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "payment" | "sms" | "invoice" | "loyalty" | "seo" | "alerts" | "marketing" | "giftCard" | "privateSale" | "returns" | "consult" | "trust" | "referral" | "birthday" | "email"; intro?: string; fields: Field[] }> = {
   store: {
     title: "فروشگاه",
     key: "store",
     fields: [
       { k: "comingSoon", label: "حالت «به‌زودی»", type: "bool", hint: "تا روز راه‌اندازی روشن بماند؛ فقط مدیران سایت را می‌بینند" },
-      { k: "phone", label: "تلفن پشتیبانی", type: "text", ltr: true },
       { k: "email", label: "ایمیل", type: "text", ltr: true },
       { k: "instagram", label: "آیدی اینستاگرام (بدون @)", type: "text", ltr: true },
+      { k: "telegram", label: "آیدی تلگرام (بدون @)", type: "text", ltr: true, hint: "کانال یا حساب پشتیبانی؛ خالی = نمایش داده نمی‌شود" },
       { k: "hours", label: "ساعت پاسخ‌گویی", type: "text" },
       { k: "address", label: "نشانی", type: "textarea" },
       { k: "consultUrl", label: "لینک دکمهٔ مشاوره (واتس‌اپ، تلگرام یا بله)", type: "text", ltr: true, hint: "خالی = بدون دکمه. مثل https://wa.me/98912xxxxxxx" },
@@ -161,6 +161,23 @@ export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "
 };
 
 Object.assign(SECTIONS, {
+  email: {
+    title: "ایمیل",
+    key: "email",
+    intro: "با روشن بودن، پس از هر پرداخت موفق «رسید خرید و فاکتور» به ایمیل مشتری (اگر در خرید وارد کرده باشد) فرستاده می‌شود. هر سرویس SMTP کار می‌کند؛ برای نرفتن به اسپم، سرویسی که ایمیل را با دامنهٔ aven-collection.com امضا (DKIM) کند بهتر از Gmail است.",
+    fields: [
+      { k: "enabled", label: "ارسال ایمیل فعال", type: "bool" },
+      { k: "sendReceipt", label: "رسید خرید و فاکتور پس از پرداخت موفق", type: "bool" },
+      { k: "host", label: "سرور SMTP", type: "text", ltr: true, hint: "Gmail: smtp.gmail.com · هاست ایمیل: معمولاً mail.aven-collection.com" },
+      { k: "port", label: "پورت (۵۸۷ یا ۴۶۵)", type: "number" },
+      { k: "secure", label: "اتصال SSL مستقیم (فقط پورت ۴۶۵)", type: "bool" },
+      { k: "user", label: "نام کاربری SMTP", type: "text", ltr: true },
+      { k: "pass", label: "رمز SMTP (برای Gmail: رمز برنامهٔ ۱۶ حرفی)", type: "password", hint: "پس از ذخیره نمایش داده نمی‌شود؛ خالی = بدون تغییر" },
+      { k: "fromName", label: "نام فرستنده", type: "text" },
+      { k: "fromEmail", label: "نشانی فرستنده", type: "text", ltr: true },
+      { k: "bcc", label: "رونوشت مخفی هر رسید برای خودتان (اختیاری)", type: "text", ltr: true },
+    ],
+  },
   consult: {
     title: "مشاورهٔ تصویری",
     key: "consult",

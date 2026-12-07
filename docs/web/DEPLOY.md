@@ -103,6 +103,18 @@ sudo bash /root/aven-web-1.2.0/server-scripts/update.sh /root/aven-web-1.2.0.tar
 - **ترب و ایمالز:** نشانی `https://aven-collection.com/feed/products.json` را در پنل فروشندگان ترب/ایمالز ثبت کنید (یا برای پشتیبانی‌شان بفرستید). گوگل: `https://aven-collection.com/feed/google.xml`.
 - **مهر فاکتور:** تنظیمات › فاکتور (رنگ جوهر یا عکس مهر رسمی).
 
+## ایمیل (۱.۳)
+
+**دریافت:** پارس‌پک › CDN › Email Routing (info@aven-collection.com → Gmail). **ارسال از Gmail:** Gmail › Settings ›
+Accounts › Send mail as با `smtp.gmail.com:587` و «رمز برنامه» گوگل.
+
+**رسید خرید از سایت:** پنل › تنظیمات › ایمیل. با Gmail: سرور `smtp.gmail.com`، پورت `587`، نام کاربری همان Gmail، رمز = رمز برنامهٔ ۱۶ حرفی.
+
+**نرفتن به اسپم:** Gmail ایمیل را با gmail.com امضا می‌کند، نه aven-collection.com؛ و SPF دامنه را Email Routing مدیریت می‌کند
+و از پنل قابل ویرایش نیست. راه درست: یک سرویس ایمیل که با دامنهٔ خودتان امضا (DKIM) کند (مثلاً هاست ایمیل ایرانی)، و
+افزودن رکورد DKIM آن سرویس و رکورد DMARC (`_dmarc` → `v=DMARC1; p=none; rua=mailto:info@aven-collection.com`) در DNS.
+افزودن `include:` آن سرویس به SPF را از پشتیبانی پارس‌پک بخواهید. سپس همان SMTP را در Gmail و در پنل Aven بگذارید.
+
 ## کارهای روزمره
 
 | کار | دستور |

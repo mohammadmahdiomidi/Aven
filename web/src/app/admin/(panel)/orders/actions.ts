@@ -46,3 +46,10 @@ export async function markPaidManual(id: number, fd: FormData) {
   await logAdmin(a.id, "order.paid_manual", `order:${id}`, ref);
   redirect(`/admin/orders/${id}?ok=${encodeURIComponent("پرداخت ثبت شد.")}`);
 }
+
+export async function resendReceipt(id: number) {
+  const a = await adminFor("orders");
+  const { sendReceipt } = await import("@/lib/receipt");
+  const r = await sendReceipt(id, a.id).catch((e) => ({ ok: false, detail: e instanceof Error ? e.message : "خطا" }));
+  redirect(`/admin/orders/${id}?${r.ok ? `ok=${encodeURIComponent("رسید و فاکتور ایمیل شد.")}` : `err=${encodeURIComponent(`ایمیل ارسال نشد: ${r.detail}`)}`}`);
+}

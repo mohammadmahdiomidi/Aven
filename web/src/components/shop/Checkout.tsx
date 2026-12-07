@@ -139,7 +139,7 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
           <div className="fgrid">
             <label className="f">نام و نام خانوادگی<input className="field" value={f.name} onChange={set("name")} required autoComplete="name" /></label>
             <label className="f">موبایل<input className="field" value={f.mobile} onChange={set("mobile")} required inputMode="tel" autoComplete="tel" dir="ltr" placeholder="09121234567" style={{ textAlign: "right" }} /></label>
-            <label className="f s2">ایمیل (اختیاری)<input className="field" value={f.email} onChange={set("email")} type="email" autoComplete="email" dir="ltr" style={{ textAlign: "right" }} /></label>
+            <label className="f s2">ایمیل (اختیاری؛ رسید و فاکتور به آن فرستاده می‌شود)<input className="field" value={f.email} onChange={set("email")} type="email" autoComplete="email" dir="ltr" style={{ textAlign: "right" }} /></label>
           </div>
         </div>
         <div className="step">

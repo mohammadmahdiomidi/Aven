@@ -7,6 +7,7 @@ import { and, eq, gt, isNotNull } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { StoreProvider } from "@/components/shop/Store";
 import { JsonLd } from "@/components/JsonLd";
+import { SocialIcons, socialLinks } from "@/components/shop/Social";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   const [store, ann, menu, shop] = await Promise.all([getSetting("store"), getSetting("announcement"), getSetting("menu"), getSetting("shop")]);
@@ -62,13 +63,8 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
           </div>
           <div>
             <h4>ارتباط</h4>
-            <ul>
-              {store.instagram && <li><a className="ltr" href={`https://instagram.com/${store.instagram}`} rel="noopener">@{store.instagram}</a></li>}
-              {store.phone && <li><a className="ltr" href={`tel:${store.phone.replace(/[^0-9+]/g, "")}`}>{store.phone}</a></li>}
-              {store.email && <li><a className="ltr" href={`mailto:${store.email}`}>{store.email}</a></li>}
-              {store.hours && <li>{store.hours}</li>}
-              {store.address && <li style={{ whiteSpace: "pre-line" }}>{store.address}</li>}
-            </ul>
+            <SocialIcons store={store} />
+            {store.hours && <p className="hours">{store.hours}</p>}
           </div>
         </div>
         <div className="w fine">
@@ -94,10 +90,10 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
             name: store.name,
             url: site,
             logo: `${site}/favicon.svg`,
-            ...(store.phone ? { telephone: store.phone } : {}),
+
             ...(store.email ? { email: store.email } : {}),
             ...(store.address ? { address: store.address } : {}),
-            ...(store.instagram ? { sameAs: [`https://instagram.com/${store.instagram}`] } : {}),
+            ...(store.instagram || store.telegram ? { sameAs: socialLinks(store).filter((x) => x.key !== "mail").map((x) => x.href) } : {}),
           },
           {
             "@context": "https://schema.org",

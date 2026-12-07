@@ -37,7 +37,7 @@ export default async function Labels({ searchParams }: { searchParams: Promise<{
               <div>{o.address}</div>
               <div>کد پستی: <span style={{ direction: "ltr", display: "inline-block" }}>{o.postcode || "—"}</span> · موبایل: <span style={{ direction: "ltr", display: "inline-block" }}>{o.mobile}</span></div>
               <div style={{ fontSize: 11, color: "#444" }}>{o.shippingMethod} — {items.filter((i) => i.orderId === o.id).reduce((a, i) => a + i.qty, 0).toLocaleString("fa-IR")} قلم</div>
-              <div className="from">فرستنده: {inv.sellerName || store.name} — {inv.address || store.address} {inv.postcode && `— کد پستی ${inv.postcode}`} {(inv.phone || store.phone) && `— ${inv.phone || store.phone}`}</div>
+              <div className="from">فرستنده: {inv.sellerName || store.name} — {inv.address || store.address} {inv.postcode && `— کد پستی ${inv.postcode}`} {inv.phone && `— ${inv.phone}`}</div>
             </div>
           ))}
         </div>

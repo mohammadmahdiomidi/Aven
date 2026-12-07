@@ -129,6 +129,11 @@ export async function markPaid(orderId: number, ref: string) {
   await addEvent(orderId, `پرداخت موفق (شمارهٔ پیگیری ${ref})`);
   await (await import("./jobs")).markCartRecovered(o.mobile, orderId);
   await notifyStatus({ ...o, status: "paid" });
+  // رسید و فاکتور به ایمیل (اگر مشتری ایمیل داده و ایمیل در تنظیمات روشن است)
+  try {
+    const es = await getSetting("email");
+    if (es.enabled && es.sendReceipt && o.email) await (await import("./receipt")).sendReceipt(orderId);
+  } catch {}
   return o;
 }
 

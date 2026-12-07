@@ -528,3 +528,14 @@ export const adminLog = pgTable(
   },
   (t) => [index("admin_log_created_idx").on(t.createdAt)],
 );
+
+/* ---------- گزارش ایمیل‌ها ---------- */
+export const emailLog = pgTable("email_log", {
+  id: serial("id").primaryKey(),
+  to: text("to").notNull(),
+  subject: text("subject").notNull(),
+  ok: boolean("ok").notNull(),
+  detail: text("detail").notNull().default(""),
+  orderId: integer("order_id"),
+  createdAt: created(),
+});

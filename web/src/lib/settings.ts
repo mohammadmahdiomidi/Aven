@@ -18,6 +18,7 @@ export const DEFAULTS = {
     phone: "",
     email: "",
     instagram: "aven.collection",
+    telegram: "", // آیدی کانال یا حساب تلگرام (بدون @)
     hours: "هر روز، ۱۰ تا ۲۲",
     address: "",
     consultUrl: "",
@@ -204,6 +205,18 @@ export const DEFAULTS = {
     freeExchange: true, // «تعویض سایز رایگان» (هزینهٔ ارسال دوباره با Aven)
     freeExchangeText: "تعویض سایز رایگان: اگر اندازه نبود، سایز دیگر را بدون هزینهٔ ارسال برایتان می‌فرستیم.",
     reasons: ["سایز مناسب نبود", "با عکس فرق داشت", "کیفیت مطابق انتظار نبود", "منصرف شدم", "سایر"],
+  },
+  email: {
+    enabled: false,
+    host: "", // مثل smtp.gmail.com یا mail.آدرس‌هاست
+    port: 587,
+    secure: false, // true فقط برای پورت ۴۶۵
+    user: "",
+    pass: "", // هرگز به مرورگر فرستاده نمی‌شود
+    fromName: "Aven Collection",
+    fromEmail: "info@aven-collection.com",
+    bcc: "", // رونوشت مخفی هر رسید برای خودتان (اختیاری)
+    sendReceipt: true, // رسید و فاکتور پس از پرداخت موفق
   },
   payment: {
     gateway: "none" as "none" | "zarinpal" | "zibal" | "test",

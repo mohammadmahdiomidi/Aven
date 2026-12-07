@@ -7,7 +7,7 @@ import { DEFAULTS, saveSetting, type SettingKey } from "@/lib/settings";
 const AREA: Record<SettingKey, "content" | "settings" | "secure"> = {
   home: "content", menu: "content", announcement: "content",
   store: "settings", shop: "settings", invoice: "settings", loyalty: "settings", seo: "settings",
-  payment: "secure", sms: "secure", alerts: "secure",
+  payment: "secure", sms: "secure", alerts: "secure", email: "secure",
   marketing: "settings", giftCard: "settings", privateSale: "settings", returns: "settings",
   consult: "settings", trust: "content", referral: "settings", birthday: "settings",
 };
@@ -56,6 +56,13 @@ export async function saveSettings(key: SettingKey, json: string) {
       if (value.provider === "melipayamak" && value.username && /[^\x21-\x7e]/.test(String(value.username))) {
         return { ok: false, message: "نام کاربری ملی پیامک باید همان نام ورود به پنل باشد (حروف انگلیسی یا شمارهٔ موبایل)، نه نام و نام خانوادگی." };
       }
+    }
+    if (key === "email") {
+      value.host = String(value.host).trim().toLowerCase();
+      value.user = String(value.user).trim();
+      value.pass = String(value.pass).replace(/\s+/g, ""); // رمز برنامهٔ Gmail با فاصله نمایش داده می‌شود
+      if (!value.pass) value.pass = (await (await import("@/lib/settings")).getSetting("email")).pass;
+      if (value.port === 465) value.secure = true;
     }
     if (key === "sms" && !value.apiKey) {
       // کلید در فرم نمایش داده نمی‌شود؛ خالی ماندن یعنی «بدون تغییر»

@@ -5,6 +5,7 @@ import { getDb, schema } from "@/lib/db";
 import { cleanHtml } from "@/lib/sanitize";
 import { getSetting } from "@/lib/settings";
 import { fa } from "@/lib/format";
+import { SocialList } from "@/components/shop/Social";
 
 export const dynamic = "force-dynamic";
 
@@ -39,13 +40,10 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         </div>
       )}
       {slug === "contact" && (
-        <ul className="prose" style={{ marginTop: 24 }}>
-          {store.phone && <li>تلفن: <a className="ltr" href={`tel:${store.phone.replace(/[^0-9+]/g, "")}`}>{store.phone}</a></li>}
-          {store.instagram && <li>اینستاگرام: <a className="ltr" href={`https://instagram.com/${store.instagram}`}>@{store.instagram}</a></li>}
-          {store.email && <li>ایمیل: <a className="ltr" href={`mailto:${store.email}`}>{store.email}</a></li>}
-          {store.hours && <li>ساعت پاسخ‌گویی: {store.hours}</li>}
-          {store.address && <li style={{ whiteSpace: "pre-line" }}>نشانی: {store.address}</li>}
-        </ul>
+        <div style={{ marginTop: 24 }}>
+          <SocialList store={store} />
+          {store.hours && <p className="note">ساعت پاسخ‌گویی: {store.hours}</p>}
+        </div>
       )}
     </div>
   );

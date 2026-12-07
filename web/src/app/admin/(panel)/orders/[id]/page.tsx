@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { getDb, schema } from "@/lib/db";
 import { ORDER_STATUS, fa, jdatetime, toman } from "@/lib/format";
 import { Flash, type SP } from "@/components/admin/Flash";
-import { markPaidManual, updateOrder } from "../actions";
+import { markPaidManual, resendReceipt, updateOrder } from "../actions";
 import { CopyLink } from "./copy";
 
 export const metadata = { title: "سفارش" };
@@ -101,6 +101,9 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               {o.province}، {o.city}<br />{o.address}<br />کد پستی: <span className="ltr">{o.postcode}</span>
             </p>
             {o.customerId && <p><a href={`/admin/customers/${o.customerId}`}>پروندهٔ مشتری ←</a></p>}
+            {o.email && ["paid", "processing", "shipped", "delivered"].includes(o.status) && (
+              <form action={resendReceipt.bind(null, o.id)}><button className="btn lt sm">ارسال رسید و فاکتور به ایمیل</button></form>
+            )}
             {o.note && <p className="note">یادداشت مشتری: {o.note}</p>}
           </div>
           {o.isGift && (

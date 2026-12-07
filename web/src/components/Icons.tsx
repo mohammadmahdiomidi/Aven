@@ -11,6 +11,9 @@ const P: Record<string, string> = {
   card: '<rect x="2.5" y="5.5" width="19" height="13" rx="1.5"/><path d="M2.5 9.5h19M6 15h4"/>',
   gift: '<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-3-4-7-3-6 0M12 7c3-4 7-3 6 0"/>',
   chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+  instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r=".6" fill="currentColor"/>',
+  telegram: '<path d="M21 4 2.8 11.2c-.9.4-.9 1.1 0 1.4l4.6 1.4 1.8 5.4c.2.6.9.8 1.4.4l2.6-2.1 4.6 3.4c.6.4 1.3.1 1.5-.6L22 5.2c.2-.9-.4-1.4-1-1.2z"/><path d="m7.4 14 10-6.3-7.6 7.6"/>',
+  mail: '<rect x="2.5" y="5" width="19" height="14" rx="1.5"/><path d="m3 6 9 7 9-7"/>',
 };
 const C: Record<string, string> = {
   new: '<path d="M50 14l10 25 27 2-21 17 7 26-23-14-23 14 7-26-21-17 27-2z"/>',

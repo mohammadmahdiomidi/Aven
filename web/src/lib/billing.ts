@@ -30,8 +30,8 @@ export function cleanBilling(input: Record<string, unknown>): { billing: Billing
   if ((b.name ?? "").length < 3) errors.push(type === "company" ? "نام شرکت را وارد کنید." : "نام و نام خانوادگی را وارد کنید.");
   if (type === "person" && !validNationalCode(b.nationalCode ?? "")) errors.push("کد ملی درست نیست.");
   if (type === "company" && !/^\d{11}$/.test(b.nationalId ?? "")) errors.push("شناسهٔ ملی شرکت باید ۱۱ رقم باشد.");
-  if (type === "company" && !b.economicCode) errors.push("کد اقتصادی را وارد کنید.");
-  if (b.economicCode && !/^\d{10,14}$/.test(b.economicCode)) errors.push("کد اقتصادی درست نیست.");
+  if (!b.economicCode) errors.push("کد اقتصادی را وارد کنید.");
+  else if (!/^\d{10,14}$/.test(b.economicCode)) errors.push("کد اقتصادی درست نیست (۱۰ تا ۱۴ رقم).");
   if (!/^\d{10}$/.test(b.postcode ?? "")) errors.push("کد پستی ۱۰ رقمی را وارد کنید.");
   if ((b.address ?? "").length < 10) errors.push("نشانی کامل را وارد کنید.");
   if (b.phone && !/^0\d{10}$/.test(b.phone)) errors.push("تلفن را به شکل ۰۲۱۱۲۳۴۵۶۷۸ یا ۰۹۱۲۱۲۳۴۵۶۷ وارد کنید.");

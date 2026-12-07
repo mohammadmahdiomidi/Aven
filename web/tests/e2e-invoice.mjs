@@ -135,11 +135,13 @@ try {
   await g.locator("#official summary").click();
   await g.getByLabel("نام و نام خانوادگی").last().fill("مهمان آزمون");
   await g.getByLabel("کد ملی").fill("0499370898");
+  await g.getByLabel("کد اقتصادی").fill("123");
   await g.getByLabel("کد پستی").last().fill("1234567890");
   await g.getByLabel(/نشانی کامل \(مطابق/).fill("تهران، خیابان انقلاب، پلاک ۵");
   await g.getByRole("button", { name: "درخواست فاکتور رسمی" }).click();
-  await g.getByText("کد ملی درست نیست.").waitFor();
+  await g.getByText(/کد ملی درست نیست\. کد اقتصادی درست نیست/).waitFor();
   await g.getByLabel("کد ملی").fill("0499370899");
+  await g.getByLabel("کد اقتصادی").fill("0499370899");
   await g.getByLabel(/نشانی کامل \(مطابق/).fill("تهران، خیابان انقلاب، پلاک ۵");
   await g.getByLabel("کد پستی").last().fill("1234567890");
   await g.getByLabel("نام و نام خانوادگی").last().fill("مهمان آزمون");

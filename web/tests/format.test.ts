@@ -44,3 +44,12 @@ describe("اطلاعات فاکتور رسمی", () => {
     expect(cleanBilling({ type: "company", name: "شرکت", postcode: "1", address: "x" }).errors.length).toBeGreaterThan(2);
   });
 });
+
+describe("کد اقتصادی الزامی", () => {
+  it("حقیقی بدون کد اقتصادی رد می‌شود", () => {
+    const base = { type: "person", name: "مریم آزمون", nationalCode: "0499370899", postcode: "1234567890", address: "تهران، خیابان انقلاب، پلاک ۵" };
+    expect(cleanBilling(base).errors).toContain("کد اقتصادی را وارد کنید.");
+    expect(cleanBilling({ ...base, economicCode: "۰۴۹۹۳۷۰۸۹۹" }).errors).toEqual([]);
+    expect(cleanBilling({ ...base, economicCode: "123" }).errors[0]).toMatch(/کد اقتصادی درست نیست/);
+  });
+});

@@ -19,7 +19,7 @@ export function BillingFields({ initial }: { initial: Billing }) {
         ) : (
           <label className="f">کد ملی<input className="field ltr" name="nationalCode" defaultValue={initial.nationalCode} inputMode="numeric" required /></label>
         )}
-        <label className="f">کد اقتصادی{co ? "" : " (اختیاری)"}<input className="field ltr" name="economicCode" defaultValue={initial.economicCode} inputMode="numeric" required={co} /></label>
+        <label className="f">کد اقتصادی<input className="field ltr" name="economicCode" defaultValue={initial.economicCode} inputMode="numeric" required /></label>
         {co && <label className="f">شمارهٔ ثبت (اختیاری)<input className="field ltr" name="registrationNo" defaultValue={initial.registrationNo} /></label>}
         <label className="f">کد پستی<input className="field ltr" name="postcode" defaultValue={initial.postcode} inputMode="numeric" required /></label>
         <label className="f">تلفن (اختیاری)<input className="field ltr" name="phone" defaultValue={initial.phone} inputMode="tel" /></label>

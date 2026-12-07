@@ -60,14 +60,14 @@ export async function sendSms(mobile: string, template: string, values: string[]
           to: mobile,
           bodyId: template,
         }),
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(30000),
       });
       result = parseMelipayamak(await res.text());
     } else if (s.provider === "kavenegar") {
       const keys = ["token", "token2", "token3"];
       const q = new URLSearchParams({ receptor: mobile, template });
       values.forEach((v, i) => q.set(/\s/.test(v) ? (i === 0 ? "token10" : "token20") : keys[i] ?? `token${i + 1}`, v));
-      const res = await fetch(`https://api.kavenegar.com/v1/${encodeURIComponent(s.apiKey)}/verify/lookup.json?${q}`, { signal: AbortSignal.timeout(15000) });
+      const res = await fetch(`https://api.kavenegar.com/v1/${encodeURIComponent(s.apiKey)}/verify/lookup.json?${q}`, { signal: AbortSignal.timeout(30000) });
       const j = await res.json().catch(() => ({}));
       result = j?.return?.status === 200 ? { ok: true, detail: "ok" } : { ok: false, detail: `Kavenegar: ${j?.return?.message ?? res.status}` };
     } else if (s.provider === "smsir") {
@@ -76,7 +76,7 @@ export async function sendSms(mobile: string, template: string, values: string[]
         method: "POST",
         headers: { "X-API-KEY": s.apiKey, "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ mobile, templateId: Number(template), parameters: values.map((v, i) => ({ name: names[i], value: v })) }),
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(30000),
       });
       const j = await res.json().catch(() => ({}));
       result = j?.status === 1 ? { ok: true, detail: "ok" } : { ok: false, detail: `SMS.ir: ${j?.message ?? res.status}` };

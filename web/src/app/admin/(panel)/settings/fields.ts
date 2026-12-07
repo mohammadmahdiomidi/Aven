@@ -23,6 +23,7 @@ export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "
     fields: [
       { k: "freeShippingOver", label: "ارسال رایگان برای خرید بالای (تومان؛ ۰ = خاموش)", type: "number" },
       { k: "vatRate", label: "نرخ مالیات بر ارزش افزوده (درصد، داخل قیمت‌ها)", type: "number" },
+      { k: "showVat", label: "نمایش سهم ارزش افزوده به مشتری (پرداخت، سفارش، فاکتور عادی، ایمیل)", type: "bool", hint: "خاموش = فقط مبلغ کل. در فاکتور رسمی همیشه نمایش داده می‌شود." },
       { k: "lowStock", label: "نمایش «فقط X عدد باقی مانده» وقتی موجودی کمتر یا مساوی", type: "number" },
       { k: "newDays", label: "محصولات چند روز اخیر «جدید» نمایش داده شوند", type: "number" },
       { k: "guestCheckout", label: "خرید بدون ورود (مهمان)", type: "bool" },
@@ -135,6 +136,7 @@ export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "
       { k: "address", label: "نشانی", type: "textarea" },
       { k: "postcode", label: "کد پستی", type: "text", ltr: true },
       { k: "phone", label: "تلفن", type: "text", ltr: true },
+      { k: "officialEnabled", label: "مشتری بتواند فاکتور رسمی درخواست کند", type: "bool", hint: "درخواست‌ها: فروش › فاکتور رسمی" },
       { k: "", label: "مهر", type: "heading" },
       { k: "stampEnabled", label: "مهر Aven روی فاکتور سفارش‌های پرداخت‌شده", type: "bool" },
       { k: "stampColor", label: "رنگ جوهر مهر (کد رنگ)", type: "text", ltr: true, hint: "طلایی برند #7A6A48 · سرمه‌ای کلاسیک #26345E · مشکی #1A1A1A" },

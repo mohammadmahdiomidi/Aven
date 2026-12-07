@@ -80,6 +80,7 @@ export const DEFAULTS = {
   shop: {
     freeShippingOver: 30000000,
     vatRate: 10, // درصد؛ قیمت‌ها شامل مالیات‌اند
+    showVat: false, // نمایش سهم مالیات بر ارزش افزوده به مشتری (پرداخت، سفارش، فاکتور عادی، ایمیل). فاکتور رسمی همیشه نشان می‌دهد
     lowStock: 3,
     newDays: 45,
     sizes: ["XS", "S", "M", "L", "XL"],
@@ -104,6 +105,7 @@ export const DEFAULTS = {
     address: "",
     postcode: "",
     phone: "",
+    officialEnabled: true, // مشتری بتواند فاکتور رسمی درخواست کند
     stampEnabled: true, // مهر روی فاکتور سفارش‌های پرداخت‌شده
     stampColor: "#7A6A48", // رنگ جوهر (پیشنهاد: طلایی برند #7A6A48، سرمه‌ای کلاسیک #26345E، مشکی #1A1A1A)
     stampText: "aven-collection.com", // متن پایین دایره

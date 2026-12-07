@@ -479,3 +479,6 @@ body.lock { overflow: hidden; }
 .social-list svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .social-list b { display: block; font-weight: 500; }
 .social-list .ltr { display: block; color: var(--mute); font-size: 14px; text-align: right; }
+.bill-f { display: grid; gap: 14px; }
+.official-box { margin-top: 28px; padding: 22px; border: 1px solid var(--line); background: var(--wh); }
+.official-box h2 { font-size: 19px; font-weight: 400; margin: 0 0 8px; }

@@ -3,14 +3,16 @@ import { and, eq } from "drizzle-orm";
 import { getCustomer } from "@/lib/auth";
 import { getDb, schema } from "@/lib/db";
 import { jdatetime, ORDER_STATUS, toman } from "@/lib/format";
+import { getSetting } from "@/lib/settings";
+import { OfficialInvoice } from "./official";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "سفارش", robots: { index: false } };
 
 /** صفحهٔ سفارش (پس از پرداخت یا از حساب کاربری). دسترسی با کلید سفارش یا صاحب سفارش. */
-export default async function OrderPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ key?: string; err?: string }> }) {
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ key?: string; err?: string; ierr?: string }> }) {
   const { number } = await params;
-  const { key, err } = await searchParams;
+  const { key, err, ierr } = await searchParams;
   const db = await getDb();
   const o = await db.query.orders.findFirst({ where: eq(schema.orders.number, decodeURIComponent(number)) });
   const me = await getCustomer();
@@ -79,6 +81,9 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         </div>
       )}
       {o.isGift && <div className="gift-box"><b>ارسال به‌عنوان هدیه</b>{o.giftNote && `\n${o.giftNote}`}</div>}
+      {paid && !cards.length && (await getSetting("invoice")).officialEnabled && (
+        <OfficialInvoice order={o} back={`/order/${encodeURIComponent(o.number)}${key ? `?key=${key}` : ""}`} error={ierr?.slice(0, 300)} />
+      )}
       <div className="btns" style={{ marginTop: 28, justifyContent: "center" }}>
         {paid && <a className="btn lt" href={`/invoice/${o.number}?key=${o.accessKey}`} target="_blank" rel="noopener">مشاهده و چاپ فاکتور</a>}
         {o.status === "delivered" && !cards.length && <a className="btn lt" href={`/returns/new?order=${o.number}&key=${o.accessKey}`}>مرجوعی / تعویض سایز</a>}

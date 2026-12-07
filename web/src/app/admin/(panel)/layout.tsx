@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: { default: "پنل مدیریت", template: "%s — پنل Aven" }, robots: { index: false } };
 
 const GROUPS: { title: string; area: Parameters<typeof can>[1]; items: [string, string][] }[] = [
-  { title: "فروش", area: "orders", items: [["/admin", "پیشخوان"], ["/admin/orders", "سفارش‌ها"], ["/admin/orders/new", "ثبت سفارش دستی"], ["/admin/returns", "مرجوعی و تعویض"], ["/admin/appointments", "مشاوره‌ها"], ["/admin/customers", "مشتری‌ها"], ["/admin/reports", "گزارش‌ها"], ["/admin/analytics", "آمار بازدید"]] },
+  { title: "فروش", area: "orders", items: [["/admin", "پیشخوان"], ["/admin/orders", "سفارش‌ها"], ["/admin/orders/new", "ثبت سفارش دستی"], ["/admin/returns", "مرجوعی و تعویض"], ["/admin/invoice-requests", "فاکتور رسمی"], ["/admin/appointments", "مشاوره‌ها"], ["/admin/customers", "مشتری‌ها"], ["/admin/reports", "گزارش‌ها"], ["/admin/analytics", "آمار بازدید"]] },
   { title: "کاتالوگ", area: "catalog", items: [["/admin/products", "محصولات"], ["/admin/inventory", "موجودی"], ["/admin/categories", "دسته‌ها"], ["/admin/colors", "رنگ‌ها"]] },
   { title: "بازاریابی", area: "marketing", items: [["/admin/coupons", "کدهای تخفیف"], ["/admin/promotions", "تخفیف خودکار"], ["/admin/links", "لینک‌های پیگیری"], ["/admin/searches", "جست‌وجوها"], ["/admin/gift-cards", "کارت‌های هدیه"], ["/admin/reviews", "نظرها"], ["/admin/carts", "سبدهای رهاشده"], ["/admin/restock", "منتظر موجودی"], ["/admin/subscribers", "خبرنامه"]] },
   { title: "محتوا", area: "content", items: [["/admin/content/home", "صفحهٔ اول"], ["/admin/content/menus", "منوها"], ["/admin/lookbook", "لوک‌بوک"], ["/admin/journal", "ژورنال"], ["/admin/settings/trust", "چرا Aven"], ["/admin/pages", "برگه‌ها"]] },

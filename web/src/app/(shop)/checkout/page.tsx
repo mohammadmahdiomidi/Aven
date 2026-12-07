@@ -22,7 +22,7 @@ export default async function CheckoutPage() {
         addresses={addresses}
         giftEnabled={shop.giftEnabled}
         gatewayReady={!!gw}
-        vatRate={shop.vatRate}
+        vatRate={shop.showVat ? shop.vatRate : 0}
       />
     </div>
   );

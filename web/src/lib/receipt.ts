@@ -57,7 +57,7 @@ export async function receiptEmail(orderId: number) {
     ${o.giftCardAmount ? row("کارت هدیه", `− ${t(o.giftCardAmount)}`) : ""}
     <tr><td colspan="2" style="border-top:1px solid #DDD3C2;padding-top:4px"></td></tr>
     ${row("مبلغ پرداخت‌شده", t(o.total), true)}
-    ${o.vat ? row(`شامل مالیات بر ارزش افزوده ${fa(shop.vatRate)}٪`, t(o.vat)) : ""}
+    ${o.vat && shop.showVat ? row(`شامل مالیات بر ارزش افزوده ${fa(shop.vatRate)}٪`, t(o.vat)) : ""}
     ${o.paymentRef ? row("شمارهٔ پیگیری پرداخت", `<span dir="ltr">${e(o.paymentRef)}</span>`) : ""}
   </table></td></tr>
   <tr><td style="padding:22px 28px 6px;text-align:center">
@@ -80,7 +80,7 @@ export async function receiptEmail(orderId: number) {
     "",
     ...items.map((it) => `- ${it.name} ${[it.size, it.color].filter(Boolean).join(" ")} × ${it.qty}: ${it.price ? t(it.price * it.qty) : "هدیه"}`),
     "",
-    `مبلغ پرداخت‌شده: ${t(o.total)}${o.vat ? ` (شامل ${t(o.vat)} مالیات)` : ""}`,
+    `مبلغ پرداخت‌شده: ${t(o.total)}${o.vat && shop.showVat ? ` (شامل ${t(o.vat)} مالیات)` : ""}`,
     `فاکتور: ${invoiceUrl}`,
     `پیگیری سفارش: ${orderUrl}`,
     "",

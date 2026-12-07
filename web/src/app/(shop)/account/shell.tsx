@@ -9,6 +9,7 @@ const LINKS = [
   ["/account/club", "باشگاه Aven"],
   ["/account/invite", "دعوت از دوستان"],
   ["/account/addresses", "نشانی‌ها"],
+  ["/account/billing", "اطلاعات فاکتور رسمی"],
 ];
 
 /** قاب صفحه‌های حساب؛ بدون ورود به صفحهٔ ورود می‌رود. */

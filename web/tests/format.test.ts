@@ -29,3 +29,18 @@ describe("ورودی‌ها", () => {
     expect(slugify("<script>")).toBe("script");
   });
 });
+
+import { cleanBilling, validNationalCode } from "../src/lib/billing";
+describe("اطلاعات فاکتور رسمی", () => {
+  it("کد ملی با رقم کنترل", () => {
+    expect(validNationalCode("0499370899")).toBe(true);
+    expect(validNationalCode("0499370898")).toBe(false);
+    expect(validNationalCode("1111111111")).toBe(false);
+  });
+  it("حقوقی: شناسهٔ ملی و کد اقتصادی لازم است؛ ارقام فارسی پذیرفته می‌شود", () => {
+    const r = cleanBilling({ type: "company", name: "شرکت نمونه", nationalId: "۱۰۱۰۰۰۰۰۰۰۰", economicCode: "۴۱۱۱۱۱۱۱۱۱۱۱", postcode: "1234567890", address: "تهران، خیابان آزادی، پلاک ۱" });
+    expect(r.errors).toEqual([]);
+    expect(r.billing.nationalId).toBe("10100000000");
+    expect(cleanBilling({ type: "company", name: "شرکت", postcode: "1", address: "x" }).errors.length).toBeGreaterThan(2);
+  });
+});

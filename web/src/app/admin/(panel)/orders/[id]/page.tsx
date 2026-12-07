@@ -21,6 +21,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const admins = await db.select({ id: schema.admins.id, name: schema.admins.name, u: schema.admins.username }).from(schema.admins);
   const who = (aid: number | null) => (aid ? admins.find((x) => x.id === aid)?.name || admins.find((x) => x.id === aid)?.u || "" : "");
   const inv = `/invoice/${encodeURIComponent(o.number)}?key=${o.accessKey}`;
+  const ireq = await db.query.invoiceRequests.findFirst({ where: eq(schema.invoiceRequests.orderId, o.id) });
   return (
     <>
       <div className="ad-top">
@@ -106,6 +107,13 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             )}
             {o.note && <p className="note">یادداشت مشتری: {o.note}</p>}
           </div>
+          {ireq && (
+            <div className="box">
+              <h2>فاکتور رسمی</h2>
+              <p style={{ margin: 0 }}>{ireq.billing.name} <span className="note">({ireq.billing.type === "company" ? "حقوقی" : "حقیقی"})</span> — <span className={`pill ${ireq.status === "issued" ? "on" : ireq.status === "rejected" ? "off" : "shipped"}`}>{ireq.status === "issued" ? "صادر شد" : ireq.status === "rejected" ? "رد شد" : "در انتظار"}</span></p>
+              <p style={{ marginBottom: 0 }}><a href={`/admin/invoice-requests?status=${ireq.status}`}>مدیریت درخواست ←</a>{ireq.status === "issued" && <> · <a href={`${inv}&official=1`} target="_blank" rel="noopener">فاکتور رسمی ↗</a></>}</p>
+            </div>
+          )}
           {o.isGift && (
             <div className="box"><h2>🎁 ارسال به‌عنوان هدیه</h2><p style={{ margin: 0 }}>{o.giftNote || "بدون کارت پیام"}</p><p className="note">قیمت در بسته نباشد.</p></div>
           )}

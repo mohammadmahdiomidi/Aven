@@ -18,6 +18,19 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
+/** اطلاعات خریدار برای فاکتور رسمی. person = حقیقی، company = حقوقی */
+export type Billing = {
+  type?: "person" | "company";
+  name?: string; // نام و نام خانوادگی یا نام شرکت
+  nationalCode?: string; // کد ملی (حقیقی، ۱۰ رقم)
+  nationalId?: string; // شناسهٔ ملی (حقوقی، ۱۱ رقم)
+  economicCode?: string; // کد اقتصادی
+  registrationNo?: string; // شمارهٔ ثبت (حقوقی)
+  postcode?: string;
+  address?: string;
+  phone?: string;
+};
+
 export type Measure = { size: string; length?: number; shoulder?: number; bust?: number; waist?: number; hip?: number; sleeve?: number };
 
 const money = (name: string) => bigint(name, { mode: "number" });
@@ -59,6 +72,7 @@ export const customers = pgTable(
     wishlist: jsonb("wishlist").$type<number[]>().notNull().default([]),
     note: text("note").notNull().default(""),
     birthday: text("birthday").notNull().default(""), // ماه و روز شمسی «MM-DD»
+    billing: jsonb("billing").$type<Billing>().notNull().default({}), // اطلاعات فاکتور رسمی (حساب من)
     birthdaySentYear: integer("birthday_sent_year"), // سال شمسی آخرین پیامک تولد
     refCode: text("ref_code"), // کد دعوت اختصاصی
     createdAt: created(),
@@ -539,3 +553,19 @@ export const emailLog = pgTable("email_log", {
   orderId: integer("order_id"),
   createdAt: created(),
 });
+
+/* ---------- درخواست فاکتور رسمی ---------- */
+export const invoiceRequests = pgTable(
+  "invoice_requests",
+  {
+    id: serial("id").primaryKey(),
+    orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+    customerId: integer("customer_id"),
+    billing: jsonb("billing").$type<Billing>().notNull(),
+    status: text("status").notNull().default("requested"), // requested | issued | rejected
+    adminNote: text("admin_note").notNull().default(""), // برای مشتری (مثلاً دلیل رد)
+    issuedAt: timestamp("issued_at", { withTimezone: true }),
+    createdAt: created(),
+  },
+  (t) => [uniqueIndex("invoice_requests_order_idx").on(t.orderId)],
+);

@@ -17,7 +17,7 @@ export const metadata = { title: "فاکتور", robots: { index: false } };
  * فاکتور با هویت Aven (چاپ / ذخیره به PDF). ?slip=1 = برگهٔ بسته‌بندی بدون قیمت با متن کارت هدیه.
  * دسترسی: کلید سفارش، صاحب سفارش یا مدیر.
  */
-export default async function Invoice({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ key?: string; slip?: string }> }) {
+export default async function Invoice({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ key?: string; slip?: string; official?: string }> }) {
   const { number } = await params;
   const sp = await searchParams;
   const db = await getDb();
@@ -27,6 +27,11 @@ export default async function Invoice({ params, searchParams }: { params: Promis
   const items = await db.query.orderItems.findMany({ where: eq(schema.orderItems.orderId, o.id) });
   const [inv, shop] = await Promise.all([getSetting("invoice"), getSetting("shop")]);
   const slip = sp.slip === "1";
+  // فاکتور رسمی: فقط وقتی درخواست مشتری «صادر شد» (یا مدیر می‌بیند)
+  const req = sp.official === "1" ? await db.query.invoiceRequests.findFirst({ where: eq(schema.invoiceRequests.orderId, o.id) }) : undefined;
+  const official = !!req && (req.status === "issued" || !!admin);
+  const b = req?.billing ?? {};
+  const showVat = official || shop.showVat;
   const paid = ["paid", "processing", "shipped", "delivered"].includes(o.status);
   const stampImg = inv.stampImageId ? imageUrl((await getMediaMap([inv.stampImageId])).get(inv.stampImageId), 400) : "";
   return (
@@ -37,7 +42,7 @@ export default async function Invoice({ params, searchParams }: { params: Promis
         <div className="ih">
           <Logo href={null} />
           <div>
-            <b style={{ fontSize: 20, fontWeight: 500 }}>{slip ? "برگهٔ بسته‌بندی" : "صورتحساب فروش"}</b>
+            <b style={{ fontSize: 20, fontWeight: 500 }}>{slip ? "برگهٔ بسته‌بندی" : official ? "صورتحساب رسمی فروش" : "صورتحساب فروش"}</b>
             <div className="note">شماره <span className="ltr">{o.number}</span><br />تاریخ {jdate(o.paidAt ?? o.createdAt)}{o.taxId && <><br />شمارهٔ مالیاتی <span className="ltr">{o.taxId}</span></>}</div>
           </div>
         </div>
@@ -50,9 +55,26 @@ export default async function Invoice({ params, searchParams }: { params: Promis
             {inv.economicCode && <>کد اقتصادی <span className="ltr">{inv.economicCode}</span><br /></>}
             {inv.phone && <>تلفن <span className="ltr">{inv.phone}</span></>}
           </div>
-          <div>
-            <b>{slip ? "گیرنده" : "خریدار"}</b>{o.name}<br />{o.province}، {o.city}، {o.address}<br />کد پستی <span className="ltr">{o.postcode}</span><br />موبایل <span className="ltr">{o.mobile}</span>
-          </div>
+          {official ? (
+            <div>
+              <b>خریدار ({b.type === "company" ? "حقوقی" : "حقیقی"})</b>{b.name}<br />
+              {b.type === "company" ? (
+                <>
+                  {b.nationalId && <>شناسهٔ ملی <span className="ltr">{b.nationalId}</span><br /></>}
+                  {b.registrationNo && <>شمارهٔ ثبت <span className="ltr">{b.registrationNo}</span><br /></>}
+                </>
+              ) : (
+                b.nationalCode && <>کد ملی <span className="ltr">{b.nationalCode}</span><br /></>
+              )}
+              {b.economicCode && <>کد اقتصادی <span className="ltr">{b.economicCode}</span><br /></>}
+              {b.address}<br />
+              {b.postcode && <>کد پستی <span className="ltr">{b.postcode}</span></>}{b.phone && <> · تلفن <span className="ltr">{b.phone}</span></>}
+            </div>
+          ) : (
+            <div>
+              <b>{slip ? "گیرنده" : "خریدار"}</b>{o.name}<br />{o.province}، {o.city}، {o.address}<br />کد پستی <span className="ltr">{o.postcode}</span><br />موبایل <span className="ltr">{o.mobile}</span>
+            </div>
+          )}
         </div>
         <div className="scroll">
           <table className="table">
@@ -78,7 +100,8 @@ export default async function Invoice({ params, searchParams }: { params: Promis
             <div className="row"><span>ارسال ({o.shippingMethod})</span><span className="price">{o.shippingCost ? toman(o.shippingCost) : "رایگان"}</span></div>
             {o.giftCardAmount > 0 && <div className="row dis"><span>کارت هدیه ({o.giftCardCode})</span><span className="price">− {toman(o.giftCardAmount)}</span></div>}
             <div className="row tot"><span>مبلغ پرداخت‌شده</span><span className="price">{toman(o.total)}</span></div>
-            {o.vat > 0 && <div className="row note"><span>شامل مالیات بر ارزش افزوده {fa(shop.vatRate)}٪</span><span>{toman(o.vat)}</span></div>}
+            {official && o.vat > 0 && <div className="row note"><span>مبلغ بدون مالیات</span><span>{toman(o.total + o.giftCardAmount - o.vat)}</span></div>}
+            {showVat && o.vat > 0 && <div className="row note"><span>{official ? "مالیات و عوارض بر ارزش افزوده" : "شامل مالیات بر ارزش افزوده"} {fa(shop.vatRate)}٪</span><span>{toman(o.vat)}</span></div>}
             {o.paymentRef && <div className="row note"><span>شمارهٔ پیگیری پرداخت</span><span className="ltr">{o.paymentRef}</span></div>}
           </div>
         )}

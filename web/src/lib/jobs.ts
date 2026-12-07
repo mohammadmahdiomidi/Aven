@@ -78,6 +78,8 @@ export async function dailyReport(force = false) {
   ];
   if (Number(ret.n)) parts.push(`مرجوعی جدید ${Number(ret.n).toLocaleString("fa-IR")}`);
   if (Number(rev.n)) parts.push(`نظر در انتظار ${Number(rev.n).toLocaleString("fa-IR")}`);
+  const [ir] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.invoiceRequests).where(eq(schema.invoiceRequests.status, "requested"));
+  if (Number(ir.n)) parts.push(`فاکتور رسمی در انتظار ${Number(ir.n).toLocaleString("fa-IR")}`);
   const text = `گزارش ۲۴ ساعت: ${parts.join("؛ ")}`;
   await notifyAdmins(text, force ? "" : "daily", 20 * 3600);
   return text;

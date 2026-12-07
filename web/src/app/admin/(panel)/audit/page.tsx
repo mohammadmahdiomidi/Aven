@@ -14,7 +14,7 @@ const LABEL: Record<string, string> = {
   "settings.save": "تغییر تنظیمات", "coupon.save": "ذخیرهٔ کد تخفیف", "coupon.delete": "حذف کد تخفیف",
   "giftcard.create": "ساخت کارت هدیه", "giftcard.toggle": "فعال/غیرفعال کارت هدیه", "return.status": "مرجوعی/تعویض",
   "admin.create": "ساخت مدیر", "admin.update": "تغییر مدیر", "promotion.save": "ذخیرهٔ تخفیف خودکار", "promotion.delete": "حذف تخفیف خودکار",
-  "journal.save": "ذخیرهٔ مقاله", "journal.delete": "حذف مقاله",
+  "journal.save": "ذخیرهٔ مقاله", "invoice.official": "فاکتور رسمی", "journal.delete": "حذف مقاله",
 };
 
 export default async function Audit({ searchParams }: { searchParams: SP }) {

@@ -1,4 +1,5 @@
 import { getCategories, listProducts } from "@/lib/catalog";
+import { logSearch } from "@/lib/search";
 import { getSetting } from "@/lib/settings";
 import { ProductGrid } from "./ProductCard";
 
@@ -9,6 +10,7 @@ export async function Listing({ category, sp, title, banner }: { category?: stri
   const shop = await getSetting("shop");
   const sizes = (sp.size || "").split(",").filter((s) => shop.sizes.includes(s));
   const [cats, items] = await Promise.all([getCategories(), listProducts({ category, sort: sp.sort, size: sizes, q: sp.q, exclusiveOnly: sp.view === "private" })]);
+  if (sp.q) await logSearch(sp.q, items.length);
   const base = category ? `/c/${category}` : "/shop";
   const qs = (patch: Record<string, string | undefined>) => {
     const u = new URLSearchParams();

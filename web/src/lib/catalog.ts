@@ -3,7 +3,7 @@
  * خروجی‌ها «آمادهٔ نمایش» هستند (نشانی عکس‌ها، موجودی، برچسب‌ها).
  */
 import "server-only";
-import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import { getMediaMap, imageUrl, srcSet } from "./media";
 import { getSetting } from "./settings";
@@ -54,9 +54,12 @@ export async function listProducts(opts: ListOpts = {}): Promise<CardProduct[]> 
     if (!opts.ids.length) return [];
     where.push(inArray(schema.products.id, opts.ids));
   }
+  let searchOrder: number[] | null = null;
   if (opts.q) {
-    const q = `%${opts.q.trim()}%`;
-    where.push(or(ilike(schema.products.name, q), ilike(schema.products.shortDescription, q))!);
+    const { ids } = await (await import("./search")).searchProductIds(opts.q);
+    if (!ids.length) return [];
+    where.push(inArray(schema.products.id, ids));
+    searchOrder = ids;
   }
   if (opts.size?.length) {
     where.push(
@@ -106,6 +109,7 @@ export async function listProducts(opts: ListOpts = {}): Promise<CardProduct[]> 
   });
   if (opts.newOnly) return list.filter((p) => p.badge === "جدید");
   if (opts.ids) return opts.ids.map((id) => list.find((p) => p.id === id)).filter((p): p is CardProduct => !!p);
+  if (searchOrder && !opts.sort) return searchOrder.map((id) => list.find((p) => p.id === id)).filter((p): p is CardProduct => !!p);
   return list;
 }
 
@@ -116,7 +120,7 @@ export async function getProductBySlug(slug: string, includeDraft = false) {
   const vars = await db.query.variants.findMany({ where: eq(schema.variants.productId, p.id), orderBy: [asc(schema.variants.id)] });
   const colors = await getColors();
   const cat = p.categoryId ? await db.query.categories.findFirst({ where: eq(schema.categories.id, p.categoryId) }) : null;
-  const media = await getMediaMap([...p.images, ...p.spin, p.videoId, p.modelId, p.modelIosId]);
+  const media = await getMediaMap([...p.images, ...p.spin, ...p.detailImages, p.videoId, p.modelId, p.modelIosId]);
   const shop = await getSetting("shop");
   const sizeOrder = (s: string) => {
     const i = shop.sizes.indexOf(s);
@@ -135,6 +139,10 @@ export async function getProductBySlug(slug: string, includeDraft = false) {
       .filter(Boolean)
       .map((m) => ({ id: m!.id, src: imageUrl(m, 1200), srcSet: srcSet(m), thumb: imageUrl(m, 400), alt: m!.alt || p.name })),
     spinFrames,
+    details: p.detailImages
+      .map((id) => media.get(id))
+      .filter(Boolean)
+      .map((m) => ({ id: m!.id, src: imageUrl(m, 1600), srcSet: srcSet(m), thumb: imageUrl(m, 800), alt: m!.alt || `جزئیات ${p.name}` })),
     video: p.videoId && media.get(p.videoId) ? `/media/${media.get(p.videoId)!.path}` : "",
     model: p.modelId && media.get(p.modelId) ? `/media/${media.get(p.modelId)!.path}` : "",
     modelIos: p.modelIosId && media.get(p.modelIosId) ? `/media/${media.get(p.modelIosId)!.path}` : "",

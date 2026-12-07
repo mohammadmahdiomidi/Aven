@@ -31,6 +31,8 @@ export type PricedLine = {
   image: string;
   lineTotal: number;
   problem: string;
+  gift?: boolean; // هدیهٔ تخفیف خودکار (رایگان)
+  categoryId?: number | null;
 };
 
 export type ShippingOption = { id: number; name: string; description: string; cost: number; free: boolean };
@@ -50,12 +52,16 @@ export type Pricing = {
   giftCard: string; // کد کارت هدیهٔ اعمال‌شده
   giftCardAmount: number; // مبلغی که از کارت کم می‌شود (از total کم شده)
   giftCardMessage: string;
+  promoDiscount: number; // تخفیف خودکار
+  promoName: string;
+  refDiscount: number; // تخفیف خرید اول دوستِ دعوت‌شده
+  referrerId: number | null;
   ok: boolean;
 };
 
 export async function priceCart(
   input: CartInput,
-  opts: { coupon?: string; province?: string; shippingId?: number | null; customerId?: number | null; mobile?: string; giftCard?: string } = {},
+  opts: { coupon?: string; province?: string; shippingId?: number | null; customerId?: number | null; mobile?: string; giftCard?: string; ref?: string } = {},
 ): Promise<Pricing> {
   const db = await getDb();
   const shop = await getSetting("shop");
@@ -92,9 +98,60 @@ export async function priceCart(
       image: imageUrl(media.get(row.p.images[0]), 400),
       lineTotal: price * qty,
       problem,
+      categoryId: row.p.categoryId,
     });
   }
   const subtotal = lines.reduce((a, l) => a + l.lineTotal, 0);
+
+  // تخفیف خودکار: بهترین تخفیف درصدی + هدیهٔ رایگان (بدون کد)
+  let promoDiscount = 0;
+  let promoName = "";
+  const nowD = new Date();
+  const promos = lines.length
+    ? (await db.query.promotions.findMany({ where: eq(schema.promotions.isActive, true) })).filter(
+        (x) => (!x.startsAt || x.startsAt <= nowD) && (!x.endsAt || x.endsAt > nowD),
+      )
+    : [];
+  for (const pr of promos.filter((x) => x.type === "percent" && x.percent > 0)) {
+    const el = lines.filter((l) => !pr.categoryId || l.categoryId === pr.categoryId);
+    const q = el.reduce((a, l) => a + l.qty, 0);
+    const sub = el.reduce((a, l) => a + l.lineTotal, 0);
+    if (!el.length || q < pr.minQty || sub < pr.minSubtotal) continue;
+    const d = Math.floor((sub * Math.min(90, pr.percent)) / 100);
+    if (d > promoDiscount) {
+      promoDiscount = d;
+      promoName = pr.name;
+    }
+  }
+  const names: string[] = promoName ? [promoName] : [];
+  for (const pr of promos.filter((x) => x.type === "gift" && x.giftVariantId)) {
+    if (subtotal < pr.minSubtotal) continue;
+    const g = await db
+      .select({ v: schema.variants, p: schema.products, c: schema.colors })
+      .from(schema.variants)
+      .innerJoin(schema.products, eq(schema.variants.productId, schema.products.id))
+      .leftJoin(schema.colors, eq(schema.variants.colorId, schema.colors.id))
+      .where(eq(schema.variants.id, pr.giftVariantId!));
+    if (!g[0] || g[0].v.stock <= 0 || !g[0].v.isActive) continue;
+    const gm = await getMediaMap([g[0].p.images[0]]);
+    lines.push({
+      variantId: g[0].v.id,
+      productId: g[0].p.id,
+      slug: g[0].p.slug,
+      name: `${g[0].p.name} (هدیه)`,
+      size: g[0].v.size,
+      color: g[0].c?.name ?? "",
+      price: 0,
+      qty: 1,
+      maxQty: 1,
+      image: imageUrl(gm.get(g[0].p.images[0]), 400),
+      lineTotal: 0,
+      problem: "",
+      gift: true,
+    });
+    names.push(pr.name);
+  }
+  promoName = names.join("، ");
 
   // کد تخفیف
   let discount = 0;
@@ -124,9 +181,10 @@ export async function priceCart(
       }
       if (blocked) couponMessage = blocked;
       else {
-        discount = c.type === "percent" ? Math.floor((subtotal * c.amount) / 100) : c.amount;
+        const base = subtotal - promoDiscount;
+        discount = c.type === "percent" ? Math.floor((base * c.amount) / 100) : c.amount;
         if (c.type === "percent" && c.maxDiscount) discount = Math.min(discount, c.maxDiscount);
-        discount = Math.min(discount, subtotal);
+        discount = Math.min(discount, base);
         couponCode = code;
         freeShipCoupon = c.freeShipping;
         couponMessage = c.description || "کد تخفیف اعمال شد.";
@@ -134,9 +192,27 @@ export async function priceCart(
     }
   }
 
+  // دعوت از دوستان: فقط اولین خرید، بدون کد تخفیف، نه برای خود دعوت‌کننده
+  let refDiscount = 0;
+  let referrerId: number | null = null;
+  if (opts.ref && !couponCode && lines.length) {
+    const rs = await getSetting("referral");
+    const owner = rs.enabled ? await db.query.customers.findFirst({ where: eq(schema.customers.refCode, opts.ref.toUpperCase()) }) : undefined;
+    if (owner && owner.mobile !== opts.mobile && owner.id !== opts.customerId) {
+      const who = [opts.customerId ? eq(schema.orders.customerId, opts.customerId) : undefined, opts.mobile ? eq(schema.orders.mobile, opts.mobile) : undefined].filter(Boolean);
+      const prev = who.length
+        ? await db.select({ n: sql<number>`count(*)::int` }).from(schema.orders).where(and(inArray(schema.orders.status, ["paid", "processing", "shipped", "delivered"]), or(...(who as never[]))))
+        : [{ n: 0 }];
+      if (Number(prev[0]?.n) === 0) {
+        refDiscount = Math.min(Math.floor(((subtotal - promoDiscount) * rs.friendPercent) / 100), rs.friendMax || Infinity, subtotal - promoDiscount);
+        referrerId = owner.id;
+      }
+    }
+  }
+
   // ارسال
   const methods = await db.query.shippingMethods.findMany({ where: eq(schema.shippingMethods.isActive, true), orderBy: [asc(schema.shippingMethods.sort)] });
-  const afterDiscount = subtotal - discount;
+  const afterDiscount = subtotal - promoDiscount - refDiscount - discount;
   const freeByAmount = shop.freeShippingOver > 0 && afterDiscount >= shop.freeShippingOver;
   const shipping = methods
     .filter((m) => m.provinces === "all" || !opts.province || m.provinces.split(/[,،]/).map((s) => s.trim()).includes(opts.province))
@@ -183,6 +259,10 @@ export async function priceCart(
     giftCard,
     giftCardAmount,
     giftCardMessage,
+    promoDiscount,
+    promoName,
+    refDiscount,
+    referrerId,
     ok: lines.length > 0 && lines.every((l) => !l.problem) && !!chosen,
   };
 }

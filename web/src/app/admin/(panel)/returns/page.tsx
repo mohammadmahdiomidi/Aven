@@ -1,4 +1,5 @@
 import { desc, eq, inArray, sql } from "drizzle-orm";
+import { logAdmin } from "@/lib/audit";
 import { redirect } from "next/navigation";
 import { adminFor, requireAdmin } from "@/lib/admin";
 import { getDb, schema } from "@/lib/db";
@@ -15,6 +16,7 @@ async function act(id: number, fd: FormData) {
   const status = str(fd, "status");
   if (!(status in RETURN_STATUS)) redirect("/admin/returns");
   try {
+    await logAdmin(a.id, "return.status", `return:${id}`, status);
     await setReturnStatus(id, status, a.id, { refundAmount: status === "refunded" ? int(fd, "refundAmount") : undefined, adminNote: str(fd, "adminNote", 1000) });
   } catch (e) {
     redirect(`/admin/returns?err=${encodeURIComponent(e instanceof Error ? e.message : "خطا")}`);

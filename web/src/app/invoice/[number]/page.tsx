@@ -1,4 +1,6 @@
 import "@/styles/shop.css";
+import { Stamp } from "@/components/Stamp";
+import { getMediaMap, imageUrl } from "@/lib/media";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getAdmin, getCustomer } from "@/lib/auth";
@@ -25,9 +27,11 @@ export default async function Invoice({ params, searchParams }: { params: Promis
   const items = await db.query.orderItems.findMany({ where: eq(schema.orderItems.orderId, o.id) });
   const [inv, shop] = await Promise.all([getSetting("invoice"), getSetting("shop")]);
   const slip = sp.slip === "1";
+  const paid = ["paid", "processing", "shipped", "delivered"].includes(o.status);
+  const stampImg = inv.stampImageId ? imageUrl((await getMediaMap([inv.stampImageId])).get(inv.stampImageId), 400) : "";
   return (
     <div style={{ background: "var(--iv)", minHeight: "100vh", padding: "24px 16px" }}>
-      <style>{`.inv{background:var(--wh);border:1px solid var(--line);padding:clamp(20px,4vw,48px);position:relative;max-width:900px;margin:16px auto 40px}.inv::after{content:"";position:absolute;inset:10px;border:1px solid var(--ch);pointer-events:none}.ih{display:flex;justify-content:space-between;align-items:start;gap:20px;flex-wrap:wrap;padding-bottom:20px;border-bottom:1px solid var(--line);margin-bottom:20px}.parties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:20px;font-size:14px;color:var(--mute)}.parties b{display:block;font-weight:500;color:var(--ink);margin-bottom:4px}.gift-card{margin:28px auto 0;max-width:460px;border:1px solid var(--ch);padding:28px;text-align:center;background:var(--iv);white-space:pre-line;font-size:17px}.bar{max-width:900px;margin:0 auto;display:flex;justify-content:space-between;gap:12px}@media print{.bar{display:none}.inv{border:0;margin:0}body{background:#fff}@page{size:A4;margin:12mm}}@media(max-width:600px){.parties{grid-template-columns:1fr}}`}</style>
+      <style>{`.inv{background:var(--wh);border:1px solid var(--line);padding:clamp(20px,4vw,48px);position:relative;max-width:900px;margin:16px auto 40px}.inv::after{content:"";position:absolute;inset:10px;border:1px solid var(--ch);pointer-events:none}.ih{display:flex;justify-content:space-between;align-items:start;gap:20px;flex-wrap:wrap;padding-bottom:20px;border-bottom:1px solid var(--line);margin-bottom:20px}.parties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:20px;font-size:14px;color:var(--mute)}.parties b{display:block;font-weight:500;color:var(--ink);margin-bottom:4px}.gift-card{margin:28px auto 0;max-width:460px;border:1px solid var(--ch);padding:28px;text-align:center;background:var(--iv);white-space:pre-line;font-size:17px}.bar{max-width:900px;margin:0 auto;display:flex;justify-content:space-between;gap:12px}.inv-foot{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:20px;flex-wrap:wrap}.stamp-wrap{margin-inline-start:auto;margin-top:-30px;mix-blend-mode:multiply}@media print{.bar{display:none}.aven-stamp,.stamp-wrap img{print-color-adjust:exact;-webkit-print-color-adjust:exact}.inv{border:0;margin:0}body{background:#fff}@page{size:A4;margin:12mm}}@media(max-width:600px){.parties{grid-template-columns:1fr}}`}</style>
       <div className="bar"><PrintButton /><a className="btn lt" href="/">بازگشت به فروشگاه</a></div>
       <div className="inv">
         <div className="ih">
@@ -70,7 +74,7 @@ export default async function Invoice({ params, searchParams }: { params: Promis
         ) : (
           <div style={{ maxWidth: 380, marginInlineStart: "auto", marginTop: 16 }}>
             <div className="row"><span>جمع کالاها</span><span className="price">{toman(o.subtotal)}</span></div>
-            {o.discount > 0 && <div className="row dis"><span>تخفیف ({o.couponCode})</span><span className="price">− {toman(o.discount)}</span></div>}
+            {o.discount > 0 && <div className="row dis"><span>تخفیف{[o.couponCode, o.promotion, o.referrerId ? "دعوت دوست" : ""].filter(Boolean).length ? ` (${[o.couponCode, o.promotion, o.referrerId ? "دعوت دوست" : ""].filter(Boolean).join("، ")})` : ""}</span><span className="price">− {toman(o.discount)}</span></div>}
             <div className="row"><span>ارسال ({o.shippingMethod})</span><span className="price">{o.shippingCost ? toman(o.shippingCost) : "رایگان"}</span></div>
             {o.giftCardAmount > 0 && <div className="row dis"><span>کارت هدیه ({o.giftCardCode})</span><span className="price">− {toman(o.giftCardAmount)}</span></div>}
             <div className="row tot"><span>مبلغ پرداخت‌شده</span><span className="price">{toman(o.total)}</span></div>
@@ -78,7 +82,14 @@ export default async function Invoice({ params, searchParams }: { params: Promis
             {o.paymentRef && <div className="row note"><span>شمارهٔ پیگیری پرداخت</span><span className="ltr">{o.paymentRef}</span></div>}
           </div>
         )}
-        <p className="note" style={{ marginTop: 24 }}>از خرید شما سپاسگزاریم. Sewn with love, worn with confidence.</p>
+        <div className="inv-foot">
+          <p className="note" style={{ margin: 0 }}>از خرید شما سپاسگزاریم. Sewn with love, worn with confidence.</p>
+          {!slip && inv.stampEnabled && paid && (
+            <div className="stamp-wrap">
+              {stampImg ? <img src={stampImg} alt="مهر Aven Collection" style={{ width: 172, transform: "rotate(-6deg)" }} /> : <Stamp color={inv.stampColor} bottom={inv.stampText} date={jdate(o.paidAt ?? o.createdAt)} id={o.number} />}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

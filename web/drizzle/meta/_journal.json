@@ -15,6 +15,13 @@
       "when": 1796554522635,
       "tag": "0001_features_1_1",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796626146057,
+      "tag": "0002_features_1_2",
+      "breakpoints": true
     }
   ]
 }

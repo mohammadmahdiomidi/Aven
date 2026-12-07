@@ -1,4 +1,5 @@
 "use server";
+import { logAdmin } from "@/lib/audit";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { adminFor } from "@/lib/admin";
@@ -7,6 +8,23 @@ import { slugify } from "@/lib/format";
 import { bool, ids, int, intOrNull, jdate, str } from "@/lib/form";
 import { notifyRestock } from "@/lib/orders";
 import { cleanHtml } from "@/lib/sanitize";
+import type { Measure } from "@/lib/db/schema";
+
+function parseMeasurements(raw: string): Measure[] {
+  try {
+    const keys = ["length", "shoulder", "bust", "waist", "hip", "sleeve"] as const;
+    return (JSON.parse(raw) as Record<string, unknown>[]).slice(0, 20).map((r) => {
+      const m: Measure = { size: String(r.size ?? "").slice(0, 10) };
+      for (const k of keys) {
+        const n = Number(r[k]);
+        if (n > 0 && n < 400) m[k] = Math.round(n * 10) / 10;
+      }
+      return m;
+    }).filter((m) => m.size);
+  } catch {
+    return [];
+  }
+}
 
 type VIn = { size: string; colorId: number | null; sku: string; stock: number; price: number | null; isActive: boolean };
 
@@ -21,7 +39,7 @@ async function uniqueSlug(base: string, id: number | null) {
 }
 
 export async function saveProduct(id: number | null, fd: FormData) {
-  await adminFor("catalog");
+  const me = await adminFor("catalog");
   const db = await getDb();
   const name = str(fd, "name", 200);
   if (!name) redirect(`/admin/products/${id ?? "new"}?err=${encodeURIComponent("نام محصول را وارد کنید.")}`);
@@ -51,6 +69,9 @@ export async function saveProduct(id: number | null, fd: FormData) {
     sort: int(fd, "sort"),
     exclusiveUntil: jdate(fd, "exclusiveUntil"),
     exclusiveTier: str(fd, "exclusiveTier", 40),
+    modelInfo: str(fd, "modelInfo", 200),
+    detailImages: ids(fd, "detailImages"),
+    measurements: parseMeasurements(String(fd.get("measurements") || "[]")),
     seoTitle: str(fd, "seoTitle", 200),
     seoDescription: str(fd, "seoDescription", 400),
     updatedAt: new Date(),
@@ -102,11 +123,13 @@ export async function saveProduct(id: number | null, fd: FormData) {
     }
   }
   for (const v of restocked) await notifyRestock(v);
+  await logAdmin(me.id, "product.save", `product:${pid}`, `${name} — ${price.toLocaleString("fa-IR")} تومان، ${status}`);
   redirect(`/admin/products/${pid}?ok=1`);
 }
 
 export async function deleteProduct(id: number) {
-  await adminFor("catalog");
+  const me = await adminFor("catalog");
+  await logAdmin(me.id, "product.delete", `product:${id}`);
   const db = await getDb();
   const used = await db.select({ n: sql<number>`count(*)::int` }).from(schema.orderItems).where(eq(schema.orderItems.productId, id));
   if (Number(used[0].n) > 0) {

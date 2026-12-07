@@ -1,4 +1,5 @@
 import { desc, eq, ilike, sql } from "drizzle-orm";
+import { logAdmin } from "@/lib/audit";
 import { redirect } from "next/navigation";
 import { adminFor, requireAdmin } from "@/lib/admin";
 import { getDb, schema } from "@/lib/db";
@@ -11,7 +12,7 @@ export const metadata = { title: "کارت‌های هدیه" };
 
 async function create(fd: FormData) {
   "use server";
-  await adminFor("marketing");
+  const me = await adminFor("marketing");
   const amount = int(fd, "amount");
   if (amount < 10000) redirect("/admin/gift-cards?err=" + encodeURIComponent("مبلغ را وارد کنید."));
   const m = normalizeMobile(str(fd, "recipientMobile"));
@@ -24,6 +25,7 @@ async function create(fd: FormData) {
     senderName: "Aven",
     sendSms: bool(fd, "sendSms") && !!m,
   });
+  await logAdmin(me.id, "giftcard.create", r.card.code, `${amount.toLocaleString("fa-IR")} تومان`);
   redirect(`/admin/gift-cards?ok=${encodeURIComponent(`کارت ${r.card.code} ساخته شد. ${r.sms}`)}`);
 }
 async function toggle(id: number, on: boolean) {

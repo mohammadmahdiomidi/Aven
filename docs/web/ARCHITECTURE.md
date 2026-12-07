@@ -41,6 +41,13 @@ web/
      returns.ts          مرجوعی و تعویض
      reports.ts          گزارش‌های فروش
      vip.ts              فروش خصوصی (دسترسی بر اساس سطح باشگاه یا لینک)
+     consult.ts          مشاورهٔ تصویری (زمان‌های خالی، رزرو، یادآوری)
+     search.ts           جست‌وجوی فارسی‌فهم و غلط‌گیر
+     analytics.ts        آمار بازدید بدون کوکی
+     tracking.ts         منبع ورود و کد دعوت از کوکی
+     totp.ts             ورود دومرحله‌ای (RFC 6238) و رمزگذاری کلید
+     audit.ts            تاریخچهٔ کارهای مدیران
+     secret.ts           APP_SECRET
   src/components/shop/   اجزای فروشگاه (مطابق design/index.html)
   src/components/admin/  اجزای پنل (فرم تنظیمات، رسانه، ویرایشگر، ماتریس تنوع)
   src/styles/            shop.css (ظاهر فروشگاه، برگردان دقیق طراحی)، admin.css
@@ -69,7 +76,8 @@ ADMIN_PASSWORD=yourpass123 npm run admin:create -- owner
 npm run dev                       # http://localhost:3100  و  /admin
 ```
 بررسی‌ها: `npm run typecheck`، `npm test`، و آزمون‌های سرتاسری روی سایت در حال اجرا (دیتابیس تازه با `seed:demo`؛ نیاز به Playwright):
-`ADMIN_PASS=yourpass123 node tests/e2e.mjs` سپس `ADMIN_PASS=yourpass123 APP_SECRET=<کلید سرور> node tests/e2e-features.mjs`.
+`ADMIN_PASS=yourpass123 node tests/e2e.mjs`، سپس `ADMIN_PASS=… APP_SECRET=<کلید سرور> node tests/e2e-features.mjs`،
+سپس `ADMIN_PASS=… APP_SECRET=… SERVER_LOG=<فایل لاگ سرور؛ برای کد پیامک آزمایشی> node tests/e2e-v12.mjs` (همه روی یک دیتابیس تازه و به همین ترتیب).
 
 ## کارهای زمان‌بندی‌شده
 سایت خودش زمان‌بندی ندارد؛ تایمرهای systemd روی سرور (`install.sh` می‌سازد) `scripts/cron.mjs` را اجرا می‌کنند که

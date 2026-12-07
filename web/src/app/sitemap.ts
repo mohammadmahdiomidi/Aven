@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const site = process.env.SITE_URL || "http://localhost:3100";
   const db = await getDb();
+  const posts = await db.select({ slug: schema.posts.slug, at: schema.posts.updatedAt }).from(schema.posts).where(eq(schema.posts.status, "published"));
   const looks = await db.select({ slug: schema.looks.slug }).from(schema.looks).where(eq(schema.looks.status, "published"));
   const gift = (await (await import("@/lib/settings")).getSetting("giftCard")).enabled;
   const [products, cats, pages] = await Promise.all([
@@ -22,5 +23,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...pages.map((p) => ({ url: `${site}/pages/${p.slug}`, lastModified: p.at })),
     ...(looks.length ? [{ url: `${site}/lookbook` }, ...looks.map((l) => ({ url: `${site}/lookbook/${encodeURIComponent(l.slug)}` }))] : []),
     ...(gift ? [{ url: `${site}/gift-card` }] : []),
+    ...(posts.length ? [{ url: `${site}/journal` }, ...posts.map((p) => ({ url: `${site}/journal/${encodeURIComponent(p.slug)}`, lastModified: p.at }))] : []),
+    { url: `${site}/why-aven` },
+    { url: `${site}/consult` },
   ];
 }

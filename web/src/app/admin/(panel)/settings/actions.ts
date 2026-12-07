@@ -1,4 +1,5 @@
 "use server";
+import { logAdmin } from "@/lib/audit";
 import sanitizeHtml from "sanitize-html";
 import { adminFor } from "@/lib/admin";
 import { DEFAULTS, saveSetting, type SettingKey } from "@/lib/settings";
@@ -8,6 +9,7 @@ const AREA: Record<SettingKey, "content" | "settings" | "secure"> = {
   store: "settings", shop: "settings", invoice: "settings", loyalty: "settings", seo: "settings",
   payment: "secure", sms: "secure", alerts: "secure",
   marketing: "settings", giftCard: "settings", privateSale: "settings", returns: "settings",
+  consult: "settings", trust: "content", referral: "settings", birthday: "settings",
 };
 
 /** مقدار ورودی را به شکل مقدار پیش‌فرض درمی‌آورد (کلید اضافه حذف، نوع‌ها اصلاح، طول متن محدود). */
@@ -48,7 +50,7 @@ export async function saveSettings(key: SettingKey, json: string) {
     if (key === "sms") {
       // ارقام فارسی/عربی (از کپی پنل ملی پیامک) و فاصله‌های اضافه
       const { toLatinDigits } = await import("@/lib/format");
-      for (const f of ["username", "apiKey", "otpTemplate", "orderTemplate", "restockTemplate", "adminTemplate", "cartTemplate", "reviewTemplate", "giftTemplate", "returnTemplate"]) {
+      for (const f of ["username", "apiKey", "otpTemplate", "orderTemplate", "restockTemplate", "adminTemplate", "cartTemplate", "reviewTemplate", "giftTemplate", "returnTemplate", "consultTemplate", "birthdayTemplate"]) {
         value[f] = toLatinDigits(String(value[f] ?? "")).replace(/[\s\u200c\u200f\u200e]+/g, "");
       }
       if (value.provider === "melipayamak" && value.username && /[^\x21-\x7e]/.test(String(value.username))) {
@@ -59,12 +61,14 @@ export async function saveSettings(key: SettingKey, json: string) {
       // کلید در فرم نمایش داده نمی‌شود؛ خالی ماندن یعنی «بدون تغییر»
       value.apiKey = (await (await import("@/lib/settings")).getSetting("sms")).apiKey;
     }
+    if (key === "invoice" && !/^#[0-9a-fA-F]{6}$/.test(String(value.stampColor))) value.stampColor = "#7A6A48";
     if (key === "shop") {
       const v = value as { vatRate: number; sizes: string[] };
       v.vatRate = Math.min(30, Math.max(0, v.vatRate));
       v.sizes = v.sizes.map((s) => String(s).trim().toUpperCase()).filter(Boolean);
     }
     await saveSetting(key, value as never);
+    await logAdmin(admin.id, "settings.save", key);
     return { ok: true, message: "ذخیره شد." };
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : "ذخیره نشد" };

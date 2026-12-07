@@ -8,6 +8,7 @@ import { createOrder, markPaid } from "@/lib/orders";
 import { activeGateway, startPayment } from "@/lib/payments";
 import { priceCart, type CartInput } from "@/lib/pricing";
 import { getSetting } from "@/lib/settings";
+import { readAttribution } from "@/lib/tracking";
 
 type In = {
   items: CartInput;
@@ -48,7 +49,9 @@ export async function POST(req: Request) {
   if (!/^\d{10}$/.test(postcode)) errors.push("کد پستی باید ۱۰ رقم باشد.");
   if (errors.length) return json({ ok: false, message: errors.join(" ") }, 400);
 
+  const attr = await readAttribution();
   const pricing = await priceCart(Array.isArray(b.items) ? b.items : [], {
+    ref: attr.ref,
     coupon: b.coupon,
     giftCard: b.giftCard,
     province: b.province,
@@ -80,6 +83,7 @@ export async function POST(req: Request) {
     pricing,
     customer?.id ?? null,
     gateway,
+    attr,
   );
 
   if (customer) {

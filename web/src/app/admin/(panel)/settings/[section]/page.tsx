@@ -9,6 +9,8 @@ import { SettingsForm } from "@/components/admin/SettingsForm";
 import { SECTIONS } from "../fields";
 import { saveSettings } from "../actions";
 import { SmsTest } from "./sms-test";
+import { Stamp } from "@/components/Stamp";
+import { jdate } from "@/lib/format";
 
 export default async function SettingsPage({ params }: { params: Promise<{ section: string }> }) {
   const sec = SECTIONS[(await params).section];
@@ -34,6 +36,15 @@ export default async function SettingsPage({ params }: { params: Promise<{ secti
       {sec.intro && <p className="note" style={{ marginTop: -8 }}>{sec.intro}</p>}
       {hasKey && <p className="note">کلید API ذخیره شده است؛ برای تغییر، کلید تازه را وارد کنید (خالی = بدون تغییر).</p>}
       <SettingsForm fields={sec.fields} value={value as never} media={media} save={saveSettings.bind(null, sec.key)} />
+      {sec.key === "invoice" && (
+        <div className="box">
+          <h2>پیش‌نمایش مهر</h2>
+          <div className="row" style={{ gap: 32 }}>
+            {media.stampImageId ? <img src={media.stampImageId.url} alt="" style={{ width: 150 }} /> : <Stamp color={String(value.stampColor)} bottom={String(value.stampText)} date={jdate(new Date())} id="pv" />}
+            <p className="note">پس از ذخیره، روی فاکتور هر سفارش پرداخت‌شده با تاریخ همان سفارش زده می‌شود. مهر طراحی‌شده یک نشان برند است؛ اگر مهر ثبت‌شدهٔ شرکت دارید، عکسش را بارگذاری کنید.</p>
+          </div>
+        </div>
+      )}
       {sec.key === "sms" && (
         <>
           <SmsTest />

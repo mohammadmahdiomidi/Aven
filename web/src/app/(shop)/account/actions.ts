@@ -32,3 +32,17 @@ export async function deleteAddress(fd: FormData) {
   await db.delete(schema.addresses).where(and(eq(schema.addresses.id, Number(fd.get("id"))), eq(schema.addresses.customerId, c.id)));
   revalidatePath("/account/addresses");
 }
+
+export async function saveBirthday(fd: FormData) {
+  const c = await getCustomer();
+  if (!c) return;
+  const m = Number(fd.get("bm"));
+  const d = Number(fd.get("bd"));
+  const ok = m >= 1 && m <= 12 && d >= 1 && d <= (m <= 6 ? 31 : m <= 11 ? 30 : 30);
+  const db = await getDb();
+  await db
+    .update(schema.customers)
+    .set({ birthday: ok ? `${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : "" })
+    .where(eq(schema.customers.id, c.id));
+  revalidatePath("/account/sizes");
+}

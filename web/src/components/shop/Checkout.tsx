@@ -2,12 +2,13 @@
 /** فرم تسویه‌حساب: اطلاعات تماس، نشانی، ارسال، هدیه، کد تخفیف، خلاصهٔ سفارش (قیمت‌ها از سرور). */
 import { useCallback, useEffect, useState } from "react";
 import { useStore } from "./Store";
+import { beacon } from "./Client";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
 const toman = (n: number) => `${fa(n)} تومان`;
 
 type Pricing = {
-  lines: { variantId: number; name: string; size: string; color: string; price: number; qty: number; image: string; lineTotal: number; problem: string }[];
+  lines: { variantId: number; name: string; size: string; color: string; price: number; qty: number; image: string; lineTotal: number; problem: string; gift?: boolean }[];
   subtotal: number;
   discount: number;
   coupon: string;
@@ -20,6 +21,9 @@ type Pricing = {
   giftCard: string;
   giftCardAmount: number;
   giftCardMessage: string;
+  promoDiscount: number;
+  promoName: string;
+  refDiscount: number;
   ok: boolean;
 };
 
@@ -70,6 +74,10 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
   useEffect(() => {
     if (items.length) refresh();
   }, [refresh, items.length]);
+
+  useEffect(() => {
+    beacon("checkout");
+  }, []);
 
   // ذخیرهٔ سبد برای یادآوری (فقط وقتی موبایل کامل وارد شده)
   useEffect(() => {
@@ -185,21 +193,21 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
       <aside className="sum">
         <h3 style={{ fontSize: 19, fontWeight: 400 }}>خلاصهٔ سفارش</h3>
         {(pricing?.lines ?? []).map((l) => (
-          <div className="li" key={l.variantId}>
+          <div className="li" key={`${l.variantId}${l.gift ? "g" : ""}`}>
             <div className="im">{l.image && <img src={l.image} alt="" />}</div>
             <div>
               <span>{l.name}</span>
               <small>{[l.size && `سایز ${l.size}`, l.color].filter(Boolean).join(" · ")}</small>
-              <div className="qty">
+              {l.gift ? <small style={{ color: "var(--good)" }}>هدیهٔ Aven برای این سفارش</small> : <div className="qty">
                 <button type="button" onClick={() => setQty(l.variantId, l.qty + 1)} aria-label="افزایش">+</button>
                 <span style={{ minWidth: 22, textAlign: "center" }}>{fa(l.qty)}</span>
                 <button type="button" onClick={() => setQty(l.variantId, l.qty - 1)} aria-label="کاهش">−</button>
-              </div>
+              </div>}
               {l.problem && <small className="err">{l.problem}</small>}
             </div>
             <div style={{ textAlign: "end" }}>
-              <div className="price">{toman(l.lineTotal)}</div>
-              <button className="rm" type="button" onClick={() => remove(l.variantId)}>حذف</button>
+              <div className="price">{l.gift ? "رایگان" : toman(l.lineTotal)}</div>
+              {!l.gift && <button className="rm" type="button" onClick={() => remove(l.variantId)}>حذف</button>}
             </div>
           </div>
         ))}
@@ -220,6 +228,8 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
         {pricing && (
           <>
             <div className="row"><span>جمع کالاها</span><span className="price">{toman(pricing.subtotal)}</span></div>
+            {pricing.promoDiscount > 0 && <div className="row dis"><span>{pricing.promoName}</span><span className="price">− {toman(pricing.promoDiscount)}</span></div>}
+            {pricing.refDiscount > 0 && <div className="row dis"><span>هدیهٔ دعوت دوست</span><span className="price">− {toman(pricing.refDiscount)}</span></div>}
             {pricing.discount > 0 && <div className="row dis"><span>تخفیف ({pricing.coupon})</span><span className="price">− {toman(pricing.discount)}</span></div>}
             <div className="row"><span>ارسال</span><span className="price">{pricing.shippingCost ? toman(pricing.shippingCost) : "رایگان"}</span></div>
             {pricing.giftCardAmount > 0 && <div className="row dis"><span>کارت هدیه</span><span className="price">− {toman(pricing.giftCardAmount)}</span></div>}

@@ -6,6 +6,8 @@ import { getDb, schema } from "@/lib/db";
 import { jdatetime } from "@/lib/format";
 import { bool, str } from "@/lib/form";
 import { Flash, type SP } from "@/components/admin/Flash";
+import { Confirm } from "@/components/admin/Confirm";
+import { logAdmin } from "@/lib/audit";
 
 export const metadata = { title: "مدیران" };
 
@@ -28,7 +30,18 @@ async function save(id: number | null, fd: FormData) {
     // با تغییر رمز یا غیرفعال شدن، نشست‌های فعلی آن مدیر بسته می‌شود
     if (pw || !isActive) await db.delete(schema.sessions).where(and(eq(schema.sessions.kind, "admin"), eq(schema.sessions.userId, id)));
   } else await db.insert(schema.admins).values({ ...data, passwordHash: data.passwordHash! });
+  await logAdmin(me.id, id ? "admin.update" : "admin.create", username, `${role}${pw ? "، رمز تازه" : ""}${isActive ? "" : "، غیرفعال"}`);
   redirect("/admin/admins?ok=1");
+}
+
+async function reset2fa(id: number) {
+  "use server";
+  const me = await adminFor("admins");
+  const db = await getDb();
+  await db.update(schema.admins).set({ totpSecret: "", totpLastStep: 0 }).where(eq(schema.admins.id, id));
+  await db.delete(schema.sessions).where(and(eq(schema.sessions.kind, "admin"), eq(schema.sessions.userId, id)));
+  await logAdmin(me.id, "2fa.reset", `admin:${id}`);
+  redirect("/admin/admins?ok=" + encodeURIComponent("ورود دومرحله‌ای این مدیر خاموش شد؛ می‌تواند دوباره روشنش کند."));
 }
 
 export default async function Admins({ searchParams }: { searchParams: SP }) {
@@ -59,7 +72,11 @@ export default async function Admins({ searchParams }: { searchParams: SP }) {
       </div>
       <Flash sp={await searchParams} />
       {list.map((a) => (
-        <div key={a.id} className="box">{a.id === me.id && <p className="note" style={{ marginTop: 0 }}>(خودتان)</p>}<Form a={a} /></div>
+        <div key={a.id} className="box">
+          <p className="note" style={{ marginTop: 0 }}>{a.id === me.id ? "(خودتان) · " : ""}ورود دومرحله‌ای: {a.totpSecret ? "روشن" : "خاموش"}</p>
+          <Form a={a} />
+          {a.totpSecret && a.id !== me.id && <form action={reset2fa.bind(null, a.id)} style={{ marginTop: 8 }}><Confirm text="ورود دومرحله‌ای این مدیر خاموش شود؟ (مثلاً گوشی‌اش گم شده)" label="خاموش کردن ورود دومرحله‌ای" className="btn lt sm" /></form>}
+        </div>
       ))}
       <div className="box"><h2>مدیر تازه</h2><Form /></div>
     </>

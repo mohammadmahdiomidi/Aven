@@ -162,3 +162,49 @@ export async function reviewRequests() {
   }
   return n;
 }
+
+/* ---------- سفارش عقب‌افتاده ---------- */
+export async function overdueAlert() {
+  const a = await getSetting("alerts");
+  if (!a.overdueHours) return 0;
+  const db = await getDb();
+  const [r] = await db
+    .select({ n: sql<number>`count(*)::int`, first: sql<string>`min(${schema.orders.number})` })
+    .from(schema.orders)
+    .where(and(inArray(schema.orders.status, ["paid", "processing"]), lt(schema.orders.paidAt, new Date(Date.now() - a.overdueHours * 3600000))));
+  const n = Number(r.n);
+  if (!n) return 0;
+  await notifyAdmins(`${n.toLocaleString("fa-IR")} سفارش بیش از ${a.overdueHours.toLocaleString("fa-IR")} ساعت است پرداخت شده ولی هنوز ارسال نشده (مثلاً ${r.first}).`, "overdue", 20 * 3600);
+  return n;
+}
+
+/* ---------- تبریک تولد ---------- */
+export async function birthdayGreetings() {
+  const [b, s] = await Promise.all([getSetting("birthday"), getSetting("sms")]);
+  if (!b.enabled || !s.enabled || !s.birthdayTemplate) return 0;
+  const { toJalaliInput } = await import("./format");
+  const target = toJalaliInput(new Date(Date.now() + Math.max(0, b.daysBefore) * 86400000), false); // 1405/09/23
+  const [y, m, d] = target.split("/");
+  const db = await getDb();
+  const list = await db.query.customers.findMany({
+    where: and(eq(schema.customers.birthday, `${m}-${d}`), sql`(${schema.customers.birthdaySentYear} is null or ${schema.customers.birthdaySentYear} <> ${Number(y)})`),
+    limit: 200,
+  });
+  let n = 0;
+  for (const c of list) {
+    const code = `BDAY${crypto.randomBytes(4).toString("hex").toUpperCase().slice(0, 6)}`;
+    await db.insert(schema.coupons).values({
+      code,
+      description: "هدیهٔ تولد شما اعمال شد. تولدتان مبارک!",
+      type: "percent",
+      amount: Math.max(1, Math.min(90, b.percent)),
+      maxDiscount: b.maxDiscount || null,
+      usageLimit: 1,
+      perCustomerLimit: 1,
+      endsAt: new Date(Date.now() + Math.max(1, b.validDays) * 86400000),
+    });
+    await db.update(schema.customers).set({ birthdaySentYear: Number(y) }).where(eq(schema.customers.id, c.id));
+    if ((await sendSms(c.mobile, s.birthdayTemplate, [c.name.split(" ")[0] || "مشتری", code])).ok) n++;
+  }
+  return n;
+}

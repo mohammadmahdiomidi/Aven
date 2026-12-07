@@ -42,6 +42,7 @@ export default async function Reports({ searchParams }: { searchParams: SP }) {
         <label className="f">از (شمسی)<input className="in ltr" name="from" defaultValue={r.from} style={{ maxWidth: 140 }} /></label>
         <label className="f">تا<input className="in ltr" name="to" defaultValue={r.to} style={{ maxWidth: 140 }} /></label>
         <button className="btn lt" style={{ alignSelf: "end" }}>نمایش</button>
+        <a className="btn lt" style={{ alignSelf: "end" }} href={`/api/admin/accounting?${qs}`}>خروجی برای حسابدار (اکسل)</a>
       </form>
       <div className="kpis">
         <div className="kpi"><span>فروش (پرداخت‌شده)</span><b>{toman(s.revenue)}</b><span>{fa(s.orders)} سفارش، {fa(s.customers)} مشتری</span></div>
@@ -53,7 +54,7 @@ export default async function Reports({ searchParams }: { searchParams: SP }) {
       </div>
       <div className="cols">
         <div><T t="products" /><T t="days" /></div>
-        <div><T t="channels" /><T t="sizes" /><T t="colors" /><T t="provinces" /><T t="coupons" /></div>
+        <div><T t="sources" /><T t="channels" /><T t="sizes" /><T t="colors" /><T t="provinces" /><T t="coupons" /></div>
       </div>
     </>
   );

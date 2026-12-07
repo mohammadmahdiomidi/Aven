@@ -30,7 +30,7 @@ export async function addEvent(orderId: number, message: string, adminId?: numbe
   await db.insert(schema.orderEvents).values({ orderId, message, adminId: adminId ?? null });
 }
 
-export async function createOrder(d: CheckoutData, pricing: Pricing, customerId: number | null, gateway: string) {
+export async function createOrder(d: CheckoutData, pricing: Pricing, customerId: number | null, gateway: string, attr: { source?: string; campaign?: string } = {}) {
   const db = await getDb();
   const ship = pricing.shipping.find((s) => s.id === pricing.shippingId);
   const [o] = await db
@@ -43,7 +43,11 @@ export async function createOrder(d: CheckoutData, pricing: Pricing, customerId:
       ...d,
       giftNote: d.isGift ? d.giftNote.slice(0, 200) : "",
       subtotal: pricing.subtotal,
-      discount: pricing.discount,
+      discount: pricing.discount + pricing.promoDiscount + pricing.refDiscount,
+      promotion: pricing.promoName,
+      referrerId: pricing.referrerId,
+      source: attr.source ?? "",
+      campaign: attr.campaign ?? "",
       shippingCost: pricing.shippingCost,
       total: pricing.total,
       vat: pricing.vat,
@@ -60,6 +64,8 @@ export async function createOrder(d: CheckoutData, pricing: Pricing, customerId:
     pricing.lines.map((l) => ({ orderId: o.id, productId: l.productId, variantId: l.variantId, name: l.name, size: l.size, color: l.color, price: l.price, qty: l.qty, image: l.image })),
   );
   await addEvent(o.id, "سفارش ثبت شد؛ در انتظار پرداخت");
+  if (pricing.promoName) await addEvent(o.id, `تخفیف خودکار: ${pricing.promoName}${pricing.promoDiscount ? ` (${pricing.promoDiscount.toLocaleString("fa-IR")} تومان)` : ""}`);
+  if (pricing.refDiscount) await addEvent(o.id, `تخفیف دعوت دوست: ${pricing.refDiscount.toLocaleString("fa-IR")} تومان`);
   return { ...o, number };
 }
 
@@ -102,6 +108,20 @@ export async function markPaid(orderId: number, ref: string) {
   }
   if (cards.length && cards.length === items.length) {
     await db.update(schema.orders).set({ status: "delivered", updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
+  }
+  // آمار و پاداش دعوت
+  try {
+    const an = await import("./analytics");
+    await an.bump("paid");
+    await an.bump("paid_source", o.source || "مستقیم");
+  } catch {}
+  if (o.referrerId) {
+    const rs = await getSetting("referral");
+    const owner = await db.query.customers.findFirst({ where: eq(schema.customers.id, o.referrerId) });
+    if (rs.enabled && rs.reward > 0 && owner) {
+      const r = await gc.issueGiftCard({ amount: rs.reward, recipientName: owner.name, recipientMobile: owner.mobile, message: `پاداش دعوت ${o.name.split(" ")[0]}`, orderId: null, senderName: "Aven", sendSms: true });
+      await addEvent(orderId, `پاداش دعوت: کارت هدیهٔ ${r.card.code} برای ${owner.mobile} صادر شد${r.sms ? ` — ${r.sms}` : ""}`);
+    }
   }
   if (o.couponCode) {
     await db.update(schema.coupons).set({ usedCount: sql`${schema.coupons.usedCount} + 1` }).where(eq(schema.coupons.code, o.couponCode));

@@ -9,7 +9,7 @@ import { Flash, type SP } from "@/components/admin/Flash";
 import { Confirm } from "@/components/admin/Confirm";
 import { MediaMulti, MediaSingle } from "@/components/admin/Media";
 import { RichText } from "@/components/admin/RichText";
-import { PickProducts, Variants } from "@/components/admin/Variants";
+import { Measurements, PickProducts, Variants } from "@/components/admin/Variants";
 import { deleteProduct, duplicateProduct, saveProduct } from "../actions";
 
 export const metadata = { title: "محصول" };
@@ -31,7 +31,7 @@ export default async function ProductEdit({ params, searchParams }: { params: Pr
     getSetting("shop"),
   ]);
   const all = await db.select({ id: schema.products.id, name: schema.products.name }).from(schema.products).where(p ? ne(schema.products.id, p.id) : undefined);
-  const m = await getMediaMap(p ? [...p.images, ...p.spin, p.videoId, p.modelId, p.modelIosId] : []);
+  const m = await getMediaMap(p ? [...p.images, ...p.spin, ...p.detailImages, p.videoId, p.modelId, p.modelIosId] : []);
   const list = (ids: number[]) => ids.map((i) => item(m.get(i))).filter((x): x is NonNullable<typeof x> => !!x);
   const save = saveProduct.bind(null, p?.id ?? null);
 
@@ -61,6 +61,14 @@ export default async function ProductEdit({ params, searchParams }: { params: Pr
               <h2>عکس‌ها</h2>
               <p className="note" style={{ marginTop: -6 }}>اولی عکس اصلی است و دومی هنگام نگه داشتن نشانگر روی کارت نمایش داده می‌شود. نسبت ۴ به ۵، حداقل ۱۶۰۰ پیکسل عرض.</p>
               <MediaMulti name="images" initial={list(p?.images ?? [])} />
+            </div>
+            <div className="box" style={{ display: "grid", gap: 14 }}>
+              <h2 style={{ margin: 0 }}>سایز و اعتماد (برای خرید آنلاین)</h2>
+              <label className="f">مدل در عکس<input className="in" name="modelInfo" defaultValue={p?.modelInfo} placeholder="مدل: قد ۱۷۲ سانتی‌متر، سایز M پوشیده است" /><span className="h">کنار سایزها نمایش داده می‌شود؛ بیشترین کمک به انتخاب سایز.</span></label>
+              <div className="f">اندازهٔ خود لباس<Measurements sizes={shop.sizes} initial={(p?.measurements ?? []) as never} /></div>
+              <div className="f">عکس‌های نزدیک پارچه و دوخت <span className="h">بخش جدا «جزئیات پارچه و دوخت» در صفحهٔ محصول</span>
+                <MediaMulti name="detailImages" initial={list(p?.detailImages ?? [])} label="افزودن عکس جزئیات" />
+              </div>
             </div>
             <div className="box" style={{ display: "grid", gap: 14 }}>
               <h2 style={{ margin: 0 }}>نمایش ۳۶۰°، فیلم و سه‌بعدی (اختیاری)</h2>

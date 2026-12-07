@@ -1,4 +1,5 @@
 "use server";
+import { logAdmin } from "@/lib/audit";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { adminFor } from "@/lib/admin";
@@ -18,11 +19,13 @@ export async function updateOrder(id: number, fd: FormData) {
     if (status !== o.status || trackingCode !== o.trackingCode) {
       if (status === "shipped" && !trackingCode && o.status !== "shipped") throw new Error("برای «ارسال شد» کد رهگیری پستی را وارد کنید.");
       await setStatus(id, status, a.id, { trackingCode });
+      await logAdmin(a.id, "order.status", o.number, `${o.status} → ${status}${trackingCode ? ` (${trackingCode})` : ""}`);
     }
     const taxId = str(fd, "taxId", 60);
     const adminNote = str(fd, "adminNote", 4000);
     if (taxId !== o.taxId || adminNote !== o.adminNote) {
       await db.update(schema.orders).set({ taxId, adminNote, updatedAt: new Date() }).where(eq(schema.orders.id, id));
+      await logAdmin(a.id, "order.note", o.number);
       if (taxId !== o.taxId) await addEvent(id, `شمارهٔ مالیاتی ثبت شد: ${taxId || "—"}`, a.id);
     }
   } catch (e) {
@@ -40,5 +43,6 @@ export async function markPaidManual(id: number, fd: FormData) {
   await db.update(schema.orders).set({ gateway: "manual" }).where(eq(schema.orders.id, id));
   await markPaid(id, `دستی: ${ref}`);
   await addEvent(id, "پرداخت به‌صورت دستی ثبت شد", a.id);
+  await logAdmin(a.id, "order.paid_manual", `order:${id}`, ref);
   redirect(`/admin/orders/${id}?ok=${encodeURIComponent("پرداخت ثبت شد.")}`);
 }

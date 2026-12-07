@@ -7,6 +7,7 @@ const LINKS = [
   ["/account/wishlist", "علاقه‌مندی‌ها"],
   ["/account/sizes", "اندازه‌های من"],
   ["/account/club", "باشگاه Aven"],
+  ["/account/invite", "دعوت از دوستان"],
   ["/account/addresses", "نشانی‌ها"],
 ];
 

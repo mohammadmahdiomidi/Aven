@@ -110,3 +110,30 @@ export function PickProducts({ name, all, initial }: { name: string; all: { id: 
     </div>
   );
 }
+
+/** جدول اندازهٔ خود لباس برای هر سایز (سانتی‌متر). */
+const MCOLS: [string, string][] = [["length", "قد لباس"], ["shoulder", "سرشانه"], ["bust", "دور سینه"], ["waist", "دور کمر"], ["hip", "دور باسن"], ["sleeve", "قد آستین"]];
+type MRow = { size: string } & Record<string, number | string | undefined>;
+export function Measurements({ sizes, initial }: { sizes: string[]; initial: MRow[] }) {
+  const [rows, setRows] = useState<MRow[]>(() => sizes.map((s) => initial.find((r) => r.size === s) ?? { size: s }));
+  const out = rows.filter((r) => MCOLS.some(([k]) => Number(r[k]) > 0)).map((r) => Object.fromEntries(Object.entries(r).filter(([k, v]) => k === "size" || Number(v) > 0).map(([k, v]) => [k, k === "size" ? v : Number(v)])));
+  return (
+    <div className="scroll">
+      <input type="hidden" name="measurements" value={JSON.stringify(out)} />
+      <table className="tbl matrix">
+        <thead><tr><th>سایز</th>{MCOLS.map(([k, l]) => <th key={k}>{l}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={r.size}>
+              <td>{r.size}</td>
+              {MCOLS.map(([k]) => (
+                <td key={k}><input className="in ltr" style={{ width: 64 }} inputMode="decimal" value={r[k] ?? ""} onChange={(e) => { const v = e.target.value.replace(/[^\d.]/g, ""); setRows((l) => l.map((x, j) => (j === i ? { ...x, [k]: v } : x))); }} /></td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="note">خالی بگذارید تا نمایش داده نشود. ستونی که برای هیچ سایزی پر نشود، نمایش داده نمی‌شود.</p>
+    </div>
+  );
+}

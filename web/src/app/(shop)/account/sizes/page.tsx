@@ -3,13 +3,15 @@ import { recommendSize } from "@/lib/catalog";
 import { fa } from "@/lib/format";
 import { getSetting } from "@/lib/settings";
 import { AccountShell } from "../shell";
-import { saveSizes } from "../actions";
+import { saveBirthday, saveSizes } from "../actions";
 
 export const dynamic = "force-dynamic";
+const MONTHS = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
 
 export default async function Sizes() {
   const c = await getCustomer();
   const shop = await getSetting("shop");
+  const bd = await getSetting("birthday");
   const m = c?.sizes ?? {};
   const rec = recommendSize(shop.sizeTable, m);
   const fields: [keyof typeof m, string][] = [["h", "قد"], ["b", "دور سینه"], ["w", "دور کمر"], ["hp", "دور باسن"]];
@@ -25,6 +27,17 @@ export default async function Sizes() {
         <div className="panel" style={{ margin: "16px 0", background: "var(--tile)" }}>سایز پیشنهادی شما: <b style={{ fontSize: 20 }}>{rec || "—"}</b></div>
         <button className="btn" type="submit">ذخیره</button>
       </form>
+      {bd.enabled && (
+        <form action={saveBirthday} style={{ maxWidth: 560, marginTop: 32 }}>
+          <b style={{ fontWeight: 500 }}>تاریخ تولد (برای هدیهٔ تولد)</b>
+          <p className="note" style={{ marginTop: 4 }}>چند روز پیش از تولدتان یک کد تخفیف هدیه با پیامک برایتان می‌فرستیم. سال لازم نیست.</p>
+          <div className="row" style={{ display: "flex", gap: 10, alignItems: "end" }}>
+            <label className="f">روز<select className="field" name="bd" defaultValue={Number(c?.birthday.split("-")[1]) || ""}><option value="">—</option>{Array.from({ length: 31 }, (_, i) => <option key={i} value={i + 1}>{fa(i + 1)}</option>)}</select></label>
+            <label className="f">ماه<select className="field" name="bm" defaultValue={Number(c?.birthday.split("-")[0]) || ""}><option value="">—</option>{MONTHS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select></label>
+            <button className="btn lt" type="submit">ذخیره</button>
+          </div>
+        </form>
+      )}
       <details className="acc-list" style={{ maxWidth: 560, marginTop: 28 }}>
         <summary>جدول سایز</summary>
         <div className="body">

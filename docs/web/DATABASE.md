@@ -31,6 +31,16 @@ PostgreSQL 16. تعریف دقیق: `web/src/lib/db/schema.ts`. پول همه‌
 | `gift_cards`، `gift_card_uses` | کارت هدیه (کد، مبلغ، موجودی، گیرنده، انقضا) و ریز استفاده/برگشت |
 | `return_requests` | مرجوعی/تعویض: اقلام، دلیل، سایز جدید، وضعیت، مبلغ بازپرداخت، `restocked` |
 
+| `appointments` | رزرو مشاورهٔ تصویری |
+| `posts` | مقاله‌های ژورنال |
+| `promotions` | تخفیف خودکار (درصدی/هدیه، بازه، شمارش معکوس) |
+| `search_log` | جست‌وجوها و دفعات بی‌نتیجه |
+| `analytics_daily`، `analytics_visitors` | آمار روزانه (بدون کوکی؛ هش روزانهٔ بازدیدکننده) |
+| `admin_log` | تاریخچهٔ کارهای مدیران |
+
+ستون‌های تازه در ۱.۲: `products.model_info/measurements/detail_images`، `customers.birthday/birthday_sent_year/ref_code`،
+`orders.source/campaign/referrer_id/promotion`، `admins.totp_secret/totp_last_step` (رمزگذاری‌شده).
+
 ستون‌های تازه در ۱.۱: `products.exclusive_until/exclusive_tier` (فروش خصوصی)، `orders.channel` (web/instagram/phone/store)،
 `orders.gift_card_code/gift_card_amount`، `orders.review_token`، `order_items.meta` (اطلاعات کارت هدیه)، `shipping_methods.tracking_url`.
 

@@ -62,7 +62,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       </div>
       <div style={{ maxWidth: 380, marginInlineStart: "auto", marginTop: 16 }}>
         <div className="row"><span>جمع کالاها</span><span className="price">{toman(o.subtotal)}</span></div>
-        {o.discount > 0 && <div className="row dis"><span>تخفیف ({o.couponCode})</span><span className="price">− {toman(o.discount)}</span></div>}
+        {o.discount > 0 && <div className="row dis"><span>تخفیف{[o.couponCode, o.promotion, o.referrerId ? "دعوت دوست" : ""].filter(Boolean).length ? ` (${[o.couponCode, o.promotion, o.referrerId ? "دعوت دوست" : ""].filter(Boolean).join("، ")})` : ""}</span><span className="price">− {toman(o.discount)}</span></div>}
         <div className="row"><span>ارسال ({o.shippingMethod})</span><span className="price">{o.shippingCost ? toman(o.shippingCost) : "رایگان"}</span></div>
         {o.giftCardAmount > 0 && <div className="row dis"><span>کارت هدیه</span><span className="price">− {toman(o.giftCardAmount)}</span></div>}
         <div className="row tot"><span>مبلغ پرداخت‌شده</span><span className="price">{toman(o.total)}</span></div>

@@ -4,7 +4,7 @@
  * «موجود شد، خبرم کن»، نوار خرید ثابت در موبایل.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { WishButton } from "./Client";
+import { WishButton, beacon } from "./Client";
 import { useStore } from "./Store";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
@@ -31,15 +31,28 @@ export type PV = {
   colors: { id: number; name: string; hex: string }[];
   variants: { id: number; size: string; colorId: number | null; stock: number; price: number }[];
   hasSizes: boolean;
+  modelInfo: string;
+  measurements: import("@/lib/db/schema").Measure[];
 };
 
 type Tab = "photos" | "spin" | "model" | "video";
+
+export const MEASURE_COLS: [keyof Omit<import("@/lib/db/schema").Measure, "size">, string][] = [
+  ["length", "قد لباس"],
+  ["shoulder", "سرشانه"],
+  ["bust", "دور سینه"],
+  ["waist", "دور کمر"],
+  ["hip", "دور باسن"],
+  ["sleeve", "قد آستین"],
+];
 
 export function ProductView({
   p,
   sizeTable,
   sizeNote,
   shippingText,
+  freeExchange = "",
+  consultHref = "",
   recSize,
   lowStock,
   restock,
@@ -49,6 +62,8 @@ export function ProductView({
   sizeTable: { size: string; b: [number, number]; w: [number, number]; hp: [number, number] }[];
   sizeNote: string;
   shippingText: string;
+  freeExchange?: string;
+  consultHref?: string;
   recSize: string;
   lowStock: number;
   restock: boolean;
@@ -104,6 +119,7 @@ export function ProductView({
       size: selected.size,
       color: p.colors.find((c) => c.id === selected.colorId)?.name ?? "",
     });
+    beacon("cart", p.id);
   }
 
   useEffect(() => {
@@ -244,6 +260,7 @@ export function ProductView({
               </p>
             </>
           )}
+          {p.modelInfo && <p className="model-info">{p.modelInfo}</p>}
           <p className={`stock${selected && selected.stock <= 0 ? " out" : ""}`}>{stockText}</p>
           <div className="acts">
             <button className="btn" type="button" onClick={addToCart} disabled={!!selected && selected.stock <= 0}>
@@ -254,6 +271,8 @@ export function ProductView({
           {restock && oos.length > 0 && <Notify p={p} oos={oos} />}
         </div>
 
+        {freeExchange && <p className="free-ex">{freeExchange}</p>}
+        {consultHref && <p className="note" style={{ marginTop: 10 }}>سایز یا ست کردنش را مطمئن نیستید؟ <a href={consultHref}>مشاورهٔ تصویری رایگان</a></p>}
         <div className="acc-list">
           {needSize && (
             <details id="size-guide">
@@ -277,6 +296,29 @@ export function ProductView({
                   </table>
                 </div>
                 <p className="note">{sizeNote}</p>
+                {p.measurements.length > 0 && (
+                  <>
+                    <b style={{ display: "block", marginTop: 14, color: "var(--ink)" }}>اندازهٔ خود این لباس (سانتی‌متر)</b>
+                    <div className="scroll">
+                      <table className="table">
+                        <thead>
+                          <tr>
+                            <th>سایز</th>
+                            {MEASURE_COLS.filter(([k]) => p.measurements.some((m) => m[k])).map(([k, l]) => <th key={k} className="num">{l}</th>)}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {p.measurements.map((m) => (
+                            <tr key={m.size}>
+                              <td>{m.size}</td>
+                              {MEASURE_COLS.filter(([k]) => p.measurements.some((x) => x[k])).map(([k]) => <td key={k} className="num">{m[k] ? fa(m[k]!) : "—"}</td>)}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
               </div>
             </details>
           )}

@@ -1,7 +1,7 @@
 /** فیلدهای هر بخش تنظیمات در پنل. افزودن تنظیم جدید: اول DEFAULTS در src/lib/settings.ts، بعد اینجا. */
 import type { Field } from "@/components/admin/SettingsForm";
 
-export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "payment" | "sms" | "invoice" | "loyalty" | "seo" | "alerts" | "marketing" | "giftCard" | "privateSale" | "returns"; intro?: string; fields: Field[] }> = {
+export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "payment" | "sms" | "invoice" | "loyalty" | "seo" | "alerts" | "marketing" | "giftCard" | "privateSale" | "returns" | "consult" | "trust" | "referral" | "birthday"; intro?: string; fields: Field[] }> = {
   store: {
     title: "فروشگاه",
     key: "store",
@@ -62,6 +62,8 @@ export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "
       { k: "reviewTemplate", label: "الگوی درخواست نظر ({0} = نام، {1} = کد)", type: "text", ltr: true, hint: "پیشنهاد: «{0} عزیز، نظرتان دربارهٔ خریدتان از Aven برایمان ارزشمند است: aven-collection.com/review/{1}»" },
       { k: "giftTemplate", label: "الگوی کارت هدیه ({0} = فرستنده، {1} = مبلغ، {2} = کد)", type: "text", ltr: true, hint: "پیشنهاد: «{0} برای شما کارت هدیهٔ Aven به مبلغ {1} تومان فرستاده است. کد: {2} — aven-collection.com»" },
       { k: "returnTemplate", label: "الگوی وضعیت مرجوعی ({0} = شمارهٔ سفارش، {1} = وضعیت)", type: "text", ltr: true },
+      { k: "consultTemplate", label: "الگوی مشاورهٔ تصویری ({0} = نام، {1} = زمان)", type: "text", ltr: true, hint: "پیشنهاد: «{0} عزیز، مشاورهٔ تصویری شما با Aven Collection در {1} ثبت شد.» — برای تأیید و یادآوری یک ساعت قبل" },
+      { k: "birthdayTemplate", label: "الگوی تبریک تولد ({0} = نام، {1} = کد تخفیف)", type: "text", ltr: true, hint: "پیشنهاد: «{0} عزیز، تولدتان مبارک! کد تخفیف هدیهٔ Aven Collection برای شما: {1}»" },
     ],
   },
   alerts: {
@@ -72,6 +74,7 @@ export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "
       { k: "mobiles", label: "موبایل مدیران (با کاما جدا کنید)", type: "text", ltr: true },
       { k: "dailyReport", label: "گزارش فروش هر شب ساعت ۲۲ (سفارش‌ها، فروش، موجودی رو به اتمام)", type: "bool" },
       { k: "errorAlerts", label: "هشدار خطاهای پیاپی سایت (حداکثر یک پیام در ساعت)", type: "bool" },
+      { k: "overdueHours", label: "هشدار سفارش پرداخت‌شده‌ای که پس از چند ساعت هنوز ارسال نشده (۰ = خاموش)", type: "number" },
       { k: "downAlerts", label: "هشدار از دسترس خارج شدن سایت (پس از برگشت، با مدت قطعی)", type: "bool" },
     ],
   },
@@ -117,6 +120,8 @@ export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "
     fields: [
       { k: "enabled", label: "درخواست مرجوعی/تعویض از حساب مشتری", type: "bool" },
       { k: "days", label: "مهلت (روز پس از تحویل)", type: "number" },
+      { k: "freeExchange", label: "تعویض سایز رایگان (نمایش در صفحهٔ محصول و مرجوعی)", type: "bool" },
+      { k: "freeExchangeText", label: "متن تعویض رایگان", type: "text" },
       { k: "reasons", label: "دلیل‌ها (با کاما)", type: "csv" },
     ],
   },
@@ -130,6 +135,11 @@ export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "
       { k: "address", label: "نشانی", type: "textarea" },
       { k: "postcode", label: "کد پستی", type: "text", ltr: true },
       { k: "phone", label: "تلفن", type: "text", ltr: true },
+      { k: "", label: "مهر", type: "heading" },
+      { k: "stampEnabled", label: "مهر Aven روی فاکتور سفارش‌های پرداخت‌شده", type: "bool" },
+      { k: "stampColor", label: "رنگ جوهر مهر (کد رنگ)", type: "text", ltr: true, hint: "طلایی برند #7A6A48 · سرمه‌ای کلاسیک #26345E · مشکی #1A1A1A" },
+      { k: "stampText", label: "متن پایین دایرهٔ مهر", type: "text", ltr: true },
+      { k: "stampImageId", label: "عکس مهر رسمی (اختیاری؛ جایگزین مهر طراحی‌شده)", type: "media", accept: "image/png,image/webp", hint: "اگر مهر ثبت‌شدهٔ شرکت را دارید، اسکنش را با پس‌زمینهٔ شفاف (PNG) بارگذاری کنید." },
     ],
   },
   loyalty: {
@@ -149,6 +159,59 @@ export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "
     ],
   },
 };
+
+Object.assign(SECTIONS, {
+  consult: {
+    title: "مشاورهٔ تصویری",
+    key: "consult",
+    intro: "صفحهٔ رزرو: /consult — رزروها در «فروش › مشاوره‌ها». تأیید و یادآوری با الگوی «مشاورهٔ تصویری» (تنظیمات › پیامک).",
+    fields: [
+      { k: "enabled", label: "رزرو مشاوره فعال", type: "bool" },
+      { k: "title", label: "عنوان", type: "text" },
+      { k: "text", label: "متن", type: "textarea" },
+      { k: "method", label: "روش تماس (به مشتری گفته می‌شود)", type: "text" },
+      { k: "days", label: "روزهای کاری (با کاما؛ ۶=شنبه، ۰=یکشنبه، ۱=دوشنبه، ۲=سه‌شنبه، ۳=چهارشنبه، ۴=پنجشنبه، ۵=جمعه)", type: "csv" },
+      { k: "start", label: "شروع (ساعت:دقیقه)", type: "text", ltr: true },
+      { k: "end", label: "پایان", type: "text", ltr: true },
+      { k: "duration", label: "مدت هر مشاوره (دقیقه)", type: "number" },
+      { k: "daysAhead", label: "تا چند روز آینده قابل رزرو", type: "number" },
+      { k: "minNoticeHours", label: "حداقل فاصله تا رزرو (ساعت)", type: "number" },
+    ],
+  },
+  trust: {
+    title: "صفحهٔ «چرا Aven»",
+    key: "trust",
+    intro: "صفحه: /why-aven — نماد اینماد و آمار نظرها خودکار اضافه می‌شوند.",
+    fields: [
+      { k: "title", label: "عنوان", type: "text" },
+      { k: "intro", label: "متن آغاز", type: "textarea" },
+      { k: "items", label: "قول‌ها", type: "services" },
+    ],
+  },
+  referral: {
+    title: "دعوت از دوستان",
+    key: "referral",
+    intro: "هر مشتری در «حساب من › دعوت از دوستان» لینک اختصاصی دارد. دوستش در اولین خرید تخفیف می‌گیرد و پس از پرداخت، برای دعوت‌کننده کارت هدیه صادر و پیامک می‌شود (الگوی کارت هدیه).",
+    fields: [
+      { k: "enabled", label: "دعوت از دوستان فعال", type: "bool" },
+      { k: "friendPercent", label: "تخفیف خرید اول دوست (درصد)", type: "number" },
+      { k: "friendMax", label: "سقف تخفیف دوست (تومان)", type: "number" },
+      { k: "reward", label: "کارت هدیهٔ دعوت‌کننده (تومان؛ ۰ = بدون پاداش)", type: "number" },
+    ],
+  },
+  birthday: {
+    title: "تبریک تولد",
+    key: "birthday",
+    intro: "مشتری تاریخ تولدش را در «حساب من» ثبت می‌کند؛ چند روز قبل، یک کد تخفیف یک‌بارمصرف با الگوی «تبریک تولد» برایش پیامک می‌شود.",
+    fields: [
+      { k: "enabled", label: "تبریک تولد فعال", type: "bool" },
+      { k: "percent", label: "درصد تخفیف", type: "number" },
+      { k: "maxDiscount", label: "سقف تخفیف (تومان)", type: "number" },
+      { k: "validDays", label: "اعتبار کد (روز)", type: "number" },
+      { k: "daysBefore", label: "چند روز قبل از تولد فرستاده شود", type: "number" },
+    ],
+  },
+} satisfies Record<string, (typeof SECTIONS)[string]>);
 
 export const HOME_FIELDS: Field[] = [
   { k: "heroTitle", label: "تیتر بالای صفحه (هر خط یک سطر)", type: "textarea" },

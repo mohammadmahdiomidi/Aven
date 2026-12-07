@@ -3,6 +3,7 @@ import { clientInfo, getCustomer, rateLimited } from "@/lib/auth";
 import { normalizeMobile } from "@/lib/format";
 import { body, forbidden, json, sameOrigin } from "@/lib/http";
 import { priceCart, type CartInput } from "@/lib/pricing";
+import { readAttribution } from "@/lib/tracking";
 
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return forbidden();
@@ -13,6 +14,7 @@ export async function POST(req: Request) {
   }
   const c = await getCustomer();
   const p = await priceCart(Array.isArray(b.items) ? b.items : [], {
+    ref: (await readAttribution()).ref,
     coupon: b.coupon,
     giftCard: b.giftCard,
     province: b.province,

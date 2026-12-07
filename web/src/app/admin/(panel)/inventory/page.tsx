@@ -1,4 +1,5 @@
 import { and, asc, eq, ilike, inArray, sql } from "drizzle-orm";
+import { logAdmin } from "@/lib/audit";
 import { redirect } from "next/navigation";
 import { adminFor, requireAdmin } from "@/lib/admin";
 import { getDb, schema } from "@/lib/db";
@@ -11,7 +12,7 @@ export const metadata = { title: "موجودی" };
 /** ذخیرهٔ همهٔ موجودی‌های تغییر کرده یکجا. نام فیلدها: s<variantId> */
 async function saveStock(fd: FormData) {
   "use server";
-  await adminFor("catalog");
+  const me = await adminFor("catalog");
   const db = await getDb();
   const changes = [...fd.entries()]
     .filter(([k]) => /^s\d+$/.test(k))
@@ -25,6 +26,7 @@ async function saveStock(fd: FormData) {
     if (!old || old.stock === c.stock) continue;
     await db.update(schema.variants).set({ stock: c.stock }).where(eq(schema.variants.id, c.id));
     n++;
+    await logAdmin(me.id, "stock.update", `variant:${c.id}`, `${old.stock} → ${c.stock}`);
     if (old.stock <= 0 && c.stock > 0) sms += await notifyRestock(c.id);
   }
   const back = String(fd.get("back") || "/admin/inventory");

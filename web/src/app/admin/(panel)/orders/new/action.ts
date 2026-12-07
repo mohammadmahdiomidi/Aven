@@ -1,4 +1,5 @@
 "use server";
+import { logAdmin } from "@/lib/audit";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { adminFor } from "@/lib/admin";
@@ -55,6 +56,7 @@ export async function createManualOrder(fd: FormData) {
   const db = await getDb();
   await db.update(schema.orders).set({ channel, adminNote: str(fd, "adminNote", 2000) }).where(eq(schema.orders.id, o.id));
   await addEvent(o.id, `سفارش دستی (${channel === "instagram" ? "اینستاگرام" : channel === "phone" ? "تلفن" : "حضوری"})${manual ? ` با ${manual.toLocaleString("fa-IR")} تومان تخفیف دستی` : ""}`, a.id);
+  await logAdmin(a.id, "order.manual", o.number, `${channel}، ${pricing.total.toLocaleString("fa-IR")} تومان`);
   if (paid) await markPaid(o.id, `دستی: ${str(fd, "paymentRef", 100)}`);
   redirect(`/admin/orders/${o.id}?ok=${encodeURIComponent(paid ? "سفارش ثبت و پرداخت‌شده علامت خورد." : "سفارش ثبت شد. لینک پرداخت را برای مشتری بفرستید.")}`);
 }

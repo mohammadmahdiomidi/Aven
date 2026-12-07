@@ -6,6 +6,7 @@ import { cleanHtml } from "@/lib/sanitize";
 import { getSetting } from "@/lib/settings";
 import { ProductGrid } from "@/components/shop/ProductCard";
 import { ProductView } from "@/components/shop/ProductView";
+import { RecentlyViewed } from "@/components/shop/Client";
 import { Reviews } from "@/components/shop/Reviews";
 import { JsonLd } from "@/components/JsonLd";
 import { productReviews } from "@/lib/reviews";
@@ -49,9 +50,19 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const exclusive = isExclusive(p) ? (await getSetting("privateSale")).label : "";
   const [shop, sms, customer] = await Promise.all([getSetting("shop"), getSetting("sms"), getCustomer()]);
   const related = p.related.length ? await listProducts({ ids: p.related }) : (await listProducts({ category: p.categorySlug, limit: 5 })).filter((x) => x.id !== p.id).slice(0, 4);
+  // محصولات مشابه: همان دسته، نزدیک‌ترین قیمت (فقط وقتی «تکمیل استایل» دستی انتخاب شده)
+  const similar =
+    p.related.length && p.categorySlug
+      ? (await listProducts({ category: p.categorySlug, limit: 30 }))
+          .filter((x) => x.id !== p.id && !p.related.includes(x.id))
+          .sort((a, b) => Math.abs(a.price - p.price) - Math.abs(b.price - p.price))
+          .slice(0, 4)
+      : [];
   const rec = customer ? recommendSize(shop.sizeTable, customer.sizes) : "";
   const site = (process.env.SITE_URL || "").replace(/\/$/, "");
   const mk = await getSetting("marketing");
+  const ret = await getSetting("returns");
+  const cons = await getSetting("consult");
   const rv = mk.reviewsEnabled ? await productReviews(p.id) : null;
   const prices = p.variants.map((v) => v.price);
   const inStock = p.variants.some((v) => v.stock > 0);
@@ -100,7 +111,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     },
   ];
   return (
-    <div className="w band pdp">
+    <div className="w band pdp" data-pid={p.id}>
       <nav className="crumb" aria-label="مسیر صفحه">
         <a href="/">خانه</a> / {p.categorySlug && <><a href={`/c/${p.categorySlug}`}>{p.categoryName}</a> / </>}{p.name}
       </nav>
@@ -110,11 +121,21 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         sizeTable={shop.sizeTable}
         sizeNote={shop.sizeNote}
         shippingText={shop.shippingText}
+        consultHref={cons.enabled ? `/consult?p=${p.id}&n=${encodeURIComponent(p.name)}` : ""}
+        freeExchange={ret.enabled && ret.freeExchange ? ret.freeExchangeText : ""}
         recSize={rec}
         lowStock={shop.lowStock}
         restock={shop.restockEnabled && sms.enabled && !!sms.restockTemplate}
         sizesLink={!customer || !rec}
       />
+      {p.details.length > 0 && (
+        <section className="details-gal">
+          <div className="sh"><h2>جزئیات پارچه و دوخت</h2></div>
+          <div className="dg">
+            {p.details.map((d) => <a key={d.id} href={d.src} target="_blank" rel="noopener"><img src={d.thumb} srcSet={d.srcSet} sizes="(max-width: 700px) 50vw, 25vw" alt={d.alt} loading="lazy" /></a>)}
+          </div>
+        </section>
+      )}
       {rv && rv.count > 0 && <Reviews r={rv} />}
       {related.length > 0 && (
         <section className="related">
@@ -122,6 +143,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <ProductGrid items={related} />
         </section>
       )}
+      {similar.length > 0 && (
+        <section className="related">
+          <div className="sh"><h2>محصولات مشابه</h2></div>
+          <ProductGrid items={similar} />
+        </section>
+      )}
+      <RecentlyViewed current={{ id: p.id, slug: p.slug, name: p.name, image: p.gallery[0]?.thumb ?? "", price: p.price }} />
       <JsonLd data={ld} />
     </div>
   );

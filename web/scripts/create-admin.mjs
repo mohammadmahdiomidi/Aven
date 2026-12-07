@@ -41,9 +41,10 @@ const db = await connect();
 const ph = await hash(pw, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
 const ex = await db.q("select id from admins where username = $1", [username]);
 if (ex.length) {
-  await db.q("update admins set password_hash = $1, role = $2, is_active = true where username = $3", [ph, role, username]);
+  // بازیابی: رمز تازه و خاموش شدن ورود دومرحله‌ای (اگر گوشی گم شده باشد)
+  await db.q("update admins set password_hash = $1, role = $2, is_active = true, totp_secret = '', totp_last_step = 0 where username = $3", [ph, role, username]);
   await db.q("delete from sessions where kind = 'admin' and user_id = $1", [ex[0].id]);
-  console.log(`OK: password updated for "${username}" (${role})`);
+  console.log(`OK: password updated for "${username}" (${role}); two-step login turned off (turn it on again in Panel > My password)`);
 } else {
   await db.q("insert into admins (username, name, password_hash, role) values ($1, $1, $2, $3)", [username, ph, role]);
   console.log(`OK: admin "${username}" created (${role}). Login: /admin`);

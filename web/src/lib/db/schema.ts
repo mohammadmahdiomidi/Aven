@@ -18,6 +18,8 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
+export type Measure = { size: string; length?: number; shoulder?: number; bust?: number; waist?: number; hip?: number; sleeve?: number };
+
 const money = (name: string) => bigint(name, { mode: "number" });
 const created = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updated = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
@@ -37,6 +39,8 @@ export const admins = pgTable("admins", {
   passwordHash: text("password_hash").notNull(),
   // owner: همه‌چیز | manager: همه‌چیز جز مدیران و تنظیمات حساس | staff: سفارش‌ها و موجودی
   role: text("role").notNull().default("manager"),
+  totpSecret: text("totp_secret").notNull().default(""), // ورود دومرحله‌ای (base32)؛ خالی = خاموش
+  totpLastStep: integer("totp_last_step").notNull().default(0), // جلوگیری از استفادهٔ دوبارهٔ یک کد
   isActive: boolean("is_active").notNull().default(true),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   createdAt: created(),
@@ -54,10 +58,13 @@ export const customers = pgTable(
     sizes: jsonb("sizes").$type<{ h?: number; b?: number; w?: number; hp?: number }>().notNull().default({}),
     wishlist: jsonb("wishlist").$type<number[]>().notNull().default([]),
     note: text("note").notNull().default(""),
+    birthday: text("birthday").notNull().default(""), // ماه و روز شمسی «MM-DD»
+    birthdaySentYear: integer("birthday_sent_year"), // سال شمسی آخرین پیامک تولد
+    refCode: text("ref_code"), // کد دعوت اختصاصی
     createdAt: created(),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   },
-  (t) => [index("customers_created_idx").on(t.createdAt)],
+  (t) => [index("customers_created_idx").on(t.createdAt), uniqueIndex("customers_ref_idx").on(t.refCode)],
 );
 
 export const addresses = pgTable("addresses", {
@@ -163,7 +170,10 @@ export const products = pgTable(
     modelIosId: integer("model_ios_id").references(() => media.id, { onDelete: "set null" }),
     related: jsonb("related").$type<number[]>().notNull().default([]), // «تکمیل استایل»
     exclusiveUntil: timestamp("exclusive_until", { withTimezone: true }), // فروش خصوصی: تا این زمان فقط اعضای ویژه
-    exclusiveTier: text("exclusive_tier").notNull().default(""), // حداقل سطح باشگاه (کلید سطح)؛ خالی = هر عضو با لینک دسترسی
+    exclusiveTier: text("exclusive_tier").notNull().default(""),
+    modelInfo: text("model_info").notNull().default(""), // «مدل: قد ۱۷۲، سایز M پوشیده»
+    measurements: jsonb("measurements").$type<Measure[]>().notNull().default([]), // اندازهٔ خود لباس برای هر سایز (سانتی‌متر)
+    detailImages: jsonb("detail_images").$type<number[]>().notNull().default([]), // عکس نزدیک پارچه و دوخت // حداقل سطح باشگاه (کلید سطح)؛ خالی = هر عضو با لینک دسترسی
     sort: integer("sort").notNull().default(0),
     seoTitle: text("seo_title").notNull().default(""),
     seoDescription: text("seo_description").notNull().default(""),
@@ -271,6 +281,10 @@ export const orders = pgTable(
     giftCardCode: text("gift_card_code").notNull().default(""),
     giftCardAmount: money("gift_card_amount").notNull().default(0), // مبلغ پرداخت‌شده با کارت هدیه (از total کم شده)
     reviewToken: text("review_token").notNull().default(""),
+    source: text("source").notNull().default(""), // منبع ورود (utm_source یا ?src=)
+    campaign: text("campaign").notNull().default(""),
+    referrerId: integer("referrer_id"), // مشتری دعوت‌کننده
+    promotion: text("promotion").notNull().default(""), // نام تخفیف خودکار اعمال‌شده
     createdAt: created(),
     updatedAt: updated(),
   },
@@ -422,4 +436,95 @@ export const returnRequests = pgTable(
     updatedAt: updated(),
   },
   (t) => [index("returns_order_idx").on(t.orderId)],
+);
+
+/* ---------- مشاورهٔ تصویری آنلاین ---------- */
+export const appointments = pgTable(
+  "appointments",
+  {
+    id: serial("id").primaryKey(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    name: text("name").notNull(),
+    mobile: text("mobile").notNull(),
+    topic: text("topic").notNull().default(""),
+    productId: integer("product_id"),
+    status: text("status").notNull().default("booked"), // booked | done | cancelled
+    remindedAt: timestamp("reminded_at", { withTimezone: true }),
+    adminNote: text("admin_note").notNull().default(""),
+    createdAt: created(),
+  },
+  (t) => [index("appointments_time_idx").on(t.startsAt)],
+);
+
+/* ---------- ژورنال (مقاله‌ها) ---------- */
+export const posts = pgTable("posts", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  excerpt: text("excerpt").notNull().default(""),
+  coverId: integer("cover_id"),
+  content: text("content").notNull().default(""), // HTML
+  status: text("status").notNull().default("draft"), // draft | published
+  products: jsonb("products").$type<number[]>().notNull().default([]), // محصولات مرتبط زیر مقاله
+  seoDescription: text("seo_description").notNull().default(""),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+/* ---------- تخفیف خودکار ---------- */
+export const promotions = pgTable("promotions", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(), // نمایش به مشتری، مثل «دو قطعه، ۱۰٪ تخفیف»
+  type: text("type").notNull(), // percent | gift
+  percent: integer("percent").notNull().default(0),
+  minQty: integer("min_qty").notNull().default(0), // حداقل تعداد اقلام (percent)
+  minSubtotal: money("min_subtotal").notNull().default(0),
+  categoryId: integer("category_id"), // خالی = همهٔ محصولات
+  giftVariantId: integer("gift_variant_id"), // برای gift
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  countdown: boolean("countdown").notNull().default(false), // نوار شمارش معکوس بالای سایت
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: created(),
+});
+
+/* ---------- جست‌وجوها (برای فهمیدن تقاضا) ---------- */
+export const searchLog = pgTable("search_log", {
+  q: text("q").primaryKey(), // متن نرمال‌شده
+  count: integer("count").notNull().default(0),
+  zero: integer("zero").notNull().default(0), // دفعاتی که نتیجه نداشت
+  lastAt: timestamp("last_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/* ---------- آمار بازدید (روزانه، بدون کوکی) ---------- */
+export const analyticsDaily = pgTable(
+  "analytics_daily",
+  {
+    day: text("day").notNull(), // YYYY-MM-DD به وقت تهران
+    metric: text("metric").notNull(), // visitor | view | product | cart | checkout | paid | source
+    key: text("key").notNull().default(""), // شناسهٔ محصول، منبع، …
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [uniqueIndex("analytics_daily_pk").on(t.day, t.metric, t.key)],
+);
+/* بازدیدکنندهٔ یکتای روز (هش روزانه از IP+مرورگر؛ هر روز پاک می‌شود) */
+export const analyticsVisitors = pgTable("analytics_visitors", {
+  hash: text("hash").primaryKey(),
+  day: text("day").notNull(),
+});
+
+/* ---------- تاریخچهٔ کارهای مدیران ---------- */
+export const adminLog = pgTable(
+  "admin_log",
+  {
+    id: serial("id").primaryKey(),
+    adminId: integer("admin_id"),
+    action: text("action").notNull(),
+    target: text("target").notNull().default(""),
+    detail: text("detail").notNull().default(""),
+    ip: text("ip").notNull().default(""),
+    createdAt: created(),
+  },
+  (t) => [index("admin_log_created_idx").on(t.createdAt)],
 );

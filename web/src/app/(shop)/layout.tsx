@@ -2,7 +2,9 @@ import "@/styles/shop.css";
 import { getAdmin } from "@/lib/auth";
 import { getSetting } from "@/lib/settings";
 import { Icon, Logo } from "@/components/Icons";
-import { CartButton, CartDrawer, Motion, SearchToggle } from "@/components/shop/Client";
+import { CartButton, CartDrawer, Countdown, Motion, SearchToggle, Track } from "@/components/shop/Client";
+import { and, eq, gt, isNotNull } from "drizzle-orm";
+import { getDb, schema } from "@/lib/db";
 import { StoreProvider } from "@/components/shop/Store";
 import { JsonLd } from "@/components/JsonLd";
 
@@ -10,10 +12,17 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   const [store, ann, menu, shop] = await Promise.all([getSetting("store"), getSetting("announcement"), getSetting("menu"), getSetting("shop")]);
   if (store.comingSoon && !(await getAdmin())) return <ComingSoon />;
   const site = (process.env.SITE_URL || "").replace(/\/$/, "");
+  const db = await getDb();
+  const cd = (
+    await db.query.promotions.findMany({
+      where: and(eq(schema.promotions.isActive, true), eq(schema.promotions.countdown, true), isNotNull(schema.promotions.endsAt), gt(schema.promotions.endsAt, new Date())),
+    })
+  ).find((p) => !p.startsAt || p.startsAt.getTime() <= Date.now());
   return (
     <StoreProvider freeShippingOver={shop.freeShippingOver}>
       <a className="skip" href="#main">رفتن به محتوا</a>
       {ann.enabled && ann.text && <div className="ann">{ann.text}</div>}
+      {cd && <Countdown name={cd.name} endsAt={cd.endsAt!.toISOString()} />}
       <header className="hd">
         <div className="w hd-in" style={{ position: "relative" }}>
           <nav aria-label="منوی اصلی">
@@ -76,6 +85,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       )}
       <CartDrawer />
       <Motion />
+      <Track />
       <JsonLd
         data={[
           {

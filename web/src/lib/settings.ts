@@ -42,9 +42,9 @@ export const DEFAULTS = {
       "لباس شما در کاغذ کادوی Aven پیچیده می‌شود، با برچسب پلمب بسته می‌شود و در جعبهٔ مشکی با روبان شامپاینی و کارت دست‌نویس به دستتان می‌رسد.",
     giftImageId: null as number | null,
     services: [
-      { icon: "truck", title: "ارسال به سراسر ایران", text: "پیک همان‌روز در تهران، تیپاکس و پست پیشتاز" },
+      { icon: "truck", title: "ارسال به سراسر ایران", text: "در جعبهٔ هدیهٔ Aven، با پیک، تیپاکس و پست" },
       { icon: "return", title: "تعویض ۷ روزه", text: "بازگشت یا تعویض سایز با برچسب سالم" },
-      { icon: "ruler", title: "مشاورهٔ سایز", text: "قبل از خرید با استایلیست ما صحبت کنید" },
+      { icon: "ruler", title: "مشاورهٔ سایز آنلاین", text: "پیش از خرید، تماس تصویری کوتاه با استایلیست ما" },
       { icon: "card", title: "پرداخت امن", text: "پرداخت با همهٔ کارت‌های عضو شتاب" },
     ] as Service[],
     newsletterTitle: "اول از همه ببینید",
@@ -64,8 +64,11 @@ export const DEFAULTS = {
       { label: "اکسسوری", href: "/c/acc" },
       { label: "لوک‌بوک", href: "/lookbook" },
       { label: "کارت هدیه", href: "/gift-card" },
+      { label: "ژورنال", href: "/journal" },
     ] as MenuItem[],
     footerHelp: [
+      { label: "چرا Aven", href: "/why-aven" },
+      { label: "مشاورهٔ تصویری", href: "/consult" },
       { label: "راهنمای سایز", href: "/pages/size-guide" },
       { label: "ارسال و تحویل", href: "/pages/shipping" },
       { label: "تعویض و بازگشت", href: "/pages/returns" },
@@ -88,18 +91,29 @@ export const DEFAULTS = {
     ] as SizeRow[],
     sizeNote: "اندازه‌ها به سانتی‌متر است. اگر بین دو سایز هستید، سایز بزرگ‌تر را انتخاب کنید.",
     shippingText:
-      "ارسال رایگان برای سفارش‌های بالای ۳۰ میلیون تومان؛ پیک همان‌روز در تهران، تیپاکس و پست پیشتاز برای سایر شهرها.\nتا ۷ روز پس از تحویل، امکان تعویض یا بازگشت با برچسب سالم.\nاصلاح قد و تنگ کردن رایگان در آتلیه.",
+      "ارسال رایگان برای سفارش‌های بالای ۳۰ میلیون تومان؛ پیک همان‌روز در تهران، تیپاکس و پست پیشتاز برای سایر شهرها.\nتا ۷ روز پس از تحویل، امکان تعویض یا بازگشت با برچسب سالم.",
     giftEnabled: true,
     restockEnabled: true,
     guestCheckout: true,
   },
-  invoice: { sellerName: "Aven Collection", nationalId: "", economicCode: "", address: "", postcode: "", phone: "" },
+  invoice: {
+    sellerName: "Aven Collection",
+    nationalId: "",
+    economicCode: "",
+    address: "",
+    postcode: "",
+    phone: "",
+    stampEnabled: true, // مهر روی فاکتور سفارش‌های پرداخت‌شده
+    stampColor: "#7A6A48", // رنگ جوهر (پیشنهاد: طلایی برند #7A6A48، سرمه‌ای کلاسیک #26345E، مشکی #1A1A1A)
+    stampText: "aven-collection.com", // متن پایین دایره
+    stampImageId: null as number | null, // عکس مهر رسمی (اختیاری؛ PNG با پس‌زمینهٔ شفاف)
+  },
   loyalty: {
     enabled: true,
     tiers: [
       { key: "silver", name: "نقره‌ای", nameEn: "Silver member", min: 0, benefits: ["خبر رونمایی کالکشن‌ها", "بسته‌بندی هدیه برای همهٔ سفارش‌ها"] },
-      { key: "gold", name: "طلایی", nameEn: "Gold member", min: 20000000, benefits: ["دسترسی ۴۸ ساعت زودتر به کالکشن‌های جدید", "اصلاح رایگان نامحدود در آتلیه", "هدیهٔ تولد"] },
-      { key: "diamond", name: "الماس", nameEn: "Diamond member", min: 50000000, benefits: ["دعوت به فروش خصوصی", "استایلیست اختصاصی", "ارسال رایگان همهٔ سفارش‌ها"] },
+      { key: "gold", name: "طلایی", nameEn: "Gold member", min: 20000000, benefits: ["دسترسی ۴۸ ساعت زودتر به کالکشن‌های جدید", "ارسال رایگان همهٔ سفارش‌ها", "هدیهٔ تولد"] },
+      { key: "diamond", name: "الماس", nameEn: "Diamond member", min: 50000000, benefits: ["دعوت به فروش خصوصی", "مشاورهٔ تصویری اختصاصی با استایلیست", "بسته‌بندی ویژهٔ هدیه"] },
     ] as Tier[],
   },
   sms: {
@@ -115,12 +129,52 @@ export const DEFAULTS = {
     reviewTemplate: "", // درخواست نظر ({0} = نام، {1} = کد لینک)
     giftTemplate: "", // کارت هدیه به گیرنده ({0} = نام فرستنده، {1} = مبلغ، {2} = کد)
     returnTemplate: "", // وضعیت مرجوعی ({0} = شمارهٔ سفارش، {1} = وضعیت)
+    consultTemplate: "", // تأیید و یادآوری مشاوره ({0} = نام، {1} = زمان)
+    birthdayTemplate: "", // تبریک تولد ({0} = نام، {1} = کد تخفیف)
   },
   alerts: {
     mobiles: "", // موبایل مدیران برای هشدار (با کاما)
     errorAlerts: true, // هشدار خطاهای پیاپی سایت
     downAlerts: true, // هشدار از دسترس خارج شدن (پس از برگشت)
     dailyReport: true, // گزارش فروش هر شب ساعت ۲۲
+    overdueHours: 48, // هشدار سفارش پرداخت‌شده‌ای که ارسال نشده (۰ = خاموش)
+  },
+  consult: {
+    enabled: true,
+    title: "مشاورهٔ تصویری آنلاین",
+    text: "پیش از خرید، در یک تماس تصویری کوتاه با استایلیست Aven دربارهٔ سایز، جنس پارچه و ست کردن لباس صحبت کنید. رایگان است.",
+    method: "تماس تصویری واتس‌اپ", // روش تماس (به مشتری نمایش داده می‌شود)
+    days: [6, 0, 1, 2, 3], // روزهای هفته (۶ = شنبه، ۰ = یکشنبه، … ۵ = جمعه)
+    start: "11:00",
+    end: "19:00",
+    duration: 20, // دقیقه
+    daysAhead: 7,
+    minNoticeHours: 3,
+  },
+  trust: {
+    title: "چرا Aven",
+    intro: "خرید آنلاین لباس لوکس یعنی اعتماد. این‌ها قول‌های ما به شماست.",
+    items: [
+      { icon: "return", title: "بازگشت و تعویض آسان", text: "تا ۷ روز پس از تحویل، با برچسب سالم. تعویض سایز رایگان." },
+      { icon: "ruler", title: "اندازهٔ دقیق هر لباس", text: "اندازهٔ واقعی هر سایز و قد و سایز مدل در صفحهٔ هر محصول؛ و مشاورهٔ تصویری رایگان." },
+      { icon: "card", title: "پرداخت امن", text: "از درگاه رسمی بانکی؛ اطلاعات کارت شما هرگز به ما نمی‌رسد." },
+      { icon: "gift", title: "بسته‌بندی هدیه", text: "هر سفارش در جعبهٔ Aven، با کارت دست‌نویس." },
+      { icon: "truck", title: "ارسال پیگیری‌پذیر", text: "کد رهگیری با پیامک؛ ارسال به سراسر ایران." },
+      { icon: "heart", title: "نظر خریداران واقعی", text: "فقط کسانی که خرید کرده‌اند می‌توانند نظر بدهند." },
+    ] as Service[],
+  },
+  referral: {
+    enabled: true,
+    friendPercent: 10, // تخفیف خرید اول دوستِ دعوت‌شده
+    friendMax: 2000000, // سقف تخفیف دوست (تومان)
+    reward: 500000, // کارت هدیهٔ دعوت‌کننده پس از پرداخت خرید دوست (تومان)
+  },
+  birthday: {
+    enabled: true,
+    percent: 15,
+    maxDiscount: 3000000,
+    validDays: 30,
+    daysBefore: 7,
   },
   marketing: {
     cartReminder: true,
@@ -147,6 +201,8 @@ export const DEFAULTS = {
   returns: {
     enabled: true,
     days: 7, // مهلت درخواست پس از تحویل
+    freeExchange: true, // «تعویض سایز رایگان» (هزینهٔ ارسال دوباره با Aven)
+    freeExchangeText: "تعویض سایز رایگان: اگر اندازه نبود، سایز دیگر را بدون هزینهٔ ارسال برایتان می‌فرستیم.",
     reasons: ["سایز مناسب نبود", "با عکس فرق داشت", "کیفیت مطابق انتظار نبود", "منصرف شدم", "سایر"],
   },
   payment: {
@@ -164,7 +220,10 @@ export const DEFAULTS = {
 export type Settings = typeof DEFAULTS;
 export type SettingKey = keyof Settings;
 
-const cache = new Map<string, { at: number; value: unknown }>();
+// یک حافظهٔ موقت مشترک برای کل پروسه: Next ممکن است این ماژول را در چند بستهٔ جدا (اکشن‌ها، API ها) بارگذاری کند؛
+// با globalThis، ذخیرهٔ تنظیمات در پنل همه را فوراً به‌روز می‌کند.
+const g = globalThis as unknown as { __avenSettings?: Map<string, { at: number; value: unknown }> };
+const cache = (g.__avenSettings ??= new Map());
 const TTL = 15_000;
 
 function merge<T>(def: T, val: unknown): T {

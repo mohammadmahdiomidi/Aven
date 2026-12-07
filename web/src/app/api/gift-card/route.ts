@@ -7,6 +7,7 @@ import { body, forbidden, json, sameOrigin } from "@/lib/http";
 import { addEvent, markPaid } from "@/lib/orders";
 import { activeGateway, startPayment } from "@/lib/payments";
 import { getSetting } from "@/lib/settings";
+import { readAttribution } from "@/lib/tracking";
 
 type In = { amount: number; name: string; mobile: string; recipientName: string; recipientMobile: string; message?: string };
 
@@ -49,6 +50,7 @@ export async function POST(req: Request) {
       total: amount,
       vat: 0, // فروش کارت هدیه کالا/خدمت نیست؛ مالیات هنگام خرید با کارت حساب می‌شود
       shippingMethod: "ارسال پیامکی",
+      source: (await readAttribution()).source,
       gateway,
     })
     .returning();

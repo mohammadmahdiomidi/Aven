@@ -50,7 +50,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <table className="tbl" style={{ marginTop: 10 }}>
               <tbody>
                 <tr><td>جمع اقلام</td><td className="num">{toman(o.subtotal)}</td></tr>
-                {o.discount > 0 && <tr><td>تخفیف {o.couponCode && <span className="pill">{o.couponCode}</span>}</td><td className="num">− {toman(o.discount)}</td></tr>}
+                {o.discount > 0 && <tr><td>تخفیف {o.couponCode && <span className="pill">{o.couponCode}</span>} {o.promotion && <span className="note">{o.promotion}</span>} {o.referrerId ? <a className="note" href={`/admin/customers/${o.referrerId}`}>دعوت دوست</a> : null}</td><td className="num">− {toman(o.discount)}</td></tr>}
                 <tr><td>ارسال ({o.shippingMethod || "—"})</td><td className="num">{o.shippingCost ? toman(o.shippingCost) : "رایگان"}</td></tr>
                 {o.giftCardAmount > 0 && <tr><td>کارت هدیه <span className="pill ltr">{o.giftCardCode}</span></td><td className="num">− {toman(o.giftCardAmount)}</td></tr>}
                 <tr><td><b>مبلغ پرداختی</b> <span className="note">(مالیات داخل مبلغ: {toman(o.vat)})</span></td><td className="num"><b>{toman(o.total)}</b></td></tr>
@@ -115,6 +115,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <div className="box">
             <h2>پرداخت</h2>
             <p style={{ margin: 0, lineHeight: 2 }} className="note">
+              {o.source && <>منبع ورود: {o.source}{o.campaign && ` / ${o.campaign}`}<br /></>}
               کانال: {({ web: "سایت", instagram: "اینستاگرام", phone: "تلفن", store: "حضوری" } as Record<string, string>)[o.channel] ?? o.channel}<br />
               درگاه: {o.gateway || "—"}<br />
               پیگیری: <span className="ltr">{o.paymentRef || "—"}</span><br />

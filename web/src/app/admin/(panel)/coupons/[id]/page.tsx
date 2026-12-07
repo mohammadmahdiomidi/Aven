@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { logAdmin } from "@/lib/audit";
 import { notFound, redirect } from "next/navigation";
 import { adminFor, requireAdmin } from "@/lib/admin";
 import { getDb, schema } from "@/lib/db";
@@ -11,7 +12,7 @@ export const metadata = { title: "کد تخفیف" };
 
 async function save(id: number | null, fd: FormData) {
   "use server";
-  await adminFor("marketing");
+  const me = await adminFor("marketing");
   const db = await getDb();
   const code = str(fd, "code", 40).toUpperCase().replace(/\s+/g, "");
   const back = `/admin/coupons/${id ?? "new"}`;
@@ -42,6 +43,7 @@ async function save(id: number | null, fd: FormData) {
   let cid = id;
   if (cid) await db.update(schema.coupons).set(data).where(eq(schema.coupons.id, cid));
   else cid = (await db.insert(schema.coupons).values(data).returning({ id: schema.coupons.id }))[0].id;
+  await logAdmin(me.id, "coupon.save", code, `${type === "percent" ? `${amount}%` : amount}`);
   redirect(`/admin/coupons/${cid}?ok=1`);
 }
 async function remove(id: number) {

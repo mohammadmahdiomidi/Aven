@@ -119,12 +119,8 @@ export async function rateLimited(key: string, limit: number, windowSec: number)
 }
 
 /** کلید محرمانهٔ برنامه. در محیط اصلی بدون آن برنامه اجرا نمی‌شود. */
-export function appSecret() {
-  const s = process.env.APP_SECRET || "";
-  if (s.length >= 32) return s;
-  if (process.env.NODE_ENV === "production") throw new Error("APP_SECRET (حداقل ۳۲ کاراکتر) در /etc/aven/aven.env تنظیم نشده است");
-  return "development-only-secret-not-for-production";
-}
+export { appSecret } from "./secret";
+import { appSecret } from "./secret";
 
 export const hashCode = (code: string, mobile: string) =>
   crypto.createHmac("sha256", appSecret()).update(`${mobile}:${code}`).digest("hex");

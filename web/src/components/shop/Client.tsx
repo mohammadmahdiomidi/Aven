@@ -19,10 +19,26 @@ export function CartButton() {
 
 export function SearchToggle() {
   const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [items, setItems] = useState<{ name: string; slug: string; image: string; price: number; category: string }[]>([]);
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (open) ref.current?.focus();
   }, [open]);
+  useEffect(() => {
+    if (q.trim().length < 2) return setItems([]);
+    const ctl = new AbortController();
+    const t = window.setTimeout(() => {
+      fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
+        .then((r) => r.json())
+        .then((j) => setItems(j.items ?? []))
+        .catch(() => {});
+    }, 220);
+    return () => {
+      window.clearTimeout(t);
+      ctl.abort();
+    };
+  }, [q]);
   return (
     <>
       <button className="ib" type="button" aria-expanded={open} aria-label="جست‌وجو" onClick={() => setOpen(!open)}>
@@ -32,9 +48,22 @@ export function SearchToggle() {
         <div className="search-bar" style={{ position: "absolute", insetInline: 0, top: "100%", background: "var(--iv)" }}>
           <form className="w" action="/shop" role="search">
             <label className="sr" htmlFor="q">جست‌وجو در محصولات</label>
-            <input ref={ref} id="q" className="field" name="q" placeholder="جست‌وجو در محصولات" />
+            <input ref={ref} id="q" className="field" name="q" placeholder="جست‌وجو در محصولات" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} aria-controls="q-sug" />
             <button className="btn" type="submit">جست‌وجو</button>
           </form>
+          {items.length > 0 && (
+            <ul className="w sug" id="q-sug" role="listbox">
+              {items.map((it) => (
+                <li key={it.slug} role="option" aria-selected="false">
+                  <a href={`/p/${it.slug}`}>
+                    {it.image ? <img src={it.image} alt="" /> : <span className="ph" />}
+                    <span><b>{it.name}</b><small>{it.category}</small></span>
+                    <span className="price">{it.price.toLocaleString("fa-IR")} تومان</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </>
@@ -172,4 +201,90 @@ export function Motion() {
     };
   }, []);
   return null;
+}
+
+/** منبع ورود، کد دعوت و آمار بازدید. روی همهٔ صفحه‌های فروشگاه. */
+export function Track() {
+  useEffect(() => {
+    const productId = Number(document.querySelector<HTMLElement>("[data-pid]")?.dataset.pid) || 0;
+    const u = new URL(window.location.href);
+    const set = (k: string, v: string, days: number) => (document.cookie = `${k}=${encodeURIComponent(v)}; path=/; max-age=${days * 86400}; samesite=lax`);
+    let src = u.searchParams.get("utm_source") || u.searchParams.get("src") || "";
+    const camp = u.searchParams.get("utm_campaign") || u.searchParams.get("c") || "";
+    const ref = u.searchParams.get("ref") || "";
+    if (!src && document.referrer) {
+      try {
+        const h = new URL(document.referrer).hostname.replace(/^www\./, "");
+        if (h && h !== window.location.hostname.replace(/^www\./, "")) src = /google\./.test(h) ? "google" : /instagram/.test(h) ? "instagram" : /torob/.test(h) ? "torob" : h;
+      } catch {}
+    }
+    if (src) set("aven_src", JSON.stringify({ s: src.slice(0, 60), c: camp.slice(0, 80) }), 30);
+    if (ref) {
+      set("aven_ref", ref.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12), 30);
+      if (!src) set("aven_src", JSON.stringify({ s: "دعوت دوستان", c: "" }), 30);
+    }
+    navigator.sendBeacon?.("/api/t", new Blob([JSON.stringify({ e: "view", p: productId, s: src || (ref ? "دعوت دوستان" : "") })], { type: "application/json" }));
+  }, []);
+  return null;
+}
+
+export const beacon = (e: string, p = 0) => {
+  try {
+    navigator.sendBeacon?.("/api/t", new Blob([JSON.stringify({ e, p })], { type: "application/json" }));
+  } catch {}
+};
+
+/** «اخیراً دیده‌اید»: در localStorage مرورگر (حداکثر ۱۲)؛ محصول فعلی ثبت و از فهرست حذف می‌شود. */
+type Seen = { id: number; slug: string; name: string; image: string; price: number };
+export function RecentlyViewed({ current }: { current?: Seen }) {
+  const [list, setList] = useState<Seen[]>([]);
+  useEffect(() => {
+    try {
+      const prev: Seen[] = JSON.parse(localStorage.getItem("aven-seen") || "[]");
+      const next = current ? [current, ...prev.filter((x) => x.id !== current.id)].slice(0, 12) : prev;
+      localStorage.setItem("aven-seen", JSON.stringify(next));
+      setList(next.filter((x) => x.id !== current?.id).slice(0, 6));
+    } catch {}
+  }, [current]);
+  if (!list.length) return null;
+  return (
+    <section className="seen">
+      <div className="sh"><h2>اخیراً دیده‌اید</h2></div>
+      <div className="seen-row">
+        {list.map((x) => (
+          <a key={x.id} href={`/p/${x.slug}`}>
+            <div className="fig">{x.image && <img src={x.image} alt="" loading="lazy" />}</div>
+            <span>{x.name}</span>
+            <small>{x.price.toLocaleString("fa-IR")} تومان</small>
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** نوار شمارش معکوس تخفیف زمان‌دار. */
+export function Countdown({ name, endsAt }: { name: string; endsAt: string }) {
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setLeft(Math.max(0, new Date(endsAt).getTime() - Date.now()));
+    tick();
+    const t = window.setInterval(tick, 1000);
+    return () => window.clearInterval(t);
+  }, [endsAt]);
+  if (left === 0) return null;
+  const f = (n: number) => String(n).padStart(2, "0").replace(/\d/g, (x) => "۰۱۲۳۴۵۶۷۸۹"[+x]);
+  const s = Math.floor((left ?? 0) / 1000);
+  const d = Math.floor(s / 86400);
+  return (
+    <div className="cd-bar" role="timer">
+      <span>{name}</span>
+      {left !== null && (
+        <b dir="ltr">
+          {d > 0 && `${d.toLocaleString("fa-IR")} روز `}
+          {f(Math.floor((s % 86400) / 3600))}:{f(Math.floor((s % 3600) / 60))}:{f(s % 60)}
+        </b>
+      )}
+    </div>
+  );
 }

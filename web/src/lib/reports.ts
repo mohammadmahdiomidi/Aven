@@ -42,7 +42,7 @@ export async function salesReport(start: Date, end: Date) {
       .where(win)
       .groupBy(sql`1`)
       .orderBy(sql`3 desc`);
-  const [provinces, channels, coupons] = await Promise.all([group(o.province), group(o.channel), group(o.couponCode)]);
+  const [provinces, channels, coupons, sources] = await Promise.all([group(o.province), group(o.channel), group(o.couponCode), group(o.source)]);
   const days = await db
     .select({ k: sql<string>`to_char(${o.paidAt} at time zone 'Asia/Tehran', 'YYYY-MM-DD')`, n: sql<number>`count(*)::int`, revenue: sql<number>`sum(${o.total})::bigint` })
     .from(o)
@@ -61,11 +61,12 @@ export async function salesReport(start: Date, end: Date) {
     colors: num(rows(colors)),
     provinces: num(provinces.map((r) => ({ k: r.k, units: r.n, revenue: Number(r.revenue) }))),
     channels: num(channels.map((r) => ({ k: ({ web: "سایت", instagram: "اینستاگرام", phone: "تلفن", store: "حضوری" } as Record<string, string>)[r.k] ?? r.k, units: r.n, revenue: Number(r.revenue) }))),
+    sources: num(sources.map((r) => ({ k: r.k || "مستقیم / نامشخص", units: r.n, revenue: Number(r.revenue) }))),
     coupons: num(coupons.filter((r) => r.k).map((r) => ({ k: r.k, units: r.n, revenue: Number(r.revenue) }))),
     days: days.map((r) => ({ k: r.k, units: r.n, revenue: Number(r.revenue) })),
     returns: { n: Number(ret.n), refund: Number(ret.refund) },
   };
 }
-type SQLCol = typeof schema.orders.province | typeof schema.orders.channel | typeof schema.orders.couponCode;
+type SQLCol = typeof schema.orders.province | typeof schema.orders.channel | typeof schema.orders.couponCode | typeof schema.orders.source;
 export type Report = Awaited<ReturnType<typeof salesReport>>;
-export const TABLES = { products: "محصولات", sizes: "سایزها", colors: "رنگ‌ها", provinces: "استان‌ها", channels: "کانال فروش", coupons: "کدهای تخفیف", days: "روزها" } as const;
+export const TABLES = { sources: "منبع ورود (اینستاگرام، ترب، …)", products: "محصولات", sizes: "سایزها", colors: "رنگ‌ها", provinces: "استان‌ها", channels: "کانال فروش", coupons: "کدهای تخفیف", days: "روزها" } as const;

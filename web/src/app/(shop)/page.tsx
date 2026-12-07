@@ -33,13 +33,13 @@ export default async function Home() {
             </div>
           </div>
           <div className="fig">
-            <div className="ribbon" aria-hidden="true" />
+            {(heroVid || heroImg || home.heroArt === "form") && <div className="ribbon" aria-hidden="true" />}
             {heroVid ? (
               <video src={mediaUrl(heroVid.path)} poster={heroImg ? imageUrl(heroImg, 1200) : undefined} autoPlay muted loop playsInline aria-hidden="true" />
             ) : heroImg ? (
               <img src={imageUrl(heroImg, 1600)} alt="" fetchPriority="high" />
             ) : (
-              <HeroArt />
+              <HeroArt name={home.heroArt} />
             )}
           </div>
         </div>

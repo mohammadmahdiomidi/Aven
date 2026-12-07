@@ -10,6 +10,7 @@
 import "server-only";
 import { getDb, schema } from "./db";
 import { getSetting } from "./settings";
+import { toLatinDigits } from "./format";
 
 const MP_ERRORS: Record<string, string> = {
   "-110": "به‌جای رمز، کلید API پنل را وارد کنید",
@@ -53,8 +54,8 @@ export async function sendSms(mobile: string, template: string, values: string[]
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
-          username: s.username,
-          password: s.apiKey,
+          username: toLatinDigits(s.username).trim(),
+          password: toLatinDigits(s.apiKey).trim(),
           text: values.map((v) => v.replace(/;/g, ",")).join(";"),
           to: mobile,
           bodyId: template,

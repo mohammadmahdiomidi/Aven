@@ -45,6 +45,16 @@ export async function saveSettings(key: SettingKey, json: string) {
           allowedSchemes: ["https"],
         });
     }
+    if (key === "sms") {
+      // ارقام فارسی/عربی (از کپی پنل ملی پیامک) و فاصله‌های اضافه
+      const { toLatinDigits } = await import("@/lib/format");
+      for (const f of ["username", "apiKey", "otpTemplate", "orderTemplate", "restockTemplate", "adminTemplate", "cartTemplate", "reviewTemplate", "giftTemplate", "returnTemplate"]) {
+        value[f] = toLatinDigits(String(value[f] ?? "")).replace(/[\s\u200c\u200f\u200e]+/g, "");
+      }
+      if (value.provider === "melipayamak" && value.username && /[^\x21-\x7e]/.test(String(value.username))) {
+        return { ok: false, message: "نام کاربری ملی پیامک باید همان نام ورود به پنل باشد (حروف انگلیسی یا شمارهٔ موبایل)، نه نام و نام خانوادگی." };
+      }
+    }
     if (key === "sms" && !value.apiKey) {
       // کلید در فرم نمایش داده نمی‌شود؛ خالی ماندن یعنی «بدون تغییر»
       value.apiKey = (await (await import("@/lib/settings")).getSetting("sms")).apiKey;

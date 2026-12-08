@@ -32,6 +32,9 @@ export type PV = {
   variants: { id: number; size: string; colorId: number | null; stock: number; price: number }[];
   hasSizes: boolean;
   modelInfo: string;
+  fabric: string;
+  fit: string;
+  edition: number | null;
   measurements: import("@/lib/db/schema").Measure[];
 };
 
@@ -57,6 +60,7 @@ export function ProductView({
   lowStock,
   restock,
   sizesLink,
+  quickSize = "",
 }: {
   p: PV;
   sizeTable: { size: string; b: [number, number]; w: [number, number]; hp: [number, number] }[];
@@ -68,6 +72,7 @@ export function ProductView({
   lowStock: number;
   restock: boolean;
   sizesLink: boolean;
+  quickSize?: string;
 }) {
   const { add, toast } = useStore();
   const [tab, setTab] = useState<Tab>("photos");
@@ -212,6 +217,14 @@ export function ProductView({
           {p.compareAtPrice && p.compareAtPrice > price && <del>{toman(p.compareAtPrice)}</del>}
           {toman(price)}
         </div>
+        {(p.fabric || p.fit || p.modelInfo) && (
+          <ul className="pv-sum">
+            {p.fabric && <li><span>جنس</span>{p.fabric}</li>}
+            {p.modelInfo && <li><span>مدل</span>{p.modelInfo.replace(/^مدل[:：]\s*/, "")}</li>}
+            {p.fit && <li><span>فرم</span>{p.fit}</li>}
+          </ul>
+        )}
+        {p.edition ? <p className="pv-ed">تولید محدود: {fa(p.edition)} عدد</p> : null}
         {p.shortDescription && <p className="lead">{p.shortDescription}</p>}
 
         <div ref={formRef}>
@@ -254,13 +267,13 @@ export function ProductView({
               <p className="size-hint">
                 {recSize ? (
                   <>سایز پیشنهادی برای شما: <b>{recSize}</b></>
-                ) : sizesLink ? (
+                ) : quickSize ? null : sizesLink ? (
                   <a href="/account/sizes">اندازه‌هایتان را ثبت کنید تا سایز مناسب را پیشنهاد کنیم</a>
                 ) : null}
               </p>
+              {!recSize && quickSize && <SizeFinder table={quickSize} sizes={p.sizes} available={(s) => available(s, color)} onPick={setSize} />}
             </>
           )}
-          {p.modelInfo && <p className="model-info">{p.modelInfo}</p>}
           <p className={`stock${selected && selected.stock <= 0 ? " out" : ""}`}>{stockText}</p>
           <div className="acts">
             <button className="btn" type="button" onClick={addToCart} disabled={!!selected && selected.stock <= 0}>
@@ -457,6 +470,89 @@ function Notify({ p, oos }: { p: PV; oos: PV["variants"] }) {
           </label>
           <button className="btn lt" type="submit">خبرم کنید</button>
           <p className="note" aria-live="polite" style={{ margin: 0 }}>{msg}</p>
+        </form>
+      )}
+    </div>
+  );
+}
+
+/* ---------- «سایز من چیه؟» با سه سؤال ---------- */
+type Fit = "snug" | "regular" | "loose";
+const FIT: [Fit, string][] = [["snug", "جذب"], ["regular", "معمولی"], ["loose", "آزاد"]];
+
+/** سایز بر پایهٔ وزن (جدول پنل)، با یک پله جابه‌جایی برای قد بلند/کوتاه و ترجیح فرم. */
+export function quickSizeFor(table: string, sizes: string[], h: number, w: number, fit: Fit) {
+  const rows = table
+    .split(/[,،]/)
+    .map((x) => x.split(":").map((y) => y.trim()))
+    .filter(([s, n]) => s && Number(n) > 0)
+    .map(([s, n]) => ({ s: s.toUpperCase(), max: Number(n) }));
+  if (!rows.length || !w) return "";
+  let i = rows.findIndex((r) => w <= r.max);
+  if (i < 0) i = rows.length - 1;
+  if (h >= 176) i++;
+  if (h && h <= 155) i--;
+  if (fit === "loose") i++;
+  if (fit === "snug") i--;
+  i = Math.max(0, Math.min(rows.length - 1, i));
+  // نزدیک‌ترین سایزی که این محصول دارد
+  for (let d = 0; d < rows.length; d++) {
+    for (const k of [i + d, i - d]) if (rows[k] && sizes.includes(rows[k].s)) return rows[k].s;
+  }
+  return "";
+}
+
+function SizeFinder({ table, sizes, available, onPick }: { table: string; sizes: string[]; available: (s: string) => boolean; onPick: (s: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState({ h: "", w: "", fit: "regular" as Fit });
+  const [res, setRes] = useState("");
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("aven-size") || "null");
+      if (saved?.w) {
+        setV(saved);
+        setRes(quickSizeFor(table, sizes, Number(saved.h), Number(saved.w), saved.fit));
+      }
+    } catch {
+      /* */
+    }
+  }, [table, sizes]);
+  const num = (x: string) => Number(x.replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c))));
+  function calc(e: React.FormEvent) {
+    e.preventDefault();
+    const r = quickSizeFor(table, sizes, num(v.h), num(v.w), v.fit);
+    setRes(r);
+    try {
+      localStorage.setItem("aven-size", JSON.stringify({ h: String(num(v.h)), w: String(num(v.w)), fit: v.fit }));
+    } catch {
+      /* */
+    }
+    if (r && available(r)) onPick(r);
+  }
+  return (
+    <div className="sf">
+      {res && !open ? (
+        <p className="size-hint">
+          سایز پیشنهادی برای شما: <b>{res}</b>{" "}
+          {available(res) ? <button type="button" className="sf-l" onClick={() => onPick(res)}>انتخاب</button> : <small>(این سایز الان موجود نیست)</small>}{" "}
+          <button type="button" className="sf-l" onClick={() => setOpen(true)}>تغییر</button>
+        </p>
+      ) : !open ? (
+        <button type="button" className="sf-l" onClick={() => setOpen(true)}>سایز من چیه؟ (سه سؤال کوتاه)</button>
+      ) : (
+        <form className="sf-box" onSubmit={calc}>
+          <div className="sf-row">
+            <label className="f">قد (سانتی‌متر)<input className="field" inputMode="numeric" value={v.h} onChange={(e) => setV({ ...v, h: e.target.value })} placeholder="۱۶۵" required /></label>
+            <label className="f">وزن (کیلوگرم)<input className="field" inputMode="numeric" value={v.w} onChange={(e) => setV({ ...v, w: e.target.value })} placeholder="۵۸" required /></label>
+          </div>
+          <div className="sf-fit" role="radiogroup" aria-label="فرم دلخواه">
+            <span>فرم دلخواه:</span>
+            {FIT.map(([k, l]) => (
+              <button key={k} type="button" role="radio" aria-checked={v.fit === k} onClick={() => setV({ ...v, fit: k })}>{l}</button>
+            ))}
+          </div>
+          <button className="btn lt" type="submit">پیشنهاد سایز</button>
+          {res && <p className="size-hint">سایز پیشنهادی: <b>{res}</b></p>}
         </form>
       )}
     </div>

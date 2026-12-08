@@ -42,3 +42,25 @@ export async function productReviews(productId: number, limit = 30) {
   };
 }
 export type ProductReviews = Awaited<ReturnType<typeof productReviews>>;
+
+/** نظرهای خوب اخیر برای صفحهٔ اول (۴ و ۵ ستاره، تأییدشده؛ با عکس در اولویت). */
+export async function featuredReviews(limit = 3) {
+  const db = await getDb();
+  const rows = await db
+    .select({ r: schema.reviews, name: schema.products.name, slug: schema.products.slug })
+    .from(schema.reviews)
+    .innerJoin(schema.products, eq(schema.products.id, schema.reviews.productId))
+    .where(and(eq(schema.reviews.status, "approved"), sql`${schema.reviews.rating} >= 4`, sql`length(${schema.reviews.text}) >= 20`))
+    .orderBy(sql`jsonb_array_length(${schema.reviews.images}) > 0 desc`, desc(schema.reviews.createdAt))
+    .limit(limit);
+  const media = await getMediaMap(rows.map((x) => x.r.images[0]));
+  return rows.map(({ r, name, slug }) => ({
+    id: r.id,
+    name: r.name,
+    rating: r.rating,
+    text: r.text.length > 220 ? `${r.text.slice(0, 220)}…` : r.text,
+    product: name,
+    slug,
+    image: imageUrl(media.get(r.images[0]), 600),
+  }));
+}

@@ -17,8 +17,8 @@ export async function POST(req: Request) {
   try {
     if (task === "every15") {
       const { consultReminders } = await import("@/lib/consult");
-      const { overdueAlert } = await import("@/lib/jobs");
-      return Response.json({ ok: true, carts: await cartReminders(), reviews: await reviewRequests(), consult: await consultReminders(), overdue: await overdueAlert() });
+      const { overdueAlert, failedPaymentReminders } = await import("@/lib/jobs");
+      return Response.json({ ok: true, carts: await cartReminders(), failed: await failedPaymentReminders(), reviews: await reviewRequests(), consult: await consultReminders(), overdue: await overdueAlert() });
     }
     if (task === "daily") {
       const { birthdayGreetings, digipayDeliveries } = await import("@/lib/jobs");

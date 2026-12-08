@@ -2,7 +2,7 @@ import "@/styles/shop.css";
 import { getAdmin } from "@/lib/auth";
 import { getSetting } from "@/lib/settings";
 import { Icon, Logo } from "@/components/Icons";
-import { CartButton, CartDrawer, Countdown, Motion, SearchToggle, Track } from "@/components/shop/Client";
+import { CartButton, CartDrawer, Countdown, HelpButton, Motion, SearchToggle, Track } from "@/components/shop/Client";
 import { and, eq, gt, isNotNull } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { StoreProvider } from "@/components/shop/Store";
@@ -36,7 +36,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
           <Logo />
           <div className="tools">
             <SearchToggle />
-            <a className="ib" href="/account" aria-label="حساب کاربری"><Icon name="user" /></a>
+            <a className="ib ib-acc" href="/account" aria-label="حساب کاربری"><Icon name="user" /></a>
             <CartButton />
           </div>
         </div>
@@ -44,9 +44,11 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
           {menu.header.map((m) => (
             <a key={m.href + m.label} href={m.href}>{m.label}</a>
           ))}
+          <a href="/account">حساب من</a>
         </nav>
       </header>
       <main id="main">{children}</main>
+      <HelpButton href={store.telegram ? `https://t.me/${store.telegram.replace(/^@/, "")}` : store.instagram ? `https://ig.me/m/${store.instagram.replace(/^@/, "")}` : ""} />
       <footer className="foot band">
         <div className="w cols">
           <div>

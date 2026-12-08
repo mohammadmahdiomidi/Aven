@@ -199,6 +199,14 @@ label.f .field { color: var(--ink); }
 .stock.out { color: var(--bad); }
 .acts { display: grid; grid-template-columns: minmax(0, 1fr) 50px; gap: 10px; }
 .wish2 { border: 1px solid var(--ink); background: none; display: grid; place-items: center; min-height: 50px; }
+.sf { margin-top: 8px; }
+.sf-l { background: none; border: 0; padding: 0; font: inherit; font-size: 14.5px; color: var(--an); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sf-box { border: 1px solid var(--line); background: var(--wh); padding: 16px; display: grid; gap: 12px; margin-top: 6px; }
+.sf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sf-fit { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14.5px; }
+.sf-fit button { border: 1px solid var(--line); background: transparent; padding: 6px 14px; font: inherit; cursor: pointer; }
+.sf-fit button[aria-checked="true"] { border-color: var(--ink); background: var(--ink); color: var(--iv); }
+.sf-box .btn { justify-self: start; }
 .size-hint { font-size: 14.5px; color: var(--mute); margin: 6px 0 0; }
 .notify { margin: 14px 0 0; }
 .notify-form { display: grid; gap: 12px; margin-top: 10px; padding: 16px; background: var(--wh); border: 1px solid var(--line); }
@@ -242,6 +250,19 @@ label.f .field { color: var(--ink); }
 body.lock { overflow: hidden; }
 
 /* تسویه‌حساب */
+.co-more { display: block; background: none; border: 0; padding: 0 0 12px; font: inherit; font-size: 14.5px; color: var(--an); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.co-eta { margin: 4px 0 12px; font-size: 14.5px; color: var(--mute); }
+.co-eta b { color: var(--ink); font-weight: 500; }
+.co-badges { list-style: none; padding: 0; margin: 14px 0 6px; display: flex; justify-content: center; gap: 6px 16px; flex-wrap: wrap; font-size: 13px; color: var(--mute); }
+.co-badges li::before { content: "✦"; color: var(--ch); margin-inline-end: 6px; font-size: 10px; vertical-align: 1px; }
+.co-bar { display: none; }
+@media (max-width: 900px) {
+  .co-bar { display: flex; position: fixed; inset-inline: 0; bottom: 0; z-index: 40; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--wh); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(0,0,0,.06); }
+  .co-bar small { display: block; font-size: 12px; color: var(--mute); }
+  .co-bar b { font-size: 17px; font-weight: 500; }
+  .co-bar .btn { min-width: 46%; }
+  .co { padding-bottom: 72px; }
+}
 .co { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
 .step { background: var(--wh); padding: 24px; margin-bottom: 16px; border: 1px solid var(--line); }
 .step h3 { font-size: 19px; font-weight: 400; margin-bottom: 14px; }
@@ -312,8 +333,14 @@ body.lock { overflow: hidden; }
 }
 @media (max-width: 820px) {
   .menu { display: none; }
-  .hd-in { grid-template-columns: auto minmax(0, 1fr); }
-  .mrow { display: flex; gap: 22px; overflow-x: auto; padding: 4px max(4vw, 16px) 10px; white-space: nowrap; font-size: 14.5px; }
+  /* سربرگ جمع‌وجور موبایل: یک ردیف (فاصله · لوگو · جست‌وجو و سبد) + ردیف باریک دسته‌ها */
+  .hd-in { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); min-height: 58px; gap: 8px; }
+  .hd-in .tools .ib-acc { display: none; }
+  .hd-in .logo .lg { font-size: 28px; }
+  .hd-in .logo .lc { font-size: 8.5px; }
+  .ann { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; padding: 6px 12px; }
+  .mrow { display: flex; gap: 22px; overflow-x: auto; padding: 2px max(4vw, 16px) 9px; white-space: nowrap; font-size: 14px; scrollbar-width: none; }
+  .mrow::-webkit-scrollbar { display: none; }
   .mrow a { text-decoration: none; flex: none; }
   .hero .w, .edit, .news .w, .pd, .co, .acc { grid-template-columns: minmax(0, 1fr); }
   .hero .fig { min-height: 360px; }
@@ -482,3 +509,78 @@ body.lock { overflow: hidden; }
 .bill-f { display: grid; gap: 14px; }
 .official-box { margin-top: 28px; padding: 22px; border: 1px solid var(--line); background: var(--wh); }
 .official-box h2 { font-size: 19px; font-weight: 400; margin: 0 0 8px; }
+
+/* دکمهٔ «سؤال دارید؟» */
+.help-fab { position: fixed; z-index: 35; bottom: 20px; inset-inline-start: 20px; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px 10px 12px; background: var(--ink); color: var(--iv); text-decoration: none; font-size: 14px; border: 1px solid var(--ch); box-shadow: 0 8px 24px rgba(0,0,0,.14); transition: transform .3s; }
+.help-fab span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--ch); color: var(--ch); display: grid; place-items: center; font-family: "Cormorant Garamond", serif; font-style: italic; font-size: 15px; }
+.help-fab:hover { transform: translateY(-2px); }
+@media (max-width: 900px) {
+  .help-fab { bottom: 84px; inset-inline-start: 12px; width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; font-size: 0; }
+  .help-fab span { border: 0; font-size: 20px; }
+}
+
+/* فیلترهای بیشتر */
+.more-f { margin: -8px 0 28px; border-bottom: 1px solid var(--line); }
+.more-f summary { cursor: pointer; list-style: none; padding: 0 0 14px; font-size: 15px; color: var(--an); }
+.more-f summary::-webkit-details-marker { display: none; }
+.more-f summary::before { content: "+ "; }
+.more-f[open] summary::before { content: "− "; }
+.mf-body { display: grid; gap: 14px; padding-bottom: 20px; }
+.mf-row { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: center; }
+.mf-row > span { font-size: 14px; color: var(--mute); }
+.sw-chip { display: inline-flex; align-items: center; gap: 8px; }
+.sw-chip i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line); display: inline-block; }
+.mf-clear { font-size: 14px; color: var(--an); justify-self: start; }
+@media (max-width: 700px) { .mf-row { grid-template-columns: 1fr; gap: 6px; } }
+/* کارت محصول: سایزهای موجود (هاور) و رنگ‌ها */
+.pc .ph { position: relative; }
+.pc-sizes { position: absolute; inset-inline: 10px; bottom: 10px; display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; opacity: 0; transform: translateY(6px); transition: opacity .35s, transform .35s; pointer-events: none; }
+.pc-sizes b { font-weight: 400; font-size: 12px; min-width: 30px; padding: 4px 6px; text-align: center; background: rgba(251,249,244,.92); color: var(--ink); }
+.pc:hover .pc-sizes, .pc:focus-within .pc-sizes { opacity: 1; transform: none; }
+@media (hover: none) { .pc-sizes { display: none; } }
+.pc-colors { display: flex; gap: 5px; margin: 4px 0 2px; }
+.pc-colors i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); display: inline-block; }
+
+/* خلاصهٔ کنار قیمت */
+.pv-sum { list-style: none; margin: 14px 0 4px; padding: 12px 0; border-block: 1px solid var(--line); display: grid; gap: 6px; font-size: 15px; }
+.pv-sum li { display: flex; gap: 12px; }
+.pv-sum span { min-width: 44px; color: var(--mute); font-size: 13.5px; padding-top: 1px; }
+.pv-ed { margin: 10px 0 0; color: var(--an); font-size: 14.5px; letter-spacing: .02em; }
+
+/* دایرهٔ دسته با عکس */
+.cat i.img { overflow: hidden; border-color: var(--ch); }
+.cat i.img img { width: 100%; height: 100%; object-fit: cover; }
+/* خرید بر اساس مناسبت */
+.occ { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 1.6vw, 20px); }
+.occ a { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--ink); text-decoration: none; color: var(--iv); }
+.occ img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s cubic-bezier(.2,.7,.2,1); }
+.occ a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(20,18,15,.72), rgba(20,18,15,0) 55%); }
+.occ a:hover img { transform: scale(1.04); }
+.occ-art { position: absolute; inset: 12px; border: 1px solid rgba(185,167,127,.5); }
+.occ-t { position: absolute; z-index: 1; inset-inline: 18px; bottom: 18px; font-size: clamp(17px, 1.6vw, 21px); display: grid; gap: 4px; }
+.occ-t small { font-size: 13px; color: var(--ch); letter-spacing: .02em; }
+@media (max-width: 800px) { .occ { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* داستان کالکشن */
+.story { position: relative; background: var(--ink); color: var(--iv); overflow: hidden; min-height: min(72svh, 620px); display: grid; align-items: end; }
+.story > img, .story-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.story-art svg { width: 100%; height: 100%; opacity: .55; }
+.story.has-img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(20,18,15,.78), rgba(20,18,15,.1) 60%); }
+.story-tx { position: relative; z-index: 1; padding-block: clamp(48px, 8vw, 96px); max-width: 640px; margin-inline-start: max(24px, calc((100vw - 1200px) / 2)); }
+.story .kick { display: block; color: var(--ch); font-size: 14px; letter-spacing: .08em; margin-bottom: 14px; }
+.story h2 { font-size: clamp(30px, 4vw, 48px); font-weight: 300; margin: 0 0 16px; }
+.story p { font-weight: 300; opacity: .88; margin: 0 0 28px; line-height: 2; }
+/* نظرهای صفحهٔ اول */
+.rv-home { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 2vw, 28px); }
+.rv-home li { background: var(--wh); border: 1px solid var(--line); padding: clamp(20px, 2.4vw, 32px); display: grid; gap: 12px; align-content: start; }
+.rv-home img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.rv-home .stars { color: var(--ch); letter-spacing: 3px; font-size: 14px; }
+.rv-home blockquote { margin: 0; font-size: 16px; line-height: 2; }
+.rv-home p { margin: 0; font-size: 14px; color: var(--mute); }
+.rv-home p a { color: var(--an); }
+@media (max-width: 800px) { .rv-home { grid-template-columns: 1fr; } }
+/* اینستاگرام */
+.ig { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.ig img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; transition: opacity .3s; }
+.ig a:hover img { opacity: .85; }
+@media (max-width: 800px) { .ig { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.nl-gift { color: var(--ch); margin-top: 8px !important; font-size: 15px; }

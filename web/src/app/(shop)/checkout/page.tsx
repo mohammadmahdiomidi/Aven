@@ -24,6 +24,9 @@ export default async function CheckoutPage() {
         gatewayReady={!!gw}
         gatewayNote={gw === "digipay" ? "پرداخت با دیجی‌پی: نقدی، کیف پول یا اقساطی (خرید اعتباری)" : ""}
         vatRate={shop.showVat ? shop.vatRate : 0}
+        deliveryMin={shop.deliveryMin}
+        deliveryMax={shop.deliveryMax}
+        badges={shop.checkoutBadges}
       />
     </div>
   );

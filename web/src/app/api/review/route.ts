@@ -44,5 +44,6 @@ export async function POST(req: Request) {
     fit: ["small", "true", "large"].includes(fit) ? fit : "",
     images,
   });
-  return json({ ok: true });
+  const gift = images.length ? (await (await import("@/lib/settings")).getSetting("marketing")).reviewPhotoCoupon.trim() : "";
+  return json({ ok: true, gift, message: gift ? `سپاس از نظر و عکس‌تان! کد هدیهٔ خرید بعدی: ${gift}` : "" });
 }

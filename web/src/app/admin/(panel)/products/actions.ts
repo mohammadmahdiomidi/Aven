@@ -70,6 +70,10 @@ export async function saveProduct(id: number | null, fd: FormData) {
     exclusiveUntil: jdate(fd, "exclusiveUntil"),
     exclusiveTier: str(fd, "exclusiveTier", 40),
     modelInfo: str(fd, "modelInfo", 200),
+    fabric: str(fd, "fabric", 80),
+    fit: str(fd, "fit", 120),
+    occasions: [...new Set(fd.getAll("occasions").map((x) => String(x).trim().slice(0, 60)).filter(Boolean))].slice(0, 12),
+    edition: intOrNull(fd, "edition"),
     detailImages: ids(fd, "detailImages"),
     measurements: parseMeasurements(String(fd.get("measurements") || "[]")),
     seoTitle: str(fd, "seoTitle", 200),
@@ -77,8 +81,18 @@ export async function saveProduct(id: number | null, fd: FormData) {
     updatedAt: new Date(),
   };
   let pid = id;
+  const before = pid ? await db.query.products.findFirst({ where: eq(schema.products.id, pid), columns: { price: true, status: true } }) : undefined;
   if (pid) await db.update(schema.products).set(data).where(eq(schema.products.id, pid));
   else pid = (await db.insert(schema.products).values(data).returning({ id: schema.products.id }))[0].id;
+
+  // کاهش قیمت → پیامک به کسانی که این محصول را در علاقه‌مندی‌ها دارند
+  if (pid && before && before.status === "active" && data.status === "active" && price < before.price) {
+    try {
+      await (await import("@/lib/jobs")).notifyPriceDrop(pid);
+    } catch {
+      /* پیامک نباید ذخیره را خراب کند */
+    }
+  }
 
   // تنوع‌ها
   let list: VIn[] = [];

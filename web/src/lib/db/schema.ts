@@ -186,6 +186,10 @@ export const products = pgTable(
     exclusiveUntil: timestamp("exclusive_until", { withTimezone: true }), // فروش خصوصی: تا این زمان فقط اعضای ویژه
     exclusiveTier: text("exclusive_tier").notNull().default(""),
     modelInfo: text("model_info").notNull().default(""), // «مدل: قد ۱۷۲، سایز M پوشیده»
+    fabric: text("fabric").notNull().default(""), // «ساتن ابریشم» — خلاصهٔ کنار قیمت و فیلتر جنس
+    fit: text("fit").notNull().default(""), // «خوش‌فرم، کمی آزاد»
+    occasions: jsonb("occasions").$type<string[]>().notNull().default([]), // مناسبت‌ها (از فهرست تنظیمات)
+    edition: integer("edition"), // تولید محدود: چند عدد (خالی = نمایش نده)
     measurements: jsonb("measurements").$type<Measure[]>().notNull().default([]), // اندازهٔ خود لباس برای هر سایز (سانتی‌متر)
     detailImages: jsonb("detail_images").$type<number[]>().notNull().default([]), // عکس نزدیک پارچه و دوخت // حداقل سطح باشگاه (کلید سطح)؛ خالی = هر عضو با لینک دسترسی
     sort: integer("sort").notNull().default(0),

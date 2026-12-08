@@ -65,6 +65,21 @@ export default async function ProductEdit({ params, searchParams }: { params: Pr
             <div className="box" style={{ display: "grid", gap: 14 }}>
               <h2 style={{ margin: 0 }}>سایز و اعتماد (برای خرید آنلاین)</h2>
               <label className="f">مدل در عکس<input className="in" name="modelInfo" defaultValue={p?.modelInfo} placeholder="مدل: قد ۱۷۲ سانتی‌متر، سایز M پوشیده است" /><span className="h">کنار سایزها نمایش داده می‌شود؛ بیشترین کمک به انتخاب سایز.</span></label>
+              <div className="g2">
+                <label className="f">جنس پارچه (کوتاه)<input className="in" name="fabric" defaultValue={p?.fabric} placeholder="ساتن ابریشم" /><span className="h">کنار قیمت و در فیلتر «جنس»</span></label>
+                <label className="f">فرم و حس پوشیدن<input className="in" name="fit" defaultValue={p?.fit} placeholder="خوش‌فرم، کمی آزاد در کمر" /></label>
+              </div>
+              <label className="f">تولید محدود (تعداد کل دوخته‌شده)<input className="in ltr" name="edition" inputMode="numeric" defaultValue={p?.edition ?? ""} placeholder="مثلاً 20" /><span className="h">اگر پر شود: «تولید محدود: ۲۰ عدد» در صفحهٔ محصول. خالی = نمایش نده.</span></label>
+              {shop.occasions.length > 0 && (
+                <div className="f">مناسبت‌ها
+                  <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+                    {shop.occasions.map((o) => (
+                      <label key={o} style={{ display: "flex", gap: 6, alignItems: "center" }}><input type="checkbox" name="occasions" value={o} defaultChecked={p?.occasions.includes(o)} /> {o}</label>
+                    ))}
+                  </div>
+                  <span className="h">برای کاشی‌های «خرید بر اساس مناسبت» و فیلتر فروشگاه</span>
+                </div>
+              )}
               <div className="f">اندازهٔ خود لباس<Measurements sizes={shop.sizes} initial={(p?.measurements ?? []) as never} /></div>
               <div className="f">عکس‌های نزدیک پارچه و دوخت <span className="h">بخش جدا «جزئیات پارچه و دوخت» در صفحهٔ محصول</span>
                 <MediaMulti name="detailImages" initial={list(p?.detailImages ?? [])} label="افزودن عکس جزئیات" />

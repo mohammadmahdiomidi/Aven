@@ -17,11 +17,21 @@ export function ProductCard({ p }: { p: CardProduct }) {
           <span className="ph-empty"><CatIcon name="party" /></span>
         )}
         {p.mediaLabel && <span className="media-label">{p.mediaLabel}</span>}
+        {p.sizes.length > 0 && (
+          <span className="pc-sizes" aria-label={`سایزهای موجود: ${p.sizes.join("، ")}`}>
+            {p.sizes.map((s) => <b key={s}>{s}</b>)}
+          </span>
+        )}
       </a>
       {p.badge && <span className="badge">{p.badge}</span>}
       <WishButton id={p.id} />
       <div className="pi">
         <h3><a href={`/p/${p.slug}`}>{p.name}</a></h3>
+        {p.colors.length > 1 && (
+          <span className="pc-colors" aria-label={`رنگ‌ها: ${p.colors.map((c) => c.name).join("، ")}`}>
+            {p.colors.slice(0, 6).map((c) => <i key={c.name} title={c.name} style={{ background: c.hex }} />)}
+          </span>
+        )}
         <div className="m">
           <span>{p.category}</span>
           <span className="price">

@@ -51,6 +51,19 @@ export const DEFAULTS = {
     ] as Service[],
     newsletterTitle: "اول از همه ببینید",
     newsletterText: "دعوت به رونمایی کالکشن‌ها و فروش خصوصی، فقط برای اعضای فهرست Aven.",
+    newsletterGift: "", // مثل «هدیهٔ عضویت: ۵٪ تخفیف اولین خرید» (کد در تنظیمات › بازاریابی)
+    showOccasions: true,
+    occasionsTitle: "برای کدام لحظه؟",
+    storyEnabled: true,
+    storyKicker: "کالکشن زمستان ۱۴۰۵",
+    storyTitle: "شب‌هایی که به یاد می‌مانند",
+    storyText: "ساتن‌هایی که با نور شمع می‌درخشند و کرپ‌هایی که بی‌صدا حرکت می‌کنند؛ هر قطعه در تعداد محدود، برای لحظه‌هایی که می‌خواهید فراموش نشوند.",
+    storyImageId: null as number | null,
+    storyLink: { label: "دیدن لوک‌بوک", href: "/lookbook" },
+    showReviews: true,
+    reviewsTitle: "از زبان مشتری‌های Aven",
+    instagramTitle: "Aven در اینستاگرام",
+    instagramImages: [] as number[], // خالی = بخش نمایش داده نمی‌شود
   },
   menu: {
     header: [
@@ -92,6 +105,12 @@ export const DEFAULTS = {
       { size: "L", b: [92, 98], w: [74, 80], hp: [98, 104] },
       { size: "XL", b: [98, 104], w: [80, 86], hp: [104, 110] },
     ] as SizeRow[],
+    occasions: ["مهمانی و عروسی", "شب‌نشینی", "شام رسمی", "روزمرهٔ شیک"], // «خرید بر اساس مناسبت»
+    priceRanges: [5000000, 15000000, 25000000], // مرزهای فیلتر قیمت (تومان)
+    quickSize: "XS:52,S:58,M:65,L:73,XL:200", // «سایز من چیه؟»: سقف وزن (کیلوگرم) هر سایز
+    deliveryMin: 2, // تحویل تقریبی: از چند روز کاری بعد
+    deliveryMax: 4, // تا چند روز کاری بعد (۰ = نمایش داده نشود)
+    checkoutBadges: ["پرداخت امن", "تعویض رایگان سایز", "بسته‌بندی هدیهٔ Aven"],
     sizeNote: "اندازه‌ها به سانتی‌متر است. اگر بین دو سایز هستید، سایز بزرگ‌تر را انتخاب کنید.",
     shippingText:
       "ارسال رایگان برای سفارش‌های بالای ۳۰ میلیون تومان؛ پیک همان‌روز در تهران، تیپاکس و پست پیشتاز برای سایر شهرها.\nتا ۷ روز پس از تحویل، امکان تعویض یا بازگشت با برچسب سالم.",
@@ -128,6 +147,7 @@ export const DEFAULTS = {
     otpTemplate: "",
     orderTemplate: "",
     restockTemplate: "",
+    priceDropTemplate: "", // کاهش قیمت علاقه‌مندی ({0} = محصول، {1} = قیمت تازه)
     adminTemplate: "", // پیامک به مدیر: هشدار و گزارش روزانه ({0} = متن)
     cartTemplate: "", // یادآوری سبد ({0} = نام، {1} = کد لینک)
     reviewTemplate: "", // درخواست نظر ({0} = نام، {1} = کد لینک)
@@ -183,6 +203,10 @@ export const DEFAULTS = {
   marketing: {
     cartReminder: true,
     cartDelayHours: 3,
+    newsletterCoupon: "", // کد تخفیفی که پس از عضویت در خبرنامه نمایش داده می‌شود (از بخش تخفیف‌ها بسازید)
+    priceDropSms: true, // پیامک کاهش قیمت برای علاقه‌مندی‌ها
+    reviewPhotoCoupon: "", // کد هدیه پس از ثبت نظر با عکس
+    failedPaymentSms: true, // پیامک لینک سبد ۳۰ دقیقه پس از پرداخت ناموفق (الگوی یادآوری سبد)
     reviewRequest: true,
     reviewDelayDays: 3, // چند روز پس از «تحویل شد»
     reviewsEnabled: true, // نمایش نظرها در صفحهٔ محصول

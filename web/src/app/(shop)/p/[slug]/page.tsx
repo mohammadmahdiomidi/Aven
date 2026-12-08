@@ -124,6 +124,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         consultHref={cons.enabled ? `/consult?p=${p.id}&n=${encodeURIComponent(p.name)}` : ""}
         freeExchange={ret.enabled && ret.freeExchange ? ret.freeExchangeText : ""}
         recSize={rec}
+        quickSize={shop.quickSize}
         lowStock={shop.lowStock}
         restock={shop.restockEnabled && sms.enabled && !!sms.restockTemplate}
         sizesLink={!customer || !rec}

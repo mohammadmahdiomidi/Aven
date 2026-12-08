@@ -12,5 +12,6 @@ export async function POST(req: Request) {
   if (!value) return json({ ok: false, message: "لطفاً یک ایمیل یا شمارهٔ موبایل درست وارد کنید." }, 400);
   const db = await getDb();
   await db.insert(schema.subscribers).values({ contact: value }).onConflictDoNothing();
-  return json({ ok: true, message: "ممنون؛ به فهرست Aven اضافه شدید." });
+  const code = (await (await import("@/lib/settings")).getSetting("marketing")).newsletterCoupon.trim();
+  return json({ ok: true, message: code ? `ممنون؛ به فهرست Aven اضافه شدید. کد هدیهٔ شما: ${code}` : "ممنون؛ به فهرست Aven اضافه شدید.", code });
 }

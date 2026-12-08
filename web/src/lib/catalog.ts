@@ -22,6 +22,8 @@ export type CardProduct = {
   badge: string;
   mediaLabel: string;
   inStock: boolean;
+  colors: { name: string; hex: string }[]; // رنگ‌های موجود
+  sizes: string[]; // سایزهای موجود
 };
 
 export async function getCategories(activeOnly = true) {
@@ -37,7 +39,22 @@ export async function getColors() {
   return db.query.colors.findMany({ orderBy: [asc(schema.colors.sort), asc(schema.colors.id)] });
 }
 
-type ListOpts = { category?: string; size?: string[]; sort?: string; q?: string; ids?: number[]; limit?: number; newOnly?: boolean; access?: VipAccess; exclusiveOnly?: boolean };
+type ListOpts = {
+  category?: string;
+  size?: string[];
+  sort?: string;
+  q?: string;
+  ids?: number[];
+  limit?: number;
+  newOnly?: boolean;
+  access?: VipAccess;
+  exclusiveOnly?: boolean;
+  occasion?: string;
+  colors?: number[];
+  fabric?: string;
+  min?: number;
+  max?: number;
+};
 
 export async function listProducts(opts: ListOpts = {}): Promise<CardProduct[]> {
   const db = await getDb();
@@ -66,6 +83,15 @@ export async function listProducts(opts: ListOpts = {}): Promise<CardProduct[]> 
       sql`exists (select 1 from ${schema.variants} v where v.product_id = "products"."id" and v.is_active and v.stock > 0 and v.size in ${opts.size})`,
     );
   }
+  if (opts.occasion) where.push(sql`${schema.products.occasions} @> ${JSON.stringify([opts.occasion])}::jsonb`);
+  if (opts.fabric) where.push(eq(schema.products.fabric, opts.fabric));
+  if (opts.min) where.push(sql`${schema.products.price} >= ${opts.min}`);
+  if (opts.max) where.push(sql`${schema.products.price} < ${opts.max}`);
+  if (opts.colors?.length) {
+    where.push(
+      sql`exists (select 1 from ${schema.variants} v where v.product_id = "products"."id" and v.is_active and v.stock > 0 and v.color_id in ${opts.colors})`,
+    );
+  }
   const order =
     opts.sort === "new"
       ? [desc(schema.products.createdAt)]
@@ -83,6 +109,13 @@ export async function listProducts(opts: ListOpts = {}): Promise<CardProduct[]> 
     .where(inArray(schema.variants.productId, rows.map((r) => r.id)))
     .groupBy(schema.variants.productId);
   const stockMap = new Map(stock.map((s) => [s.productId, Number(s.total)]));
+  // رنگ و سایزهای موجود برای کارت محصول
+  const live = await db
+    .select({ productId: schema.variants.productId, size: schema.variants.size, colorId: schema.variants.colorId })
+    .from(schema.variants)
+    .where(and(inArray(schema.variants.productId, rows.map((r) => r.id)), eq(schema.variants.isActive, true), sql`${schema.variants.stock} > 0`));
+  const allColors = await getColors();
+  const sizeIdx = (x: string) => (shop.sizes.indexOf(x) + 1 || 99);
   const mediaMap = await getMediaMap(rows.flatMap((r) => [r.images[0], r.images[1]]));
   cats = cats.length ? cats : [];
   const newCut = Date.now() - shop.newDays * 86400000;
@@ -105,6 +138,10 @@ export async function listProducts(opts: ListOpts = {}): Promise<CardProduct[]> 
       badge: !inStock ? "ناموجود" : isExclusive(r) ? privateLabel : r.compareAtPrice && r.compareAtPrice > r.price ? "فروش ویژه" : isNew ? "جدید" : "",
       mediaLabel: r.spin.length >= 2 || r.modelId ? "۳۶۰°" : r.videoId ? "فیلم" : "",
       inStock,
+      colors: allColors
+        .filter((c) => live.some((v) => v.productId === r.id && v.colorId === c.id))
+        .map((c) => ({ name: c.name, hex: c.hex })),
+      sizes: [...new Set(live.filter((v) => v.productId === r.id && v.size).map((v) => v.size))].sort((a, b) => sizeIdx(a) - sizeIdx(b)),
     };
   });
   if (opts.newOnly) return list.filter((p) => p.badge === "جدید");
@@ -162,4 +199,20 @@ export function recommendSize(table: { size: string; b: [number, number]; w: [nu
     if ((m.b ?? 0) <= r.b[1] && (m.w ?? 0) <= r.w[1] && (m.hp ?? 0) <= r.hp[1]) return r.size;
   }
   return table[table.length - 1]?.size ?? "";
+}
+
+/** گزینه‌های فیلتر بر اساس محصولات فعال: جنس‌ها و رنگ‌هایی که واقعاً موجودند. */
+export async function filterFacets() {
+  const db = await getDb();
+  const fabrics = await db
+    .selectDistinct({ f: schema.products.fabric })
+    .from(schema.products)
+    .where(and(eq(schema.products.status, "active"), sql`${schema.products.fabric} <> ''`));
+  const used = await db
+    .selectDistinct({ id: schema.variants.colorId })
+    .from(schema.variants)
+    .innerJoin(schema.products, eq(schema.products.id, schema.variants.productId))
+    .where(and(eq(schema.products.status, "active"), eq(schema.variants.isActive, true), sql`${schema.variants.stock} > 0`));
+  const ids = new Set(used.map((u) => u.id));
+  return { fabrics: fabrics.map((x) => x.f).sort(), colors: (await getColors()).filter((c) => ids.has(c.id)) };
 }

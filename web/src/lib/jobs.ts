@@ -138,6 +138,27 @@ export async function cartReminders() {
   return n;
 }
 
+/** پرداخت ناموفق: ۳۰ دقیقه بعد، اگر هنوز خرید نکرده، لینک سبد با همان الگوی یادآوری سبد فرستاده می‌شود. */
+export async function failedPaymentReminders() {
+  const [m, s] = await Promise.all([getSetting("marketing"), getSetting("sms")]);
+  if (!m.failedPaymentSms || !s.enabled || !s.cartTemplate) return 0;
+  const db = await getDb();
+  const from = new Date(Date.now() - 3 * 3600000);
+  const to = new Date(Date.now() - 30 * 60000);
+  const failed = await db.query.orders.findMany({ where: and(eq(schema.orders.status, "failed"), gte(schema.orders.updatedAt, from), lt(schema.orders.updatedAt, to)), limit: 50 });
+  let n = 0;
+  for (const o of failed) {
+    const paid = await db.query.orders.findFirst({ where: and(eq(schema.orders.mobile, o.mobile), inArray(schema.orders.status, PAID), gte(schema.orders.createdAt, o.createdAt)) });
+    if (paid) continue;
+    const c = await db.query.carts.findFirst({ where: and(eq(schema.carts.mobile, o.mobile), isNull(schema.carts.remindedAt), isNull(schema.carts.recoveredOrderId)) });
+    if (!c || !c.items.length) continue;
+    const r = await sendSms(c.mobile, s.cartTemplate, [c.name.split(" ")[0] || "مشتری", c.token]);
+    await db.update(schema.carts).set({ remindedAt: new Date() }).where(eq(schema.carts.id, c.id));
+    if (r.ok) n++;
+  }
+  return n;
+}
+
 /* ---------- درخواست نظر ---------- */
 export async function reviewRequests() {
   const [m, s] = await Promise.all([getSetting("marketing"), getSetting("sms")]);
@@ -229,6 +250,27 @@ export async function digipayDeliveries() {
       await addEvent(r.id, msg);
       n++;
     }
+  }
+  return n;
+}
+
+/** کاهش قیمت محصولی که در علاقه‌مندی مشتری است: پیامک با الگوی priceDropTemplate (هر مشتری هر محصول حداکثر هفته‌ای یک بار). */
+export async function notifyPriceDrop(productId: number) {
+  const [m, s] = await Promise.all([getSetting("marketing"), getSetting("sms")]);
+  if (!m.priceDropSms || !s.enabled || !s.priceDropTemplate) return 0;
+  const db = await getDb();
+  const p = await db.query.products.findFirst({ where: eq(schema.products.id, productId) });
+  if (!p || p.status !== "active") return 0;
+  const fans = await db
+    .select({ id: schema.customers.id, mobile: schema.customers.mobile })
+    .from(schema.customers)
+    .where(sql`${schema.customers.wishlist} @> ${JSON.stringify([productId])}::jsonb`)
+    .limit(500);
+  let n = 0;
+  for (const c of fans) {
+    if (!c.mobile || (await rateLimited(`pricedrop:${productId}:${c.id}`, 1, 7 * 86400))) continue;
+    const r = await sendSms(c.mobile, s.priceDropTemplate, [p.name, toman(p.price)]);
+    if (r.ok) n++;
   }
   return n;
 }

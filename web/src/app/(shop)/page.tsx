@@ -1,20 +1,36 @@
 import { getCategories, listProducts } from "@/lib/catalog";
-import { getMediaMap, imageUrl, mediaUrl } from "@/lib/media";
+import { getMediaMap, imageUrl, mediaUrl, srcSet } from "@/lib/media";
 import { getSetting } from "@/lib/settings";
 import { CatIcon, Icon } from "@/components/Icons";
 import { Newsletter } from "@/components/shop/Client";
 import { GiftArt, HeroArt } from "@/components/shop/Art";
 import { ProductGrid } from "@/components/shop/ProductCard";
+import { featuredReviews } from "@/lib/reviews";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const home = await getSetting("home");
-  const [cats, fresh, media] = await Promise.all([
+  const [home, shop, store] = await Promise.all([getSetting("home"), getSetting("shop"), getSetting("store")]);
+  const [cats, fresh, reviews] = await Promise.all([
     getCategories(),
     listProducts({ sort: "new", limit: home.newCount }),
-    getMediaMap([home.heroImageId, home.heroVideoId, home.giftImageId]),
+    home.showReviews ? featuredReviews(3) : Promise.resolve([]),
   ]);
+  const media = await getMediaMap([home.heroImageId, home.heroVideoId, home.giftImageId, home.storyImageId, ...home.instagramImages, ...cats.map((c) => c.bannerId)]);
+  // کاشی‌های مناسبت: فقط مناسبت‌هایی که محصول دارند؛ عکس = اولین محصول همان مناسبت
+  const occasions = home.showOccasions
+    ? (
+        await Promise.all(
+          shop.occasions.map(async (o) => {
+            const [first] = await listProducts({ occasion: o, limit: 1 });
+            return first ? { name: o, image: first.image, imageSet: first.imageSet } : null;
+          }),
+        )
+      ).filter((x): x is NonNullable<typeof x> => !!x)
+    : [];
+  const storyImg = home.storyImageId ? media.get(home.storyImageId) : undefined;
+  const insta = home.instagramImages.map((id) => media.get(id)).filter((m): m is NonNullable<typeof m> => !!m).slice(0, 6);
+  const igUrl = store.instagram ? `https://instagram.com/${store.instagram.replace(/^@/, "")}` : "";
   const heroImg = home.heroImageId ? media.get(home.heroImageId) : undefined;
   const heroVid = home.heroVideoId ? media.get(home.heroVideoId) : undefined;
   const giftImg = home.giftImageId ? media.get(home.giftImageId) : undefined;
@@ -54,7 +70,11 @@ export default async function Home() {
             </a>
             {cats.map((c, i) => (
               <a key={c.id} className="cat" href={`/c/${c.slug}`}>
-                <i className={i % 2 === 0 ? "dk" : ""}><CatIcon name={c.icon} /></i>
+                {c.bannerId && media.get(c.bannerId) ? (
+                  <i className="img"><img src={imageUrl(media.get(c.bannerId), 400)} alt="" loading="lazy" /></i>
+                ) : (
+                  <i className={i % 2 === 0 ? "dk" : ""}><CatIcon name={c.icon} /></i>
+                )}
                 <span>{c.name}</span>
               </a>
             ))}
@@ -74,6 +94,36 @@ export default async function Home() {
               <a href="/shop?sort=new">همهٔ جدیدها</a>
             </div>
             <ProductGrid items={fresh} />
+          </div>
+        </section>
+      )}
+
+      {occasions.length > 0 && (
+        <section className="band pt0">
+          <div className="w">
+            <div className="sh"><h2>{home.occasionsTitle}</h2></div>
+            <ul className="occ">
+              {occasions.map((o) => (
+                <li key={o.name}>
+                  <a href={`/shop?occ=${encodeURIComponent(o.name)}`}>
+                    {o.image ? <img src={o.image} srcSet={o.imageSet || undefined} sizes="(max-width:700px) 50vw, 25vw" alt="" loading="lazy" /> : <span className="occ-art" aria-hidden="true" />}
+                    <span className="occ-t">{o.name}<small>دیدن لباس‌ها</small></span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {home.storyEnabled && home.storyTitle && (
+        <section className={`story${storyImg ? " has-img" : ""}`}>
+          {storyImg ? <img src={imageUrl(storyImg, 2000)} srcSet={srcSet(storyImg)} sizes="100vw" alt="" loading="lazy" /> : <div className="story-art" aria-hidden="true"><HeroArt name="silk" /></div>}
+          <div className="w story-tx">
+            {home.storyKicker && <span className="kick">{home.storyKicker}</span>}
+            <h2>{home.storyTitle}</h2>
+            {home.storyText && <p>{home.storyText}</p>}
+            {home.storyLink.label && <a className="btn ghost-iv" href={home.storyLink.href}>{home.storyLink.label}</a>}
           </div>
         </section>
       )}
@@ -101,11 +151,48 @@ export default async function Home() {
         </section>
       )}
 
+      {reviews.length > 0 && (
+        <section className="band">
+          <div className="w">
+            <div className="sh"><h2>{home.reviewsTitle}</h2></div>
+            <ul className="rv-home">
+              {reviews.map((r) => (
+                <li key={r.id}>
+                  {r.image && <img src={r.image} alt="" loading="lazy" />}
+                  <span className="stars" aria-label={`${r.rating} از ۵`}>{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</span>
+                  <blockquote>{r.text}</blockquote>
+                  <p>— {r.name}، <a href={`/p/${r.slug}`}>{r.product}</a></p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {insta.length > 0 && (
+        <section className="band pt0">
+          <div className="w">
+            <div className="sh">
+              <h2>{home.instagramTitle}</h2>
+              {igUrl && <a href={igUrl} target="_blank" rel="noopener" dir="ltr">@{store.instagram.replace(/^@/, "")}</a>}
+            </div>
+            <ul className="ig">
+              {insta.map((m) => (
+                <li key={m.id}>
+                  <a href={igUrl || "#"} target="_blank" rel="noopener" aria-label="اینستاگرام Aven"><img src={imageUrl(m, 600)} alt="" loading="lazy" /></a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
       <section className="news band" id="newsletter">
         <div className="w">
           <div>
             <h2>{home.newsletterTitle}</h2>
             <p>{home.newsletterText}</p>
+            {home.newsletterGift && <p className="nl-gift">{home.newsletterGift}</p>}
           </div>
           <div><Newsletter /></div>
         </div>

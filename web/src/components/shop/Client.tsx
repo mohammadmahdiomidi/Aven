@@ -288,3 +288,34 @@ export function Countdown({ name, endsAt }: { name: string; endsAt: string }) {
     </div>
   );
 }
+
+/** پس از پرداخت موفق، سبدی را که تا پرداخت نگه داشته شده بود خالی می‌کند. */
+export function ClearPaidCart() {
+  const { clear } = useStore();
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("aven-pending")) {
+        sessionStorage.removeItem("aven-pending");
+        clear();
+      }
+    } catch {
+      /* */
+    }
+  }, [clear]);
+  return null;
+}
+
+/** دکمهٔ «سؤال دارید؟» (صفحهٔ محصول، سبد و پرداخت) → تلگرام یا دایرکت اینستاگرام. */
+export function HelpButton({ href }: { href: string }) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const p = window.location.pathname;
+    setShow(p.startsWith("/p/") || p.startsWith("/checkout") || p.startsWith("/cart"));
+  }, []);
+  if (!show || !href) return null;
+  return (
+    <a className="help-fab" href={href} target="_blank" rel="noopener">
+      <span aria-hidden="true">?</span> سؤال دارید؟
+    </a>
+  );
+}

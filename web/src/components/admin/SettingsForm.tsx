@@ -4,12 +4,13 @@
  * انواع فیلد: text, textarea, number, bool, select, media (عکس/فیلم), links (منو), services, tiers, sizeTable, csv, code.
  */
 import { useState } from "react";
-import { MediaSingle, type MediaItem } from "./Media";
+import { MediaMulti, MediaSingle, type MediaItem } from "./Media";
 
 export type Field =
   | { k: string; label: string; type: "text" | "textarea" | "number" | "bool" | "csv" | "code" | "password"; hint?: string; ltr?: boolean }
   | { k: string; label: string; type: "select"; options: [string, string][]; hint?: string }
   | { k: string; label: string; type: "media"; accept: string; hint?: string }
+  | { k: string; label: string; type: "gallery"; hint?: string }
   | { k: string; label: string; type: "links" | "services" | "tiers" | "sizeTable"; hint?: string }
   | { k: string; label: string; type: "heading"; hint?: string };
 
@@ -20,7 +21,7 @@ function set(o: V, path: string, val: unknown): V {
   return { ...o, [h]: rest.length ? set((o[h] as V) ?? {}, rest.join("."), val) : val };
 }
 
-export function SettingsForm({ fields, value, media, save }: { fields: Field[]; value: V; media: Record<string, MediaItem | null>; save: (json: string) => Promise<{ ok: boolean; message: string }> }) {
+export function SettingsForm({ fields, value, media, galleries = {}, save }: { fields: Field[]; value: V; media: Record<string, MediaItem | null>; galleries?: Record<string, MediaItem[]>; save: (json: string) => Promise<{ ok: boolean; message: string }> }) {
   const [v, setV] = useState<V>(value);
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,6 +38,10 @@ export function SettingsForm({ fields, value, media, save }: { fields: Field[]; 
         fields.filter((f) => f.type === "media").forEach((f) => {
           const id = Number(fd.get(f.k));
           data = set(data, f.k, id > 0 ? id : null);
+        });
+        fields.filter((f) => f.type === "gallery").forEach((f) => {
+          const ids = String(fd.get(f.k) || "").split(",").map(Number).filter((x) => x > 0);
+          data = set(data, f.k, ids);
         });
         setMsg(await save(JSON.stringify(data)));
         setBusy(false);
@@ -59,7 +64,7 @@ export function SettingsForm({ fields, value, media, save }: { fields: Field[]; 
             case "number":
               return <label key={f.k} className="f">{f.label}<input className="in ltr" inputMode="numeric" value={String(val ?? 0)} onChange={(e) => up(f.k, Number(e.target.value.replace(/[^\d.-]/g, "")) || 0)} />{hint}</label>;
             case "csv":
-              return <label key={f.k} className="f">{f.label}<input className="in ltr" value={(val as string[] | undefined)?.join(", ") ?? ""} onChange={(e) => up(f.k, e.target.value.split(",").map((s) => s.trim()).filter(Boolean))} />{hint}</label>;
+              return <Csv key={f.k} label={f.label} hint={hint} ltr={"ltr" in f && !!f.ltr} value={(val as string[] | undefined) ?? []} onChange={(v) => up(f.k, v)} />;
             case "select":
               return (
                 <label key={f.k} className="f">{f.label}
@@ -69,6 +74,8 @@ export function SettingsForm({ fields, value, media, save }: { fields: Field[]; 
               );
             case "media":
               return <div key={f.k} className="f" style={{ display: "grid", gap: 4 }}><span className="note">{f.label}</span><MediaSingle name={f.k} initial={media[f.k] ?? null} accept={f.accept} label="انتخاب فایل" />{hint}</div>;
+            case "gallery":
+              return <div key={f.k} className="f" style={{ display: "grid", gap: 4 }}><span className="note">{f.label}</span><MediaMulti name={f.k} initial={galleries[f.k] ?? []} />{hint}</div>;
             case "links":
               return <Links key={f.k} label={f.label} hint={f.hint} rows={(val as { label: string; href: string }[]) ?? []} onChange={(r) => up(f.k, r)} />;
             case "services":
@@ -168,5 +175,16 @@ function SizeTable({ rows, onChange }: { rows: Row[]; onChange: (r: Row[]) => vo
       </table>
       <button type="button" className="btn sm lt" onClick={() => onChange([...rows, { size: "", b: [0, 0], w: [0, 0], hp: [0, 0] }])}>+ افزودن سایز</button>
     </div>
+  );
+}
+
+/** فهرست با کاما؛ متن خام نگه داشته می‌شود تا تایپ «،» یا «,» ممکن باشد. */
+function Csv({ label, hint, ltr, value, onChange }: { label: string; hint: React.ReactNode; ltr: boolean; value: (string | number)[]; onChange: (v: string[]) => void }) {
+  const [raw, setRaw] = useState(value.join("، "));
+  return (
+    <label className="f">{label}
+      <input className={`in${ltr ? " ltr" : ""}`} value={raw} onChange={(e) => { setRaw(e.target.value); onChange(e.target.value.split(/[,،]/).map((x) => x.trim()).filter(Boolean)); }} />
+      {hint}
+    </label>
   );
 }

@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return c ? { title: c.seoTitle || c.name, description: c.seoDescription || c.description } : {};
 }
 
-export default async function CategoryPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ sort?: string; size?: string; q?: string }> }) {
+export default async function CategoryPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const c = await getCat((await params).slug);
   if (!c) notFound();
   const sp = await searchParams;

@@ -50,7 +50,7 @@ export async function saveSettings(key: SettingKey, json: string) {
     if (key === "sms") {
       // ارقام فارسی/عربی (از کپی پنل ملی پیامک) و فاصله‌های اضافه
       const { toLatinDigits } = await import("@/lib/format");
-      for (const f of ["username", "apiKey", "otpTemplate", "orderTemplate", "restockTemplate", "adminTemplate", "cartTemplate", "reviewTemplate", "giftTemplate", "returnTemplate", "consultTemplate", "birthdayTemplate"]) {
+      for (const f of ["username", "apiKey", "otpTemplate", "orderTemplate", "restockTemplate", "priceDropTemplate", "adminTemplate", "cartTemplate", "reviewTemplate", "giftTemplate", "returnTemplate", "consultTemplate", "birthdayTemplate"]) {
         value[f] = toLatinDigits(String(value[f] ?? "")).replace(/[\s\u200c\u200f\u200e]+/g, "");
       }
       if (value.provider === "melipayamak" && value.username && /[^\x21-\x7e]/.test(String(value.username))) {
@@ -83,7 +83,13 @@ export async function saveSettings(key: SettingKey, json: string) {
     }
     if (key === "invoice" && !/^#[0-9a-fA-F]{6}$/.test(String(value.stampColor))) value.stampColor = "#7A6A48";
     if (key === "shop") {
-      const v = value as { vatRate: number; sizes: string[] };
+      const v = value as { vatRate: number; sizes: string[]; priceRanges: (string | number)[] };
+      const { toLatinDigits } = await import("@/lib/format");
+      v.priceRanges = (v.priceRanges ?? [])
+        .map((x) => Number(toLatinDigits(String(x)).replace(/[^\d]/g, "")))
+        .filter((x) => x > 0)
+        .sort((a, b) => a - b)
+        .slice(0, 6);
       v.vatRate = Math.min(30, Math.max(0, v.vatRate));
       v.sizes = v.sizes.map((s) => String(s).trim().toUpperCase()).filter(Boolean);
     }

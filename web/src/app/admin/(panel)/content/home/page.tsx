@@ -10,7 +10,7 @@ export const metadata = { title: "صفحهٔ اول" };
 export default async function HomeContent() {
   await requireAdmin("content");
   const [home, ann] = await Promise.all([getSetting("home"), getSetting("announcement")]);
-  const m = await getMediaMap([home.heroImageId, home.heroVideoId, home.giftImageId]);
+  const m = await getMediaMap([home.heroImageId, home.heroVideoId, home.giftImageId, home.storyImageId, ...home.instagramImages]);
   const item = (id: number | null) => {
     const r = id ? m.get(id) : undefined;
     return r ? { id: r.id, kind: r.kind, name: r.originalName, url: r.kind === "image" ? imageUrl(r, 400) : mediaUrl(r.path) } : null;
@@ -24,7 +24,8 @@ export default async function HomeContent() {
       <SettingsForm
         fields={HOME_FIELDS}
         value={home as never}
-        media={{ heroImageId: item(home.heroImageId), heroVideoId: item(home.heroVideoId), giftImageId: item(home.giftImageId) }}
+        media={{ heroImageId: item(home.heroImageId), heroVideoId: item(home.heroVideoId), giftImageId: item(home.giftImageId), storyImageId: item(home.storyImageId) }}
+        galleries={{ instagramImages: home.instagramImages.map((id) => item(id)).filter((x): x is NonNullable<typeof x> => !!x) }}
         save={saveSettings.bind(null, "home")}
       />
     </>

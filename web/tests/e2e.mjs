@@ -121,7 +121,8 @@ try {
   await shop.getByLabel("شهر", { exact: true }).fill("تهران");
   await shop.getByLabel("نشانی کامل").fill("خیابان آزمایش، پلاک ۱");
   await shop.getByLabel("کد پستی").fill("1234567890");
-  await shop.getByPlaceholder(/کد تخفیف/).fill(CODE).catch(() => {});
+  await shop.getByRole("button", { name: "کد تخفیف دارید؟" }).click();
+  await shop.getByPlaceholder(/کد تخفیف/).fill(CODE);
   await shop.getByRole("button", { name: "اعمال" }).click().catch(() => {});
   await shop.waitForTimeout(800);
   await shot("checkout");

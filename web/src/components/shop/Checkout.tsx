@@ -29,7 +29,25 @@ type Pricing = {
 
 type Addr = { name: string; mobile: string; province: string; city: string; address: string; postcode: string };
 
-export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayReady, gatewayNote = "", vatRate }: {
+/** تاریخ تحویل تقریبی: روزهای کاری (جمعه حساب نمی‌شود). */
+function deliveryRange(min: number, max: number) {
+  if (!max) return "";
+  const add = (n: number) => {
+    const d = new Date();
+    let left = n;
+    while (left > 0) {
+      d.setDate(d.getDate() + 1);
+      if (d.getDay() !== 5) left--;
+    }
+    return d;
+  };
+  const f = (d: Date) => new Intl.DateTimeFormat("fa-IR-u-ca-persian", { weekday: "long", day: "numeric", month: "long" }).format(d);
+  return min >= max ? f(add(max)) : `${f(add(Math.max(1, min)))} تا ${f(add(max))}`;
+}
+
+const REMEMBER = "aven-co";
+
+export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayReady, gatewayNote = "", vatRate, deliveryMin = 0, deliveryMax = 0, badges = [] }: {
   provinces: string[];
   customer: { name: string; mobile: string; email: string } | null;
   addresses: Addr[];
@@ -37,6 +55,9 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
   gatewayReady: boolean;
   gatewayNote?: string;
   vatRate: number;
+  deliveryMin?: number;
+  deliveryMax?: number;
+  badges?: string[];
 }) {
   const { items, setQty, remove, clear } = useStore();
   const first = addresses[0];
@@ -62,6 +83,34 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
   const [pricing, setPricing] = useState<Pricing | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [showCoupon, setShowCoupon] = useState(false);
+  const [showNote, setShowNote] = useState(false);
+  const [remember, setRemember] = useState(true);
+  const [eta, setEta] = useState("");
+
+  // نام و نشانی خرید قبلی روی همین دستگاه (اگر از حساب نشانی نیامده)
+  useEffect(() => {
+    setEta(deliveryRange(deliveryMin, deliveryMax));
+    if (first) return;
+    try {
+      const r = JSON.parse(localStorage.getItem(REMEMBER) || "null");
+      if (r && typeof r === "object") {
+        setF((cur) => ({
+          ...cur,
+          name: cur.name || r.name || "",
+          mobile: cur.mobile || r.mobile || "",
+          email: cur.email || r.email || "",
+          province: r.province || cur.province,
+          city: r.city || "",
+          address: r.address || "",
+          postcode: r.postcode || "",
+        }));
+      }
+    } catch {
+      /* */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const refresh = useCallback(async () => {
     const r = await fetch("/api/cart", {
@@ -111,6 +160,12 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
     e.preventDefault();
     setBusy(true);
     setError("");
+    try {
+      if (remember) localStorage.setItem(REMEMBER, JSON.stringify({ name: f.name, mobile: f.mobile, email: f.email, province: f.province, city: f.city, address: f.address, postcode: f.postcode }));
+      else localStorage.removeItem(REMEMBER);
+    } catch {
+      /* */
+    }
     const r = await fetch("/api/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -118,7 +173,9 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
     });
     const j = await r.json().catch(() => ({ ok: false, message: "خطای شبکه" }));
     if (j.ok) {
-      clear();
+      // سبد تا پرداخت موفق می‌ماند (صفحهٔ سفارش پرداخت‌شده آن را خالی می‌کند)؛ سفارش رایگان همین‌جا تمام است
+      if (!pricing || pricing.total <= 0) clear();
+      else sessionStorage.setItem("aven-pending", "1");
       window.location.href = j.redirect;
       return;
     }
@@ -152,9 +209,13 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
             <label className="f">شهر<input className="field" value={f.city} onChange={set("city")} required /></label>
             <label className="f s2">نشانی کامل<textarea className="field" value={f.address} onChange={set("address")} required placeholder="خیابان، کوچه، پلاک، واحد" /></label>
             <label className="f">کد پستی<input className="field" value={f.postcode} onChange={set("postcode")} required inputMode="numeric" dir="ltr" style={{ textAlign: "right" }} /></label>
-            {customer && (
+            {customer ? (
               <label className="f" style={{ flexDirection: "row", display: "flex", alignItems: "center", gap: 8, marginTop: 28 }}>
                 <input type="checkbox" checked={f.saveAddress} onChange={set("saveAddress")} /> ذخیرهٔ این نشانی در حساب
+              </label>
+            ) : (
+              <label className="f" style={{ flexDirection: "row", display: "flex", alignItems: "center", gap: 8, marginTop: 28 }}>
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> به خاطر سپردن روی این دستگاه
               </label>
             )}
           </div>
@@ -186,9 +247,13 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
             )}
           </div>
         )}
-        <div className="step">
-          <label className="f">یادداشت سفارش (اختیاری)<textarea className="field" value={f.note} onChange={set("note")} placeholder="مثلاً زمان مناسب تحویل" /></label>
-        </div>
+        {showNote || f.note ? (
+          <div className="step">
+            <label className="f">یادداشت سفارش (اختیاری)<textarea className="field" value={f.note} onChange={set("note")} placeholder="مثلاً زمان مناسب تحویل" autoFocus /></label>
+          </div>
+        ) : (
+          <button type="button" className="co-more" onClick={() => setShowNote(true)}>+ یادداشت یا زمان دلخواه تحویل</button>
+        )}
       </div>
 
       <aside className="sum">
@@ -212,10 +277,14 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
             </div>
           </div>
         ))}
-        <div className="code">
-          <input className="field ltr" placeholder="کد تخفیف" aria-label="کد تخفیف" value={coupon} onChange={(e) => setCoupon(e.target.value)} style={{ textAlign: "right" }} />
-          <button className="btn lt" type="button" onClick={() => setApplied(coupon.trim())}>اعمال</button>
-        </div>
+        {showCoupon || applied ? (
+          <div className="code">
+            <input className="field ltr" placeholder="کد تخفیف" aria-label="کد تخفیف" value={coupon} onChange={(e) => setCoupon(e.target.value)} style={{ textAlign: "right" }} />
+            <button className="btn lt" type="button" onClick={() => setApplied(coupon.trim())}>اعمال</button>
+          </div>
+        ) : (
+          <button type="button" className="co-more" onClick={() => setShowCoupon(true)}>کد تخفیف دارید؟</button>
+        )}
         {applied && pricing && <p className={pricing.coupon ? "ok" : "err"} style={{ margin: "4px 0 10px" }}>{pricing.couponMessage}</p>}
         {showGift || giftApplied ? (
           <div className="code">
@@ -223,7 +292,7 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
             <button className="btn lt" type="button" onClick={() => setGiftApplied(gift.trim())}>اعمال</button>
           </div>
         ) : (
-          <button type="button" className="link note" style={{ background: "none", border: 0, padding: "0 0 10px", textDecoration: "underline" }} onClick={() => setShowGift(true)}>کارت هدیه دارید؟</button>
+          <button type="button" className="co-more" onClick={() => setShowGift(true)}>کارت هدیه دارید؟</button>
         )}
         {giftApplied && pricing && <p className={pricing.giftCard ? "ok" : "err"} style={{ margin: "4px 0 10px" }}>{pricing.giftCardMessage}</p>}
         {pricing && (
@@ -238,14 +307,31 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
             {vatRate > 0 && <p className="note" style={{ margin: "6px 0 16px" }}>شامل {toman(pricing.vat)} مالیات بر ارزش افزوده</p>}
           </>
         )}
+        {eta && <p className="co-eta">تحویل تقریبی: <b>{eta}</b></p>}
         {error && <p className="err" role="alert">{error}</p>}
         <button className="btn full" type="submit" disabled={busy || !pricing?.ok || (!gatewayReady && (pricing?.total ?? 1) > 0)}>
           {busy ? "در حال ثبت…" : pricing ? (pricing.total > 0 ? `پرداخت ${toman(pricing.total)}` : "ثبت سفارش") : "پرداخت"}
         </button>
+        {badges.length > 0 && (
+          <ul className="co-badges">
+            {badges.map((b) => <li key={b}>{b}</li>)}
+          </ul>
+        )}
         {!gatewayReady && <p className="note">پرداخت آنلاین به‌زودی فعال می‌شود.</p>}
         {gatewayReady && gatewayNote && <p className="note" style={{ textAlign: "center" }}>{gatewayNote}</p>}
         <p className="note" style={{ textAlign: "center" }}>با پرداخت، <a href="/pages/terms">شرایط خرید</a> را می‌پذیرید.</p>
       </aside>
+      {pricing && (
+        <div className="co-bar" aria-hidden={busy}>
+          <div>
+            <small>مبلغ قابل پرداخت</small>
+            <b className="price">{toman(pricing.total)}</b>
+          </div>
+          <button className="btn" type="submit" tabIndex={-1} disabled={busy || !pricing.ok || (!gatewayReady && pricing.total > 0)}>
+            {busy ? "…" : pricing.total > 0 ? "پرداخت" : "ثبت سفارش"}
+          </button>
+        </div>
+      )}
     </form>
   );
 }

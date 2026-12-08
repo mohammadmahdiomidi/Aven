@@ -7,6 +7,7 @@ export function ReviewForm({ token, item, defaultName }: { token: string; item: 
   const [rating, setRating] = useState(0);
   const [state, setState] = useState<"idle" | "busy" | "done">(item.done ? "done" : "idle");
   const [err, setErr] = useState("");
+  const [thanks, setThanks] = useState("");
   return (
     <div className="step rv-form">
       <div className="rv-head">
@@ -14,7 +15,7 @@ export function ReviewForm({ token, item, defaultName }: { token: string; item: 
         <div><b>{item.name}</b>{item.size && <div className="note">سایز {item.size}</div>}</div>
       </div>
       {state === "done" ? (
-        <p className="muted">سپاس از نظر شما ✓</p>
+        <p className="muted">{thanks || "سپاس از نظر شما ✓"}</p>
       ) : (
         <form
           onSubmit={async (e) => {
@@ -28,7 +29,10 @@ export function ReviewForm({ token, item, defaultName }: { token: string; item: 
             fd.set("rating", String(rating));
             const r = await fetch("/api/review", { method: "POST", body: fd });
             const j = await r.json().catch(() => ({ ok: false, message: "خطای شبکه" }));
-            if (j.ok) setState("done");
+            if (j.ok) {
+              setThanks(j.message || "");
+              setState("done");
+            }
             else {
               setErr(j.message);
               setState("idle");
@@ -49,7 +53,7 @@ export function ReviewForm({ token, item, defaultName }: { token: string; item: 
           <label className="f">نظر شما<textarea className="field" name="text" maxLength={2000} placeholder="پارچه، دوخت، اندازه، حس پوشیدن…" /></label>
           <div className="g2-in">
             <label className="f">نام نمایشی<input className="field" name="name" defaultValue={defaultName} maxLength={60} /></label>
-            <label className="f">عکس (اختیاری، تا ۳ عدد)<input className="field" type="file" name="photo" accept="image/jpeg,image/png,image/webp" multiple /></label>
+            <label className="f">عکس شما با لباس (اختیاری، تا ۳ عدد)<input className="field" type="file" name="photo" accept="image/jpeg,image/png,image/webp" multiple /></label>
           </div>
           {err && <p className="err">{err}</p>}
           <button className="btn" disabled={state === "busy"}>{state === "busy" ? "در حال ارسال…" : "ثبت نظر"}</button>

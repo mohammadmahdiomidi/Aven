@@ -5,6 +5,7 @@ import { getDb, schema } from "@/lib/db";
 import { jdatetime, ORDER_STATUS, toman } from "@/lib/format";
 import { getSetting } from "@/lib/settings";
 import { OfficialInvoice } from "./official";
+import { ClearPaidCart } from "@/components/shop/Client";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "سفارش", robots: { index: false } };
@@ -27,16 +28,17 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <div className="thanks">
         {paid ? (
           <>
+            <ClearPaidCart />
             <h1 style={{ fontSize: 30 }}>سفارش شما ثبت شد</h1>
             <p className="muted">کد سفارش <b className="ltr">{o.number}</b>. پیامک پیگیری برایتان ارسال می‌شود.</p>
           </>
         ) : o.status === "failed" || o.status === "pending_payment" ? (
           <>
             <h1 style={{ fontSize: 30 }}>{o.status === "pending_payment" ? "در انتظار پرداخت" : "پرداخت انجام نشد"}</h1>
-            {o.status === "failed" && <p className="muted">اگر مبلغی از حسابتان کم شده، حداکثر تا ۷۲ ساعت برمی‌گردد.</p>}
+            {o.status === "failed" && <p className="muted">نگران نباشید؛ سفارش و سبد خریدتان سر جایش است و می‌توانید همین حالا دوباره پرداخت کنید. اگر مبلغی از حسابتان کم شده، حداکثر تا ۷۲ ساعت برمی‌گردد.</p>}
             {err === "stock" && <p className="err">متأسفانه بخشی از این سفارش دیگر موجود نیست. لطفاً با پشتیبانی تماس بگیرید.</p>}
             {err === "gateway" && <p className="err">اتصال به درگاه ممکن نشد؛ چند دقیقه بعد دوباره تلاش کنید.</p>}
-            <a className="btn" href={`/pay/${o.number}?key=${o.accessKey}`}>پرداخت {toman(o.total)}</a>
+            <a className="btn" href={`/pay/${o.number}?key=${o.accessKey}`}>{o.status === "failed" ? "دوباره پرداخت کن" : "پرداخت"} — {toman(o.total)}</a>
           </>
         ) : (
           <h1 style={{ fontSize: 30 }}>{ORDER_STATUS[o.status]}</h1>

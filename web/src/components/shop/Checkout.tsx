@@ -29,12 +29,13 @@ type Pricing = {
 
 type Addr = { name: string; mobile: string; province: string; city: string; address: string; postcode: string };
 
-export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayReady, vatRate }: {
+export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayReady, gatewayNote = "", vatRate }: {
   provinces: string[];
   customer: { name: string; mobile: string; email: string } | null;
   addresses: Addr[];
   giftEnabled: boolean;
   gatewayReady: boolean;
+  gatewayNote?: string;
   vatRate: number;
 }) {
   const { items, setQty, remove, clear } = useStore();
@@ -242,6 +243,7 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
           {busy ? "در حال ثبت…" : pricing ? (pricing.total > 0 ? `پرداخت ${toman(pricing.total)}` : "ثبت سفارش") : "پرداخت"}
         </button>
         {!gatewayReady && <p className="note">پرداخت آنلاین به‌زودی فعال می‌شود.</p>}
+        {gatewayReady && gatewayNote && <p className="note" style={{ textAlign: "center" }}>{gatewayNote}</p>}
         <p className="note" style={{ textAlign: "center" }}>با پرداخت، <a href="/pages/terms">شرایط خرید</a> را می‌پذیرید.</p>
       </aside>
     </form>

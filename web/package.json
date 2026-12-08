@@ -1,6 +1,6 @@
 {
   "name": "aven-web",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Aven Collection - custom storefront and admin panel (Next.js + PostgreSQL)",
   "scripts": {

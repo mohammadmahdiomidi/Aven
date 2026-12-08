@@ -222,9 +222,13 @@ export const DEFAULTS = {
     sendReceipt: true, // رسید و فاکتور پس از پرداخت موفق
   },
   payment: {
-    gateway: "none" as "none" | "zarinpal" | "zibal" | "test",
+    gateway: "none" as "none" | "zarinpal" | "zibal" | "digipay" | "test",
     zarinpalMerchant: "",
     zibalMerchant: "",
+    digipayUsername: "",
+    digipayPassword: "",
+    digipayClientId: "",
+    digipayClientSecret: "",
     sandbox: false,
   },
   seo: {

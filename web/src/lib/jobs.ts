@@ -210,3 +210,25 @@ export async function birthdayGreetings() {
   }
   return n;
 }
+
+/** تلاش دوباره برای ثبت تحویل خریدهای اعتباری/اقساطی دیجی‌پی که تحویل شده‌اند ولی هنوز ثبت نشده‌اند. */
+export async function digipayDeliveries() {
+  const { not, like } = await import("drizzle-orm");
+  const db = await getDb();
+  const since = new Date(Date.now() - 60 * 86400_000);
+  const rows = await db
+    .select({ id: schema.orders.id })
+    .from(schema.orders)
+    .where(and(eq(schema.orders.gateway, "digipay"), eq(schema.orders.status, "delivered"), gte(schema.orders.updatedAt, since), not(like(schema.orders.paymentAuthority, "%|D"))));
+  const { digipayDeliver } = await import("./payments");
+  const { addEvent } = await import("./orders");
+  let n = 0;
+  for (const r of rows) {
+    const msg = await digipayDeliver(r.id);
+    if (msg) {
+      await addEvent(r.id, msg);
+      n++;
+    }
+  }
+  return n;
+}

@@ -68,6 +68,19 @@ export async function saveSettings(key: SettingKey, json: string) {
       // کلید در فرم نمایش داده نمی‌شود؛ خالی ماندن یعنی «بدون تغییر»
       value.apiKey = (await (await import("@/lib/settings")).getSetting("sms")).apiKey;
     }
+    if (key === "payment") {
+      // رمز و client_secret دیجی‌پی در فرم نمایش داده نمی‌شوند؛ خالی = بدون تغییر
+      const prev = await (await import("@/lib/settings")).getSetting("payment");
+      const { toLatinDigits } = await import("@/lib/format");
+      for (const f of ["digipayUsername", "digipayPassword", "digipayClientId", "digipayClientSecret", "zarinpalMerchant", "zibalMerchant"]) {
+        value[f] = toLatinDigits(String(value[f] ?? "")).trim();
+      }
+      if (!value.digipayPassword) value.digipayPassword = prev.digipayPassword;
+      if (!value.digipayClientSecret) value.digipayClientSecret = prev.digipayClientSecret;
+      if (value.gateway === "digipay" && !(value.digipayUsername && value.digipayPassword && value.digipayClientId && value.digipayClientSecret)) {
+        return { ok: false, message: "برای فعال کردن دیجی‌پی هر چهار مقدار username، password، client_id و client_secret لازم است." };
+      }
+    }
     if (key === "invoice" && !/^#[0-9a-fA-F]{6}$/.test(String(value.stampColor))) value.stampColor = "#7A6A48";
     if (key === "shop") {
       const v = value as { vatRate: number; sizes: string[] };

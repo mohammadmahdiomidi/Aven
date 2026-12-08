@@ -22,6 +22,7 @@ export default async function CheckoutPage() {
         addresses={addresses}
         giftEnabled={shop.giftEnabled}
         gatewayReady={!!gw}
+        gatewayNote={gw === "digipay" ? "پرداخت با دیجی‌پی: نقدی، کیف پول یا اقساطی (خرید اعتباری)" : ""}
         vatRate={shop.showVat ? shop.vatRate : 0}
       />
     </div>

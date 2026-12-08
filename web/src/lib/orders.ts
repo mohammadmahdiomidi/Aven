@@ -108,6 +108,10 @@ export async function markPaid(orderId: number, ref: string) {
   }
   if (cards.length && cards.length === items.length) {
     await db.update(schema.orders).set({ status: "delivered", updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
+    if (o.gateway === "digipay") {
+      const msg = await (await import("./payments")).digipayDeliver(orderId);
+      if (msg) await addEvent(orderId, msg);
+    }
   }
   // آمار و پاداش دعوت
   try {
@@ -168,6 +172,10 @@ export async function setStatus(orderId: number, status: string, adminId: number
   await db.update(schema.orders).set(patch).where(eq(schema.orders.id, orderId));
   await addEvent(orderId, `وضعیت: ${ORDER_STATUS[status]}${opts.trackingCode ? ` — کد رهگیری ${opts.trackingCode}` : ""}`, adminId);
   if (status !== o.status) await notifyStatus({ ...o, ...patch } as OrderRow);
+  if (status === "delivered" && o.gateway === "digipay") {
+    const msg = await (await import("./payments")).digipayDeliver(orderId);
+    if (msg) await addEvent(orderId, msg, adminId);
+  }
 }
 
 async function notifyStatus(o: OrderRow) {

@@ -21,9 +21,10 @@ export async function POST(req: Request) {
       return Response.json({ ok: true, carts: await cartReminders(), reviews: await reviewRequests(), consult: await consultReminders(), overdue: await overdueAlert() });
     }
     if (task === "daily") {
-      const { birthdayGreetings } = await import("@/lib/jobs");
+      const { birthdayGreetings, digipayDeliveries } = await import("@/lib/jobs");
       const birthdays = await birthdayGreetings();
-      return Response.json({ ok: true, birthdays, report: await dailyReport(url.searchParams.get("force") === "1") });
+      const digipay = await digipayDeliveries().catch(() => -1);
+      return Response.json({ ok: true, birthdays, digipay, report: await dailyReport(url.searchParams.get("force") === "1") });
     }
     if (task === "down") {
       const min = Math.max(1, Number(url.searchParams.get("minutes")) || 1);

@@ -19,9 +19,10 @@ export default async function SettingsPage({ params }: { params: Promise<{ secti
   await requireAdmin(sec.key === "payment" || sec.key === "sms" || sec.key === "alerts" || sec.key === "email" ? "secure" : "settings");
   const value = { ...(await getSetting(sec.key)) } as Record<string, unknown>;
   // کلید API پیامک هرگز به مرورگر فرستاده نمی‌شود
-  const hasKey = (sec.key === "sms" && !!value.apiKey) || (sec.key === "email" && !!value.pass);
+  const hasKey = (sec.key === "sms" && !!value.apiKey) || (sec.key === "email" && !!value.pass) || (sec.key === "payment" && !!value.digipayPassword);
   if (sec.key === "sms") value.apiKey = "";
   if (sec.key === "email") value.pass = "";
+  if (sec.key === "payment") { value.digipayPassword = ""; value.digipayClientSecret = ""; }
   const db = await getDb();
   const mediaFields = sec.fields.filter((f) => f.type === "media").map((f) => f.k);
   const mm = await getMediaMap(mediaFields.map((k) => value[k] as number | null));
@@ -37,7 +38,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ secti
     <>
       <div className="ad-top"><h1>تنظیمات: {sec.title}</h1></div>
       {sec.intro && <p className="note" style={{ marginTop: -8 }}>{sec.intro}</p>}
-      {hasKey && <p className="note">{sec.key === "email" ? "رمز SMTP" : "کلید API"} ذخیره شده است؛ برای تغییر، مقدار تازه را وارد کنید (خالی = بدون تغییر).</p>}
+      {hasKey && <p className="note">{sec.key === "email" ? "رمز SMTP" : sec.key === "payment" ? "رمز و client_secret دیجی‌پی" : "کلید API"} ذخیره شده است؛ برای تغییر، مقدار تازه را وارد کنید (خالی = بدون تغییر).</p>}
       <SettingsForm fields={sec.fields} value={value as never} media={media} save={saveSettings.bind(null, sec.key)} />
       {sec.key === "invoice" && (
         <div className="box">

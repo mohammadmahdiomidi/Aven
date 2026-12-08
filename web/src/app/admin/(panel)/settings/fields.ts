@@ -40,10 +40,15 @@ export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "
     key: "payment",
     intro: "پس از گرفتن اینماد و قرارداد با درگاه، شناسهٔ پذیرنده (مرچنت) را اینجا وارد کنید. «آزمایشی» فقط برای تست کامل خرید است و پولی جابه‌جا نمی‌کند.",
     fields: [
-      { k: "gateway", label: "درگاه فعال", type: "select", options: [["none", "خاموش"], ["zarinpal", "زرین‌پال"], ["zibal", "زیبال"], ["test", "آزمایشی (فقط تست)"]] },
+      { k: "gateway", label: "درگاه فعال", type: "select", options: [["none", "خاموش"], ["zarinpal", "زرین‌پال"], ["zibal", "زیبال"], ["digipay", "دیجی‌پی (نقدی و اقساطی)"], ["test", "آزمایشی (فقط تست)"]] },
       { k: "zarinpalMerchant", label: "مرچنت زرین‌پال", type: "text", ltr: true },
       { k: "zibalMerchant", label: "مرچنت زیبال («zibal» برای حالت آزمایشی زیبال)", type: "text", ltr: true },
       { k: "sandbox", label: "حالت sandbox زرین‌پال", type: "bool" },
+      { k: "", label: "دیجی‌پی", type: "heading" },
+      { k: "digipayUsername", label: "دیجی‌پی: نام کاربری (username)", type: "text", ltr: true, hint: "این چهار مقدار را پشتیبانی دیجی‌پی یا پنل پذیرندگان می‌دهد" },
+      { k: "digipayPassword", label: "دیجی‌پی: رمز (password)", type: "password", hint: "پس از ذخیره نمایش داده نمی‌شود؛ خالی = بدون تغییر" },
+      { k: "digipayClientId", label: "دیجی‌پی: client_id", type: "text", ltr: true },
+      { k: "digipayClientSecret", label: "دیجی‌پی: client_secret", type: "password", hint: "پس از ذخیره نمایش داده نمی‌شود؛ خالی = بدون تغییر" },
     ],
   },
   sms: {

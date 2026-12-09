@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Hero3DView } from "@/components/shop/Hero3D";
 import { getCustomer } from "@/lib/auth";
 import { getMediaMap, imageUrl } from "@/lib/media";
 import { getSetting } from "@/lib/settings";
@@ -19,10 +20,12 @@ export default async function GiftCardPage() {
     <div className="w band gift-pg">
       <div className="gift-card-art">
         {img ? <img src={imageUrl(img, 1200)} alt={gc.title} /> : (
-          <div className="gc-art" aria-hidden="true">
-            <span className="en">Aven</span>
-            <small>GIFT CARD</small>
-          </div>
+          <Hero3DView kind="card" label="Gift Card" className="gc-3d">
+            <div className="gc-art" aria-hidden="true">
+              <span className="en">Aven</span>
+              <small>GIFT CARD</small>
+            </div>
+          </Hero3DView>
         )}
       </div>
       <div>

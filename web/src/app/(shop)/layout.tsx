@@ -8,6 +8,8 @@ import { getDb, schema } from "@/lib/db";
 import { StoreProvider } from "@/components/shop/Store";
 import { JsonLd } from "@/components/JsonLd";
 import { SocialIcons, socialLinks } from "@/components/shop/Social";
+import { HeroArt } from "@/components/shop/Art";
+import { Hero3DView } from "@/components/shop/Hero3D";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   const [store, ann, menu, shop] = await Promise.all([getSetting("store"), getSetting("announcement"), getSetting("menu"), getSetting("shop")]);
@@ -113,11 +115,11 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
 
 function ComingSoon() {
   return (
-    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", textAlign: "center", padding: 24 }}>
-      <div>
-        <Logo href={null} />
-        <p className="en" style={{ color: "var(--an)", fontSize: 22, marginTop: 24 }} dir="ltr">Sewn with love, worn with confidence.</p>
-        <p className="muted">به‌زودی</p>
+    <main className="soon">
+      <div className="soon-3d"><Hero3DView><HeroArt name="arch" /></Hero3DView></div>
+      <div className="soon-tx">
+        <p className="en" dir="ltr">Sewn with love, worn with confidence.</p>
+        <p className="soon-s">به‌زودی</p>
       </div>
     </main>
   );

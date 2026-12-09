@@ -1,4 +1,5 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { PageStage } from "@/components/shop/PageStage";
 import { getDb, schema } from "@/lib/db";
 import { getSetting } from "@/lib/settings";
 import { Icon } from "@/components/Icons";
@@ -18,9 +19,9 @@ export default async function WhyAven() {
     .where(eq(schema.reviews.status, "approved"));
   const [ord] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.orders).where(and(inArray(schema.orders.status, ["delivered"])));
   return (
+    <>
+    <PageStage title={t.title} kicker="Why Aven" sub={t.intro} />
     <div className="w band trust-pg">
-      <h1 className="page-title" style={{ textAlign: "center" }}>{t.title}</h1>
-      <p className="lead muted">{t.intro}</p>
       <div className="trust-grid">
         {t.items.map((it) => (
           <div key={it.title}>
@@ -43,5 +44,6 @@ export default async function WhyAven() {
       </div>
       {store.trustHtml && <div className="trust" style={{ textAlign: "center", marginTop: 40 }} dangerouslySetInnerHTML={{ __html: store.trustHtml }} />}
     </div>
+    </>
   );
 }

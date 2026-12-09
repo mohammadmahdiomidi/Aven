@@ -14,7 +14,9 @@ function webglOk() {
   }
 }
 
-export function Hero3DView({ children }: { children: React.ReactNode }) {
+type Kind = "hero" | "ribbon" | "giftbox" | "card";
+
+export function Hero3DView({ children, kind = "hero", label, sub, className = "" }: { children?: React.ReactNode; kind?: Kind; label?: string; sub?: string; className?: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -25,12 +27,16 @@ export function Hero3DView({ children }: { children: React.ReactNode }) {
     let scene: { dispose: () => void } | null = null;
     let dead = false;
     const start = () =>
-      document.documentElement.dataset.motion === "off" ? undefined : import("./hero3d-scene")
-        .then(({ mountHero3D }) => {
-          if (dead) return;
-          scene = mountHero3D(el, { onReady: () => setReady(true) });
-        })
-        .catch(() => {});
+      document.documentElement.dataset.motion === "off"
+        ? undefined
+        : (kind === "hero"
+            ? import("./hero3d-scene").then(({ mountHero3D }) => (dead ? null : mountHero3D(el, { onReady: () => setReady(true) })))
+            : import("./scenes3d").then(({ mountScene }) => (dead ? null : mountScene(kind, el, { label, sub, onReady: () => setReady(true) })))
+          )
+            .then((sc) => {
+              scene = sc;
+            })
+            .catch(() => {});
     // پس از نمایش اول صفحه، تا LCP کند نشود
     const id = globalThis.setTimeout(start, 350);
     return () => {
@@ -38,10 +44,11 @@ export function Hero3DView({ children }: { children: React.ReactNode }) {
       globalThis.clearTimeout(id);
       scene?.dispose();
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind]);
   return (
-    <div className={`h3d${ready ? " on" : ""}`}>
-      <div className="h3d-fallback">{children}</div>
+    <div className={`h3d${ready ? " on" : ""} ${className}`}>
+      {children && <div className="h3d-fallback">{children}</div>}
       <div className="h3d-stage" ref={host} />
     </div>
   );

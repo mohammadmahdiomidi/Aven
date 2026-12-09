@@ -4,7 +4,7 @@
  * «موجود شد، خبرم کن»، نوار خرید ثابت در موبایل.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { WishButton, beacon } from "./Client";
+import { WishButton, beacon, flyToBag } from "./Client";
 import { useStore } from "./Store";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
@@ -125,6 +125,7 @@ export function ProductView({
       color: p.colors.find((c) => c.id === selected.colorId)?.name ?? "",
     });
     beacon("cart", p.id);
+    flyToBag(document.querySelector<HTMLElement>(".pd .stage img, .pd .stage") ?? null, p.gallery[0]?.thumb ?? "");
   }
 
   useEffect(() => {

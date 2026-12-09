@@ -1,4 +1,5 @@
 import { asc, eq } from "drizzle-orm";
+import { PageStage } from "@/components/shop/PageStage";
 import { getDb, schema } from "@/lib/db";
 import { getMediaMap, imageUrl, srcSet } from "@/lib/media";
 
@@ -10,8 +11,9 @@ export default async function Lookbook() {
   const looks = await db.select().from(schema.looks).where(eq(schema.looks.status, "published")).orderBy(asc(schema.looks.sort), asc(schema.looks.id));
   const m = await getMediaMap(looks.map((l) => l.images[0]?.mediaId));
   return (
+    <>
+    <PageStage title="لوک‌بوک" kicker="Lookbook" sub="داستان هر کالکشن، در قاب" />
     <div className="w band">
-      <h1 className="page-title">لوک‌بوک</h1>
       <div className="looks">
         {looks.map((l) => {
           const c = m.get(l.images[0]?.mediaId ?? 0);
@@ -26,5 +28,6 @@ export default async function Lookbook() {
       </div>
       {!looks.length && <p className="empty">لوک‌بوک کالکشن به‌زودی.</p>}
     </div>
+    </>
   );
 }

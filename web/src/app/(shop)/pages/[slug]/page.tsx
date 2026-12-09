@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { PageStage } from "@/components/shop/PageStage";
 import { and, eq } from "drizzle-orm";
 import { getAdmin } from "@/lib/auth";
 import { getDb, schema } from "@/lib/db";
@@ -26,9 +27,10 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   if (!p) notFound();
   const [store, shop] = await Promise.all([getSetting("store"), getSetting("shop")]);
   return (
+    <>
+    <PageStage title={p.title} />
     <div className="w band">
       {p.status !== "published" && <p className="note">پیش‌نویس — فقط مدیر این صفحه را می‌بیند.</p>}
-      <h1 className="page-title">{p.title}</h1>
       <div className="prose" dangerouslySetInnerHTML={{ __html: cleanHtml(p.content) }} />
       {slug === "size-guide" && (
         <div className="scroll" style={{ maxWidth: 640, marginTop: 24 }}>
@@ -46,5 +48,6 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         </div>
       )}
     </div>
+    </>
   );
 }

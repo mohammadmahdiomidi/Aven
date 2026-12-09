@@ -1,6 +1,7 @@
 import { filterFacets, getCategories, listProducts } from "@/lib/catalog";
 import { logSearch } from "@/lib/search";
 import { getSetting } from "@/lib/settings";
+import { PageStage } from "./PageStage";
 import { ProductGrid } from "./ProductCard";
 
 type SP = { sort?: string; size?: string; q?: string; view?: string; occ?: string; color?: string; fabric?: string; price?: string };
@@ -33,9 +34,11 @@ export async function Listing({ category, sp, title, banner }: { category?: stri
     const s = u.toString();
     return s ? `?${s}` : "";
   };
+  const heading = sp.q ? `نتیجهٔ جست‌وجو برای «${sp.q}»` : sp.view === "private" ? (await getSetting("privateSale")).label : occ || title;
   return (
+    <>
+    {banner ?? <PageStage title={heading} kicker={occ ? "Occasion" : sp.q ? "Search" : "Collection"} sub={`${items.length.toLocaleString("fa-IR")} قطعه`} />}
     <div className="w band">
-      {banner ?? <h1 className="page-title">{sp.q ? `نتیجهٔ جست‌وجو برای «${sp.q}»` : sp.view === "private" ? (await getSetting("privateSale")).label : title}</h1>}
       <div className="filters">
         <div className="chips">
           <a className="chip" href={`/shop${qs({ q: undefined })}`} aria-current={!category && sp.sort !== "new" ? "true" : "false"}>همه</a>
@@ -132,6 +135,7 @@ export async function Listing({ category, sp, title, banner }: { category?: stri
         <p className="empty">محصولی با این مشخصات پیدا نشد. <a href="/shop">همهٔ محصولات</a></p>
       )}
     </div>
+    </>
   );
 }
 

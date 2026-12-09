@@ -7,10 +7,38 @@ import { useStore } from "./Store";
 const fa = (n: number) => n.toLocaleString("fa-IR");
 const toman = (n: number) => `${fa(n)} تومان`;
 
+/** انیمیشن «پرواز به سبد»: تصویر کوچک محصول با قوس به آیکون سبد می‌رود و آیکون می‌تپد. */
+export function flyToBag(from: HTMLElement | null, src: string) {
+  const bag = document.querySelector<HTMLElement>(".bag-btn");
+  if (!from || !bag || document.documentElement.dataset.motion === "off" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const a = from.getBoundingClientRect();
+  const b = bag.getBoundingClientRect();
+  const size = Math.min(120, a.width * 0.4);
+  const el = document.createElement("div");
+  el.className = "fly";
+  if (src) el.style.backgroundImage = `url("${src}")`;
+  el.style.cssText += `left:${a.left + a.width / 2 - size / 2}px;top:${a.top + a.height / 2 - size / 2}px;width:${size}px;height:${size * 1.25}px`;
+  document.body.appendChild(el);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+  const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  const anim = el.animate(
+    [
+      { transform: "translate(0,0) scale(1)", opacity: 1 },
+      { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 120}px) scale(.55) rotate(-8deg)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.12)`, opacity: 0.3 },
+    ],
+    { duration: 900, easing: "cubic-bezier(.5,0,.2,1)" },
+  );
+  anim.onfinish = () => {
+    el.remove();
+    bag.animate([{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(1)" }], { duration: 420, easing: "ease-out" });
+  };
+}
+
 export function CartButton() {
   const { count, setDrawer } = useStore();
   return (
-    <button className="ib" type="button" onClick={() => setDrawer(true)} aria-label="سبد خرید">
+    <button className="ib bag-btn" type="button" onClick={() => setDrawer(true)} aria-label="سبد خرید">
       <Icon name="bag" />
       {count > 0 && <b>{fa(count)}</b>}
     </button>
@@ -183,7 +211,7 @@ export function Motion({ level = "full" }: { level?: "full" | "subtle" | "off" }
     );
     document
       .querySelectorAll<HTMLElement>(
-        ".sh, .cats .cat, .grid > .pc, .edit .fig, .edit .tx, .svc > div, .news .w > div, .cat-banner, .related, .look-card, .look-fig, .reviews, .occ li, .story-tx, .rv-home li, .ig li, .page-title",
+        ".sh, .cats .cat, .grid > .pc, .edit .fig, .edit .tx, .svc > div, .news .w > div, .cat-banner, .related, .look-card, .look-fig, .reviews, .occ li, .story-tx, .rv-home li, .ig li, .page-title, .post-card, .trust-grid > div, .cards3 > .card, .prose > *, .details-strip, .foot .cols > div",
       )
       .forEach((el, i) => {
         if (el.getBoundingClientRect().top > window.innerHeight) {
@@ -214,6 +242,40 @@ export function Motion({ level = "full" }: { level?: "full" | "subtle" | "off" }
     window.addEventListener("scroll", onScroll, { passive: true });
     cleanups.push(() => window.removeEventListener("scroll", onScroll));
 
+    // نوار طلایی پیشرفت خواندن در صفحه‌های متنی و ژورنال
+    const prose = document.querySelector<HTMLElement>(".prose, .post-body");
+    if (prose) {
+      const bar = document.createElement("div");
+      bar.className = "read-bar";
+      document.body.appendChild(bar);
+      const upd = () => {
+        const r = prose.getBoundingClientRect();
+        const k = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - window.innerHeight * 0.6)));
+        bar.style.transform = `scaleX(${k.toFixed(3)})`;
+      };
+      upd();
+      window.addEventListener("scroll", upd, { passive: true });
+      cleanups.push(() => {
+        window.removeEventListener("scroll", upd);
+        bar.remove();
+      });
+    }
+
+    // لوک‌بوک: عمق (عکس‌ها آهسته‌تر از صفحه حرکت می‌کنند)
+    const depth = [...document.querySelectorAll<HTMLElement>(".look-card .fig img, .look-fig img")];
+    if (depth.length && window.innerWidth > 820) {
+      const upd = () =>
+        depth.forEach((img) => {
+          const r = img.parentElement!.getBoundingClientRect();
+          if (r.bottom < 0 || r.top > window.innerHeight) return;
+          const k = (r.top + r.height / 2 - window.innerHeight / 2) / window.innerHeight;
+          img.style.transform = `translate3d(0,${(k * -40).toFixed(1)}px,0) scale(1.1)`;
+        });
+      upd();
+      window.addEventListener("scroll", upd, { passive: true });
+      cleanups.push(() => window.removeEventListener("scroll", upd));
+    }
+
     if (level === "full" && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
       // اسکرول نرم (فقط دسکتاپ)
       let lenis: { raf: (t: number) => void; destroy: () => void } | null = null;
@@ -241,7 +303,7 @@ export function Motion({ level = "full" }: { level?: "full" | "subtle" | "off" }
       // کارت محصول و عکس محصول: چرخش سه‌بعدی نرم با نشانگر؛ دکمه‌ها: کشش مغناطیسی
       const onMove = (e: PointerEvent) => {
         const t = e.target as HTMLElement;
-        const card = t.closest<HTMLElement>(".pc .ph, .tilt");
+        const card = t.closest<HTMLElement>(".pc .ph, .tilt, .post-card .fig, .look-card .fig, .occ a, .rv-home li");
         if (card) {
           const r = card.getBoundingClientRect();
           const x = (e.clientX - r.left) / r.width - 0.5;
@@ -259,7 +321,7 @@ export function Motion({ level = "full" }: { level?: "full" | "subtle" | "off" }
       };
       const onOut = (e: PointerEvent) => {
         const t = e.target as HTMLElement;
-        const card = t.closest<HTMLElement>(".pc .ph, .tilt");
+        const card = t.closest<HTMLElement>(".pc .ph, .tilt, .post-card .fig, .look-card .fig, .occ a, .rv-home li");
         if (card && !card.contains(e.relatedTarget as Node)) {
           card.style.transform = "";
           card.classList.remove("tilting");

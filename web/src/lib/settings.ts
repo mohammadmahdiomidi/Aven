@@ -24,7 +24,7 @@ export const DEFAULTS = {
     consultUrl: "",
     footerTagline: "Quiet luxury, timeless form.",
     trustHtml: "", // کد نماد اینماد/ساماندهی (فقط مالک)
-    motion: "full" as "full" | "subtle" | "off", // انیمیشن‌ها: کامل (اسکرول نرم، کارت سه‌بعدی، ورود) | ملایم | خاموش
+    motion: "subtle" as "full" | "subtle" | "off", // انیمیشن‌ها: کامل (اسکرول نرم، کارت سه‌بعدی، ورود) | ملایم | خاموش
     comingSoon: true, // تا روز راه‌اندازی فقط مدیر سایت را می‌بیند
   },
   announcement: { enabled: true, text: "ارسال رایگان برای سفارش‌های بالای ۳۰ میلیون تومان، در جعبهٔ هدیهٔ Aven" },
@@ -34,13 +34,13 @@ export const DEFAULTS = {
     heroText: "کالکشن زمستان ۱۴۰۵؛ لباس‌های مجلسی و روزمره از ساتن، کرپ و ابریشم، در تعداد محدود.",
     heroImageId: null as number | null,
     heroVideoId: null as number | null,
-    heroArt: "editorial", // editorial | 3d | arch | monogram | silk | form
+    heroArt: "arch", // arch | monogram | silk | form
     heroPrimary: { label: "دیدن کالکشن", href: "/shop?sort=new" },
     heroSecondary: { label: "لباس‌های مجلسی", href: "/c/party" },
     showCategories: true,
     newTitle: "جدیدترین‌ها",
     newCount: 4,
-    newStyle: "rail" as "rail" | "grid", // جدیدترین‌ها: رگال آویزان یا شبکهٔ کارت
+    newStyle: "grid" as "rail" | "grid", // جدیدترین‌ها: رگال آویزان یا شبکهٔ کارت
     giftTitle: "هر سفارش، یک هدیه",
     giftText:
       "لباس شما در کاغذ کادوی Aven پیچیده می‌شود، با برچسب پلمب بسته می‌شود و در جعبهٔ مشکی با روبان شامپاینی و کارت دست‌نویس به دستتان می‌رسد.",

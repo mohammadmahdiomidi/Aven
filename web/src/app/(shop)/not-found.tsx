@@ -1,10 +1,9 @@
 import { HeroArt } from "@/components/shop/Art";
-import { Hero3DView } from "@/components/shop/Hero3D";
 
 export default function NotFound() {
   return (
     <section className="nf">
-      <div className="nf-3d"><Hero3DView><HeroArt name="arch" /></Hero3DView></div>
+      <div className="nf-3d"><HeroArt name="arch" /></div>
       <div className="nf-tx">
         <span className="kick">404</span>
         <h1>این صفحه پیدا نشد</h1>

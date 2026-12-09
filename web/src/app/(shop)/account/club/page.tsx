@@ -3,7 +3,6 @@ import { toman } from "@/lib/format";
 import { customerTier } from "@/lib/orders";
 import { AccountShell } from "../shell";
 import { TierCard } from "../tier";
-import { Hero3DView } from "@/components/shop/Hero3D";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +13,6 @@ export default async function Club() {
     <AccountShell path="/account/club" title="باشگاه Aven">
       {t && (
         <>
-          <div className="club-3d"><Hero3DView kind="card" label={`${t.cur.nameEn} member`} sub={c?.name || ""} /></div>
           <TierCard t={t} />
           <div className="cards3">
             {t.tiers.map((x) => (

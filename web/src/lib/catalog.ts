@@ -136,7 +136,7 @@ export async function listProducts(opts: ListOpts = {}): Promise<CardProduct[]> 
       imageSet: srcSet(img),
       hoverImage: imageUrl(hover, 800),
       badge: !inStock ? "ناموجود" : isExclusive(r) ? privateLabel : r.compareAtPrice && r.compareAtPrice > r.price ? "فروش ویژه" : isNew ? "جدید" : "",
-      mediaLabel: r.spin.length >= 2 || r.modelId ? "۳۶۰°" : r.videoId ? "فیلم" : "",
+      mediaLabel: r.spin.length >= 2 ? "۳۶۰°" : r.videoId ? "فیلم" : "",
       inStock,
       colors: allColors
         .filter((c) => live.some((v) => v.productId === r.id && v.colorId === c.id))

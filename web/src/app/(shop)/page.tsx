@@ -3,8 +3,7 @@ import { getMediaMap, imageUrl, mediaUrl, srcSet } from "@/lib/media";
 import { getSetting } from "@/lib/settings";
 import { CatIcon, Icon } from "@/components/Icons";
 import { Newsletter } from "@/components/shop/Client";
-import { GiftArt, HeroArt } from "@/components/shop/Art";
-import { Hero3DView } from "@/components/shop/Hero3D";
+import { GiftArt, HERO_ARTS, HeroArt } from "@/components/shop/Art";
 import { ProductGrid } from "@/components/shop/ProductCard";
 import { Rail } from "@/components/shop/Rail";
 import { featuredReviews } from "@/lib/reviews";
@@ -37,38 +36,10 @@ export default async function Home() {
   const heroVid = home.heroVideoId ? media.get(home.heroVideoId) : undefined;
   const giftImg = home.giftImageId ? media.get(home.giftImageId) : undefined;
 
-  const editorial = home.heroArt === "editorial" && !heroVid && !heroImg;
-  // تیتر دوتکه: خط اول/دوم؛ اگر تیتر یک‌خطی است از وسط کلمه‌ها نصف می‌شود
-  const titleLines = home.heroTitle.split("\n").map((x) => x.trim()).filter(Boolean);
-  const words = home.heroTitle.replace(/\s+/g, " ").trim().split(" ");
-  const [line1, line2] = titleLines.length >= 2 ? [titleLines[0], titleLines.slice(1).join(" ")] : [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")];
+  // طرح‌های سه‌بعدی کنار گذاشته شد؛ مقدار قدیمی ذخیره‌شده (3d/editorial) = طاق بوتیک
+  const heroArt = (HERO_ARTS as readonly string[]).includes(home.heroArt) ? home.heroArt : "arch";
   return (
     <>
-      {editorial ? (
-        <section className="hero-ed">
-          <div className="he-bg" aria-hidden="true">Aven</div>
-          <div className="he-3d">
-            <Hero3DView kind="garment" garment={{ cycle: true }} caption>
-              <HeroArt name="arch" />
-            </Hero3DView>
-          </div>
-          <div className="w he-grid">
-            <span className="he-k1">// {home.storyKicker || "Aven Collection"}</span>
-            <span className="he-k2" dir="ltr">Haute · Limited · Handmade</span>
-            <h1 className="he-h">
-              <span className="l1">{line1}</span>
-              {line2 && <span className="l2">{line2}</span>}
-            </h1>
-            {home.heroTagline && <span className="he-tag" dir="ltr">{home.heroTagline}</span>}
-            <p className="he-txt">{home.heroText}</p>
-            <div className="btns he-btns">
-              {home.heroPrimary.label && <a className="btn iv" href={home.heroPrimary.href}>{home.heroPrimary.label}</a>}
-              {home.heroSecondary.label && <a className="btn ghost-iv" href={home.heroSecondary.href}>{home.heroSecondary.label}</a>}
-            </div>
-            <a className="he-down" href="#after-hero" aria-label="ادامهٔ صفحه"><span /></a>
-          </div>
-        </section>
-      ) : (
       <section className="hero">
         <div className="w">
           <div className="tx">
@@ -81,25 +52,17 @@ export default async function Home() {
             </div>
           </div>
           <div className="fig">
-            {(heroVid || heroImg || home.heroArt === "form") && <div className="ribbon" aria-hidden="true" />}
+            {(heroVid || heroImg || heroArt === "form") && <div className="ribbon" aria-hidden="true" />}
             {heroVid ? (
               <video src={mediaUrl(heroVid.path)} poster={heroImg ? imageUrl(heroImg, 1200) : undefined} autoPlay muted loop playsInline aria-hidden="true" />
             ) : heroImg ? (
               <img src={imageUrl(heroImg, 1600)} alt="" fetchPriority="high" />
             ) : (
-              home.heroArt === "3d" ? (
-                <Hero3DView>
-                  <HeroArt name="arch" />
-                </Hero3DView>
-              ) : (
-                <HeroArt name={home.heroArt} />
-              )
+              <HeroArt name={heroArt} />
             )}
           </div>
         </div>
       </section>
-      )}
-      <span id="after-hero" />
 
       {home.showCategories && cats.length > 0 && (
         <section className="band">

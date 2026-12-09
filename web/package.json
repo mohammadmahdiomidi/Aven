@@ -1,6 +1,6 @@
 {
   "name": "aven-web",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "description": "Aven Collection - custom storefront and admin panel (Next.js + PostgreSQL)",
   "scripts": {
@@ -34,7 +34,6 @@
     "sanitize-html": "2.18.2",
     "server-only": "0.0.1",
     "sharp": "0.35.5",
-    "three": "^0.187.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -45,7 +44,6 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@types/sanitize-html": "2.16.2",
-    "@types/three": "^0.187.0",
     "drizzle-kit": "0.31.11",
     "typescript": "5.9.3",
     "vitest": "4.0.18"

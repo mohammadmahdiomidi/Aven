@@ -1,11 +1,10 @@
 "use client";
 /**
- * صفحهٔ محصول (بخش تعاملی): عکس‌ها | ۳۶۰° | سه‌بعدی | فیلم، انتخاب سایز و رنگ، افزودن به سبد،
+ * صفحهٔ محصول (بخش تعاملی): عکس‌ها | ۳۶۰° | فیلم، انتخاب سایز و رنگ، افزودن به سبد،
  * «موجود شد، خبرم کن»، نوار خرید ثابت در موبایل.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { WishButton, beacon, flyToBag } from "./Client";
-import { Hero3DView } from "./Hero3D";
 import { useStore } from "./Store";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
@@ -40,7 +39,7 @@ export type PV = {
   measurements: import("@/lib/db/schema").Measure[];
 };
 
-type Tab = "photos" | "spin" | "model" | "video" | "look";
+type Tab = "photos" | "spin" | "video";
 
 export const MEASURE_COLS: [keyof Omit<import("@/lib/db/schema").Measure, "size">, string][] = [
   ["length", "قد لباس"],
@@ -86,8 +85,6 @@ export function ProductView({
 
   const tabs: [Tab, string][] = [["photos", "عکس‌ها"]];
   if (p.spinFrames.length >= 2) tabs.push(["spin", "۳۶۰°"]);
-  if (p.model) tabs.push(["model", "سه‌بعدی"]);
-  else if (p.look3d) tabs.push(["look", "سه‌بعدی"]);
   if (p.video) tabs.push(["video", "فیلم"]);
 
   const needSize = p.hasSizes && p.sizes.length > 0;
@@ -139,15 +136,6 @@ export function ProductView({
     return () => io.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (tab === "model" && !customElements.get("model-viewer") && !document.getElementById("mv-js")) {
-      const s = document.createElement("script");
-      s.id = "mv-js";
-      s.src = "/vendor/model-viewer-4.4.0.min.js";
-      document.head.appendChild(s);
-    }
-  }, [tab]);
-
   const cur = p.gallery[img];
 
   return (
@@ -163,7 +151,7 @@ export function ProductView({
           </div>
         )}
         {tab === "photos" && (
-          <div className="gal">
+          <div className={`gal${p.gallery.length > 1 ? "" : " one"}`}>
             {p.gallery.length > 1 && (
               <div className="thumbs">
                 {p.gallery.map((g, i) => (
@@ -173,7 +161,7 @@ export function ProductView({
                 ))}
               </div>
             )}
-            <div className="stage tilt">
+            <div className="stage">
               {cur ? (
                 <a href={cur.src} target="_blank" rel="noopener" className="zoom" aria-label="نمایش بزرگ عکس">
                   <img src={cur.src} srcSet={cur.srcSet || undefined} sizes="(max-width:820px) 100vw, 55vw" alt={cur.alt} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
@@ -183,40 +171,6 @@ export function ProductView({
           </div>
         )}
         {tab === "spin" && <Spin frames={p.spinFrames} name={p.name} />}
-        {tab === "model" && (
-          <div className="stage">
-            <model-viewer
-              src={p.model}
-              ios-src={p.modelIos || undefined}
-              poster={p.gallery[0]?.src}
-              alt={p.name}
-              camera-controls=""
-              touch-action="pan-y"
-              auto-rotate=""
-              auto-rotate-delay="1500"
-              rotation-per-second="18deg"
-              shadow-intensity="0.8"
-              environment-image="neutral"
-              ar=""
-              ar-modes="webxr scene-viewer quick-look"
-            >
-              <button slot="ar-button" className="ar-btn">مشاهده در اتاق شما</button>
-            </model-viewer>
-          </div>
-        )}
-        {tab === "look" && (
-          <div className="stage look3d">
-            <Hero3DView
-              kind="garment"
-              garment={{
-                style: (p.look3d.split(":")[0] || "vest") as "vest" | "peplum" | "jacket",
-                kind: (p.look3d.split(":")[1] || "tweed") as "tweed" | "crepe" | "sequin",
-                hex: (p.colors.find((c) => c.id === color) ?? p.colors[0])?.hex ?? "#CFC2AA",
-              }}
-            />
-            <span className="look3d-hint">با حرکت انگشت یا نشانگر بچرخانید · رنگ را از کنار انتخاب کنید</span>
-          </div>
-        )}
         {tab === "video" && (
           <div className="stage">
             <video src={p.video} poster={p.gallery[0]?.src} autoPlay muted loop playsInline controls controlsList="nodownload" aria-label={`فیلم ${p.name}`} />

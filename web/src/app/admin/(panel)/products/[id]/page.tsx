@@ -69,15 +69,6 @@ export default async function ProductEdit({ params, searchParams }: { params: Pr
                 <label className="f">جنس پارچه (کوتاه)<input className="in" name="fabric" defaultValue={p?.fabric} placeholder="ساتن ابریشم" /><span className="h">کنار قیمت و در فیلتر «جنس»</span></label>
                 <label className="f">فرم و حس پوشیدن<input className="in" name="fit" defaultValue={p?.fit} placeholder="خوش‌فرم، کمی آزاد در کمر" /></label>
               </div>
-              <label className="f">نمای سه‌بعدی (بدون فایل؛ رنگ از رنگ‌های محصول)
-                <select className="in" name="look3d" defaultValue={p?.look3d ?? ""}>
-                  <option value="">ندارد</option>
-                  {[["vest", "جلیقه پپلوم"], ["peplum", "کت/تاپ پپلوم آستین پفی"], ["jacket", "کت آستین‌بلند"]].flatMap(([sv, sl]) =>
-                    [["tweed", "تویید"], ["crepe", "کرپ"], ["sequin", "تویید پولکی"]].map(([fv, fl]) => <option key={`${sv}:${fv}`} value={`${sv}:${fv}`}>{`${sl} — ${fl}`}</option>),
-                  )}
-                </select>
-                <span className="h">اگر مدل GLB بگذارید، آن نشان داده می‌شود</span>
-              </label>
               <label className="f">تولید محدود (تعداد کل دوخته‌شده)<input className="in ltr" name="edition" inputMode="numeric" defaultValue={p?.edition ?? ""} placeholder="مثلاً 20" /><span className="h">اگر پر شود: «تولید محدود: ۲۰ عدد» در صفحهٔ محصول. خالی = نمایش نده.</span></label>
               {shop.occasions.length > 0 && (
                 <div className="f">مناسبت‌ها
@@ -95,15 +86,11 @@ export default async function ProductEdit({ params, searchParams }: { params: Pr
               </div>
             </div>
             <div className="box" style={{ display: "grid", gap: 14 }}>
-              <h2 style={{ margin: 0 }}>نمایش ۳۶۰°، فیلم و سه‌بعدی (اختیاری)</h2>
+              <h2 style={{ margin: 0 }}>نمایش ۳۶۰° و فیلم (اختیاری)</h2>
               <div className="f">فریم‌های چرخش ۳۶۰° <span className="h">۲۴ تا ۷۲ عکس از دور لباس؛ به ترتیب نام فایل مرتب می‌شوند (01.jpg، 02.jpg، …)</span>
                 <MediaMulti name="spin" initial={list(p?.spin ?? [])} sortByName label="افزودن فریم‌ها" />
               </div>
               <div className="f">فیلم کوتاه (۱۰ تا ۱۵ ثانیه، MP4، بی‌صدا)<MediaSingle name="videoId" initial={item(p?.videoId ? m.get(p.videoId) : undefined)} accept="video/mp4,video/webm" label="انتخاب فیلم" /></div>
-              <div className="g2">
-                <div className="f">مدل سه‌بعدی (GLB)<MediaSingle name="modelId" initial={item(p?.modelId ? m.get(p.modelId) : undefined)} accept=".glb" label="انتخاب GLB" /></div>
-                <div className="f">مدل آیفون برای «دیدن در اتاق» (USDZ، اختیاری)<MediaSingle name="modelIosId" initial={item(p?.modelIosId ? m.get(p.modelIosId) : undefined)} accept=".usdz" label="انتخاب USDZ" /></div>
-              </div>
             </div>
             <div className="box">
               <h2>سایز، رنگ و موجودی</h2>

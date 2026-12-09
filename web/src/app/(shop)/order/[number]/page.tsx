@@ -6,7 +6,6 @@ import { jdatetime, ORDER_STATUS, toman } from "@/lib/format";
 import { getSetting } from "@/lib/settings";
 import { OfficialInvoice } from "./official";
 import { ClearPaidCart } from "@/components/shop/Client";
-import { Hero3DView } from "@/components/shop/Hero3D";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "سفارش", robots: { index: false } };
@@ -30,7 +29,6 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         {paid ? (
           <>
             <ClearPaidCart />
-            <div className="order-3d"><Hero3DView kind="giftbox" /></div>
             <h1 style={{ fontSize: 30 }}>سفارش شما ثبت شد</h1>
             <p className="muted">کد سفارش <b className="ltr">{o.number}</b>. پیامک پیگیری برایتان ارسال می‌شود.</p>
           </>

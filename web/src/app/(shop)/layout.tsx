@@ -2,14 +2,13 @@ import "@/styles/shop.css";
 import { getAdmin } from "@/lib/auth";
 import { getSetting } from "@/lib/settings";
 import { Icon, Logo } from "@/components/Icons";
-import { CartButton, CartDrawer, Countdown, HelpButton, Intro, Motion, SearchToggle, Track } from "@/components/shop/Client";
+import { CartButton, CartDrawer, Countdown, HelpButton, Motion, SearchToggle, Track } from "@/components/shop/Client";
 import { and, eq, gt, isNotNull } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { StoreProvider } from "@/components/shop/Store";
 import { JsonLd } from "@/components/JsonLd";
 import { SocialIcons, socialLinks } from "@/components/shop/Social";
 import { HeroArt } from "@/components/shop/Art";
-import { Hero3DView } from "@/components/shop/Hero3D";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   const [store, ann, menu, shop] = await Promise.all([getSetting("store"), getSetting("announcement"), getSetting("menu"), getSetting("shop")]);
@@ -85,7 +84,6 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       )}
       <CartDrawer />
       <Motion level={store.motion} />
-      <Intro />
       <Track />
       <JsonLd
         data={[
@@ -116,7 +114,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
 function ComingSoon() {
   return (
     <main className="soon">
-      <div className="soon-3d"><Hero3DView><HeroArt name="arch" /></Hero3DView></div>
+      <div className="soon-3d"><HeroArt name="arch" /></div>
       <div className="soon-tx">
         <p className="en" dir="ltr">Sewn with love, worn with confidence.</p>
         <p className="soon-s">به‌زودی</p>

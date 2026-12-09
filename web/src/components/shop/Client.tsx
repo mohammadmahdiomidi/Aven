@@ -300,19 +300,9 @@ export function Motion({ level = "full" }: { level?: "full" | "subtle" | "off" }
         lenis?.destroy();
       });
 
-      // کارت محصول و عکس محصول: چرخش سه‌بعدی نرم با نشانگر؛ دکمه‌ها: کشش مغناطیسی
+      // دکمه‌ها: کشش ملایم به سمت نشانگر
       const onMove = (e: PointerEvent) => {
         const t = e.target as HTMLElement;
-        const card = t.closest<HTMLElement>(".pc .ph, .tilt, .post-card .fig, .look-card .fig, .occ a, .rv-home li");
-        if (card) {
-          const r = card.getBoundingClientRect();
-          const x = (e.clientX - r.left) / r.width - 0.5;
-          const y = (e.clientY - r.top) / r.height - 0.5;
-          card.style.transform = `perspective(900px) rotateY(${(x * 7).toFixed(2)}deg) rotateX(${(-y * 7).toFixed(2)}deg) translateZ(0)`;
-          card.style.setProperty("--gx", `${((x + 0.5) * 100).toFixed(1)}%`);
-          card.style.setProperty("--gy", `${((y + 0.5) * 100).toFixed(1)}%`);
-          card.classList.add("tilting");
-        }
         const btn = t.closest<HTMLElement>(".btn:not(.full)");
         if (btn) {
           const r = btn.getBoundingClientRect();
@@ -321,11 +311,6 @@ export function Motion({ level = "full" }: { level?: "full" | "subtle" | "off" }
       };
       const onOut = (e: PointerEvent) => {
         const t = e.target as HTMLElement;
-        const card = t.closest<HTMLElement>(".pc .ph, .tilt, .post-card .fig, .look-card .fig, .occ a, .rv-home li");
-        if (card && !card.contains(e.relatedTarget as Node)) {
-          card.style.transform = "";
-          card.classList.remove("tilting");
-        }
         const btn = t.closest<HTMLElement>(".btn");
         if (btn && !btn.contains(e.relatedTarget as Node)) btn.style.transform = "";
       };
@@ -339,34 +324,6 @@ export function Motion({ level = "full" }: { level?: "full" | "subtle" | "off" }
     return () => cleanups.forEach((f) => f());
   }, [level]);
   return null;
-}
-
-/** ورود سینمایی: اولین بار در هر نشست، پردهٔ مشکی با لوگوی طلایی کنار می‌رود (فقط CSS؛ بدون مکث بارگذاری). */
-export function Intro() {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    // فقط صفحهٔ اول؛ کسی که از اینستاگرام مستقیم به محصول می‌آید منتظر نمی‌ماند
-    if (window.location.pathname !== "/" || document.documentElement.dataset.motion !== "full" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    try {
-      if (sessionStorage.getItem("aven-intro")) return;
-      sessionStorage.setItem("aven-intro", "1");
-    } catch {
-      return;
-    }
-    setShow(true);
-    const t = window.setTimeout(() => setShow(false), 2300);
-    return () => window.clearTimeout(t);
-  }, []);
-  if (!show) return null;
-  return (
-    <div className="intro" aria-hidden="true" onClick={() => setShow(false)}>
-      <div className="intro-in">
-        <span className="lg">Aven</span>
-        <span className="ln" />
-        <span className="lc">COLLECTION</span>
-      </div>
-    </div>
-  );
 }
 
 /** منبع ورود، کد دعوت و آمار بازدید. روی همهٔ صفحه‌های فروشگاه. */

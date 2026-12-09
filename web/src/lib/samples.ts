@@ -1,6 +1,6 @@
 /**
- * محصولات نمونهٔ Aven (پنل › محصولات › «افزودن محصولات نمونه»): شش قطعهٔ دوخت با همهٔ جزئیات،
- * عکس‌های رندر سه‌بعدی (public/samples) و نمای سه‌بعدی. هر وقت عکس واقعی آمد، عکس‌ها را عوض یا محصول را حذف کنید.
+ * محصولات نمونهٔ Aven (پنل › محصولات › «افزودن محصولات نمونه»): شش قطعهٔ دوخت با عکس‌های خود برند
+ * (public/samples/photo-*) و همهٔ جزئیات. عکس‌های بیشتر و فریم‌های ۳۶۰° را از پنل اضافه کنید.
  */
 import "server-only";
 import fs from "node:fs/promises";
@@ -30,12 +30,12 @@ export const SAMPLES = [
   {
     slug: "sadaf-tweed-vest",
     photo: "sadaf",
-    img: "sadaf",
+    img: "",
     name: "جلیقهٔ تویید «صدف»",
     price: 6_900_000,
     compareAt: null as number | null,
     colors: ["cream", "black"],
-    look3d: "vest:tweed",
+    look3d: "",
     fabric: "تویید پنبه‌ای",
     fit: "جذب در کمر، دامن پپلوم با چاک جلو",
     edition: 30,
@@ -47,12 +47,12 @@ export const SAMPLES = [
   {
     slug: "yaghoot-peplum-tweed",
     photo: "yaghoot",
-    img: "", // رندر سه‌بعدی رنگ را دقیق نشان نمی‌داد؛ نمای سه‌بعدی در زبانهٔ «سه‌بعدی» هست
+    img: "",
     name: "کت پپلوم تویید «یاقوت»",
     price: 9_400_000,
     compareAt: null,
     colors: ["wine", "black"],
-    look3d: "peplum:tweed",
+    look3d: "",
     fabric: "تویید پشمی با رگهٔ طلایی",
     fit: "یقهٔ ایستاده، آستین پفی، کمربند هم‌جنس",
     edition: 20,
@@ -64,12 +64,12 @@ export const SAMPLES = [
   {
     slug: "setareh-sequin-tweed-jacket",
     photo: "setareh",
-    img: "setareh",
+    img: "",
     name: "کت تویید پولکی «ستاره»",
     price: 12_800_000,
     compareAt: null,
     colors: ["navy"],
-    look3d: "jacket:sequin",
+    look3d: "",
     fabric: "تویید پولکی",
     fit: "خوش‌فرم با کمربند، یقهٔ گرد بی‌یقه",
     edition: 15,
@@ -81,12 +81,12 @@ export const SAMPLES = [
   {
     slug: "shab-crepe-peplum",
     photo: "shab",
-    img: "shab",
+    img: "",
     name: "کت پپلوم کرپ «شب»",
     price: 8_600_000,
     compareAt: 9_900_000,
     colors: ["black", "ivory"],
-    look3d: "peplum:crepe",
+    look3d: "",
     fabric: "کرپ ضخیم",
     fit: "جذب، دکمه‌های روکش‌دار، پپلوم با چاک",
     edition: null as number | null,
@@ -98,12 +98,12 @@ export const SAMPLES = [
   {
     slug: "roz-crepe-vest",
     photo: "roz",
-    img: "roz",
+    img: "",
     name: "جلیقهٔ کرپ «رز»",
     price: 5_900_000,
     compareAt: null,
     colors: ["pink", "ivory"],
-    look3d: "vest:crepe",
+    look3d: "",
     fabric: "کرپ سبک",
     fit: "بلند تا زیر باسن، چاک جلو",
     edition: 40,
@@ -113,23 +113,6 @@ export const SAMPLES = [
     m: measure(82, 66, 62, 34),
   },
   {
-    slug: "mahtab-tweed-jacket",
-    photo: "",
-    img: "mahtab",
-    name: "کت تویید «مهتاب»",
-    price: 11_500_000,
-    compareAt: null,
-    colors: ["cream", "wine"],
-    look3d: "jacket:tweed",
-    fabric: "تویید پنبه‌ای کرم",
-    fit: "راسته با کمربند، آستین بلند",
-    edition: 25,
-    occasions: ["روزمرهٔ شیک", "شام رسمی"],
-    short: "کت تویید کرم با چهار دکمهٔ طلایی، درِ جیب و کمربند.",
-    desc: "<p>تویید کرم با رگه‌های قهوه‌ای و طلایی، یقهٔ گرد، دو درِ جیب سینه و کمربند. با شلوار مشکی یا جین روشن.</p>",
-    m: measure(86, 70, 58, 37, 58),
-  },
-  {
     slug: "negar-black-jacket",
     photo: "shab-gold",
     img: "",
@@ -137,7 +120,7 @@ export const SAMPLES = [
     price: 8_900_000,
     compareAt: null,
     colors: ["black"],
-    look3d: "peplum:crepe",
+    look3d: "",
     fabric: "کرپ ضخیم مشکی",
     fit: "جذب با پپلوم کوتاه، آستین کوتاه، یقهٔ گرد",
     edition: 25,

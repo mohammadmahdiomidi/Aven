@@ -2,12 +2,11 @@
 import "@/styles/shop.css";
 import { Logo } from "@/components/Icons";
 import { HeroArt } from "@/components/shop/Art";
-import { Hero3DView } from "@/components/shop/Hero3D";
 
 export default function NotFound() {
   return (
     <section className="nf nf-root">
-      <div className="nf-3d"><Hero3DView><HeroArt name="arch" /></Hero3DView></div>
+      <div className="nf-3d"><HeroArt name="arch" /></div>
       <div className="nf-tx">
         <div className="nf-logo"><Logo /></div>
         <span className="kick">404</span>

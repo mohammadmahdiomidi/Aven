@@ -3,6 +3,7 @@
  * - ribbon  : نوار ابریشم روان در سربرگ صفحه‌ها (فروشگاه، لوک‌بوک، ژورنال، صفحه‌های متنی…)
  * - giftbox : جعبهٔ مشکی Aven با روبان شامپاینی (پس از ثبت سفارش)
  * - card    : کارت مشکی با لبهٔ طلایی (کارت هدیه، کارت باشگاه)
+ * - gown    : پیراهن شب ساتن شامپاینی شناور که دامنش موج می‌خورد (هیروی ادیتوریال)
  * همه: رندر فقط وقتی دیده می‌شوند، واکنش نرم به نشانگر و اسکرول.
  */
 import {
@@ -31,12 +32,14 @@ import {
   SRGBColorSpace,
   Timer,
   TorusGeometry,
+  LatheGeometry,
+  CircleGeometry,
   Vector2,
   WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
-export type SceneKind = "ribbon" | "giftbox" | "card";
+export type SceneKind = "ribbon" | "giftbox" | "card" | "gown";
 export type SceneOpts = { onReady?: () => void; label?: string; sub?: string };
 
 const GOLD = "#C2A267";
@@ -271,6 +274,109 @@ export function mountScene(kind: SceneKind, host: HTMLElement, opts: SceneOpts =
       glint.position.set(Math.sin(t * 0.5) * 5, 4, 3);
     });
     fit = () => (camera.position.z = camera.aspect < 1 ? 10.5 : 8);
+  }
+
+  if (kind === "gown") {
+    camera.position.set(0, 0.1, 10);
+    // نیم‌رخ پیراهن (شعاع، ارتفاع): بالاتنهٔ دکلته، کمر باریک، دامن کلوش بلند
+    const prof: [number, number][] = [
+      [0.36, 1.58], [0.4, 1.46], [0.39, 1.34], [0.34, 1.18], [0.29, 1.0], [0.265, 0.84], [0.29, 0.64], [0.36, 0.44],
+      [0.46, 0.15], [0.6, -0.2], [0.76, -0.6], [0.93, -1.0], [1.1, -1.4], [1.26, -1.8], [1.4, -2.15], [1.44, -2.3],
+    ];
+    const pts = [];
+    // نمونه‌برداری نرم از نیم‌رخ
+    for (let i = 0; i < prof.length - 1; i++) {
+      const [r0, y0] = prof[i];
+      const [r1, y1] = prof[i + 1];
+      for (let k = 0; k < 6; k++) {
+        const f = k / 6;
+        pts.push(new Vector2(r0 + (r1 - r0) * f, y0 + (y1 - y0) * f));
+      }
+    }
+    pts.push(new Vector2(...prof[prof.length - 1]));
+    const SEG = small ? 96 : 160;
+    const geo = new LatheGeometry(pts, SEG);
+    const base = geo.attributes.position.array.slice() as Float32Array;
+    const satinGown = new MeshPhysicalMaterial({
+      color: new Color("#C9A56A"),
+      roughness: 0.34,
+      metalness: 0.42,
+      sheen: 1,
+      sheenColor: new Color("#FFF2D2"),
+      sheenRoughness: 0.3,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.25,
+      side: DoubleSide,
+    });
+    const gown = new Mesh(geo, satinGown);
+    const sash = new Mesh(new TorusGeometry(0.27, 0.022, 12, 96), gold);
+    sash.rotation.x = Math.PI / 2;
+    sash.position.y = 0.84;
+    sash.scale.setScalar(0.265 / 0.27);
+    const figure = new Group();
+    figure.add(gown, sash);
+    figure.position.y = 0.45;
+    // شال ابریشمی که از سرشانه دور پیراهن می‌پیچد و با نسیم پشت سر رها می‌شود
+    const wrap = silk(small ? 140 : 220, small ? 10 : 14, (u, v, t) => {
+      const a = -0.6 + u * Math.PI * 2.1 + t * 0.12;
+      const rad = 0.4 + u * 1.45 + Math.sin(u * 9 + t) * 0.05;
+      const y = 1.55 - u * 3.0 + Math.sin(u * 6 + t * 0.7) * 0.12;
+      const W = 0.5 + u * 0.35;
+      const tilt = 0.5 + Math.sin(u * 5 + t * 0.6) * 0.4;
+      const fold = Math.sin(v * 16 + u * 14 + t * 1.3) * 0.03;
+      return [Math.cos(a) * (rad + v * W * Math.sin(tilt) * 0.4) + fold, y + v * W * Math.cos(tilt), Math.sin(a) * (rad + v * W * Math.sin(tilt) * 0.4)];
+    });
+    (wrap.obj.material as MeshPhysicalMaterial).color = new Color("#EADBB8");
+    figure.add(wrap.obj);
+    ticks.push(wrap.tick);
+    scene.add(figure);
+    // سایهٔ نرم زیر پیراهن
+    const shadowTex = canvasTex(256, 256, (g) => {
+      const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+      grd.addColorStop(0, "rgba(0,0,0,.55)");
+      grd.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = grd;
+      g.fillRect(0, 0, 256, 256);
+    });
+    const shadow = new Mesh(new CircleGeometry(1.8, 48), new MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = -2.15;
+    scene.add(shadow);
+    const d = dust(small ? 110 : 200, [10, 7, 5]);
+    scene.add(d.obj);
+    ticks.push(d.tick);
+    const pos = geo.attributes.position as BufferAttribute;
+    ticks.push((t) => {
+      // چین‌های دامن: موج دورانی که پایین‌تر بیشتر است، با نسیم آرام و تکان نشانگر
+      for (let i = 0; i < pos.count; i++) {
+        const x = base[i * 3];
+        const y = base[i * 3 + 1];
+        const z = base[i * 3 + 2];
+        const below = Math.max(0, 0.45 - y) / 2.75; // 0 در کمر، 1 در لبه
+        if (below <= 0) {
+          // یقهٔ قلبی دکلته: لبهٔ بالا جلو کمی پایین می‌آید
+          const th0 = Math.atan2(z, x);
+          const neck = y > 1.5 ? (y - 1.5) * (0.6 * Math.max(0, Math.cos(th0 - Math.PI / 2)) ** 2) : 0;
+          pos.setXYZ(i, x, y - neck * 1.4, z);
+          continue;
+        }
+        const th = Math.atan2(z, x);
+        const fold = Math.sin(th * 11 + t * 0.9 + y * 1.6) * 0.07 + Math.sin(th * 5 - t * 0.6) * 0.05;
+        const k = 1 + fold * below * 1.6;
+        const sway = Math.sin(t * 0.7 + y * 0.8) * 0.16 * below * below + mouse.x * 0.25 * below * below;
+        pos.setXYZ(i, x * k + sway, y + Math.sin(th * 3 + t) * 0.04 * below, z * k + Math.cos(t * 0.5) * 0.08 * below * below);
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+      figure.rotation.y = t * 0.18 + mouse.x * 0.6;
+      figure.position.y = 0.45 + Math.sin(t * 0.8) * 0.06 - scroll * 0.6;
+      shadow.scale.setScalar(1 - Math.sin(t * 0.8) * 0.04);
+      camera.position.x = mouse.x * 0.3;
+      camera.position.y = -0.7 - mouse.y * 0.2;
+      camera.lookAt(0, -0.05, 0);
+      glint.position.set(Math.sin(t * 0.5) * 5, 3, 4);
+    });
+    fit = () => (camera.position.z = camera.aspect < 0.8 ? 12.5 : 11.6);
   }
 
   if (kind === "card") {

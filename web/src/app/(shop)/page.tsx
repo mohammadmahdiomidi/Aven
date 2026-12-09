@@ -6,6 +6,7 @@ import { Newsletter } from "@/components/shop/Client";
 import { GiftArt, HeroArt } from "@/components/shop/Art";
 import { Hero3DView } from "@/components/shop/Hero3D";
 import { ProductGrid } from "@/components/shop/ProductCard";
+import { Rail } from "@/components/shop/Rail";
 import { featuredReviews } from "@/lib/reviews";
 
 export const dynamic = "force-dynamic";
@@ -36,8 +37,36 @@ export default async function Home() {
   const heroVid = home.heroVideoId ? media.get(home.heroVideoId) : undefined;
   const giftImg = home.giftImageId ? media.get(home.giftImageId) : undefined;
 
+  const editorial = home.heroArt === "editorial" && !heroVid && !heroImg;
+  const [line1, ...rest] = home.heroTitle.split("\n");
+  const line2 = rest.join(" ");
   return (
     <>
+      {editorial ? (
+        <section className="hero-ed">
+          <div className="he-bg" aria-hidden="true">Aven</div>
+          <div className="he-3d">
+            <Hero3DView kind="gown">
+              <HeroArt name="silk" />
+            </Hero3DView>
+          </div>
+          <div className="w he-grid">
+            <span className="he-k1">// {home.storyKicker || "Aven Collection"}</span>
+            <span className="he-k2" dir="ltr">Haute · Limited · Handmade</span>
+            <h1 className="he-h">
+              <span className="l1">{line1}</span>
+              {line2 && <span className="l2">{line2}</span>}
+            </h1>
+            {home.heroTagline && <span className="he-tag" dir="ltr">{home.heroTagline}</span>}
+            <p className="he-txt">{home.heroText}</p>
+            <div className="btns he-btns">
+              {home.heroPrimary.label && <a className="btn iv" href={home.heroPrimary.href}>{home.heroPrimary.label}</a>}
+              {home.heroSecondary.label && <a className="btn ghost-iv" href={home.heroSecondary.href}>{home.heroSecondary.label}</a>}
+            </div>
+            <a className="he-down" href="#after-hero" aria-label="ادامهٔ صفحه"><span /></a>
+          </div>
+        </section>
+      ) : (
       <section className="hero">
         <div className="w">
           <div className="tx">
@@ -67,6 +96,8 @@ export default async function Home() {
           </div>
         </div>
       </section>
+      )}
+      <span id="after-hero" />
 
       {home.showCategories && cats.length > 0 && (
         <section className="band">
@@ -100,7 +131,7 @@ export default async function Home() {
               <h2>{home.newTitle}</h2>
               <a href="/shop?sort=new">همهٔ جدیدها</a>
             </div>
-            <ProductGrid items={fresh} />
+            {home.newStyle === "rail" ? <Rail items={fresh} /> : <ProductGrid items={fresh} />}
           </div>
         </section>
       )}

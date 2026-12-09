@@ -34,12 +34,13 @@ export const DEFAULTS = {
     heroText: "کالکشن زمستان ۱۴۰۵؛ لباس‌های مجلسی و روزمره از ساتن، کرپ و ابریشم، در تعداد محدود.",
     heroImageId: null as number | null,
     heroVideoId: null as number | null,
-    heroArt: "3d", // 3d | arch | monogram | silk | form
+    heroArt: "editorial", // editorial | 3d | arch | monogram | silk | form
     heroPrimary: { label: "دیدن کالکشن", href: "/shop?sort=new" },
     heroSecondary: { label: "لباس‌های مجلسی", href: "/c/party" },
     showCategories: true,
     newTitle: "جدیدترین‌ها",
     newCount: 4,
+    newStyle: "rail" as "rail" | "grid", // جدیدترین‌ها: رگال آویزان یا شبکهٔ کارت
     giftTitle: "هر سفارش، یک هدیه",
     giftText:
       "لباس شما در کاغذ کادوی Aven پیچیده می‌شود، با برچسب پلمب بسته می‌شود و در جعبهٔ مشکی با روبان شامپاینی و کارت دست‌نویس به دستتان می‌رسد.",

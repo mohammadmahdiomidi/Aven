@@ -14,7 +14,7 @@ function webglOk() {
   }
 }
 
-type Kind = "hero" | "ribbon" | "giftbox" | "card";
+type Kind = "hero" | "ribbon" | "giftbox" | "card" | "gown";
 
 export function Hero3DView({ children, kind = "hero", label, sub, className = "" }: { children?: React.ReactNode; kind?: Kind; label?: string; sub?: string; className?: string }) {
   const host = useRef<HTMLDivElement>(null);

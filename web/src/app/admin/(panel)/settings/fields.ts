@@ -6,6 +6,7 @@ export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "
     title: "فروشگاه",
     key: "store",
     fields: [
+      { k: "motion", label: "انیمیشن و حرکت سایت", type: "select", options: [["full", "کامل (اسکرول نرم، کارت‌های سه‌بعدی، ورود سینمایی)"], ["subtle", "ملایم (فقط ظاهر شدن نرم بخش‌ها)"], ["off", "خاموش"]] },
       { k: "comingSoon", label: "حالت «به‌زودی»", type: "bool", hint: "تا روز راه‌اندازی روشن بماند؛ فقط مدیران سایت را می‌بینند" },
       { k: "email", label: "ایمیل", type: "text", ltr: true },
       { k: "instagram", label: "آیدی اینستاگرام (بدون @)", type: "text", ltr: true },
@@ -252,7 +253,7 @@ export const HOME_FIELDS: Field[] = [
   { k: "heroTitle", label: "تیتر بالای صفحه (هر خط یک سطر)", type: "textarea" },
   { k: "heroTagline", label: "شعار انگلیسی زیر تیتر", type: "text", ltr: true },
   { k: "heroText", label: "متن", type: "textarea" },
-  { k: "heroArt", label: "طرح بالای صفحه (وقتی عکس یا فیلم نگذاشته‌اید)", type: "select", options: [["arch", "طاق بوتیک با نام Aven"], ["monogram", "مونوگرام طلایی A"], ["silk", "ابریشم شامپاینی"], ["form", "طرح خطی مانکن (قدیمی)"]] },
+  { k: "heroArt", label: "طرح بالای صفحه (وقتی عکس یا فیلم نگذاشته‌اید)", type: "select", options: [["3d", "سه‌بعدی: طاق طلایی و ابریشم متحرک"], ["arch", "طاق بوتیک با نام Aven"], ["monogram", "مونوگرام طلایی A"], ["silk", "ابریشم شامپاینی"], ["form", "طرح خطی مانکن (قدیمی)"]] },
   { k: "heroImageId", label: "عکس بزرگ بالای صفحه (جای طرح)", type: "media", accept: "image/*" },
   { k: "heroVideoId", label: "فیلم بالای صفحه (بی‌صدا، تکرارشونده)", type: "media", accept: "video/mp4,video/webm" },
   { k: "heroPrimary.label", label: "دکمهٔ اول: متن", type: "text" },

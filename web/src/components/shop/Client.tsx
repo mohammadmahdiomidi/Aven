@@ -170,37 +170,141 @@ export function Newsletter() {
 }
 
 /** ظاهر شدن نرم بخش‌ها هنگام اسکرول و حرکت آرام هیرو. فقط عناصر پایین صفحه پنهان می‌شوند (بدون چشمک). */
-export function Motion() {
+export function Motion({ level = "full" }: { level?: "full" | "subtle" | "off" }) {
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+    document.documentElement.dataset.motion = level;
+    if (level === "off" || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+    const cleanups: (() => void)[] = [];
+
+    // ظاهر شدن نرم بخش‌ها هنگام اسکرول (فقط عناصر پایین صفحه)
     const io = new IntersectionObserver(
       (en) => en.forEach((e) => e.isIntersecting && (e.target.classList.add("in"), io.unobserve(e.target))),
       { rootMargin: "0px 0px -8% 0px" },
     );
-    document.querySelectorAll<HTMLElement>(".sh, .cats .cat, .grid > .pc, .edit .fig, .edit .tx, .svc > div, .news .w > div, .cat-banner, .related, .look-card, .look-fig, .reviews").forEach((el, i) => {
-      if (el.getBoundingClientRect().top > window.innerHeight) {
-        el.classList.add("rv");
-        if (el.matches(".pc, .cat, .svc > div")) el.style.transitionDelay = `${(i % 4) * 80}ms`;
-        io.observe(el);
-      }
-    });
+    document
+      .querySelectorAll<HTMLElement>(
+        ".sh, .cats .cat, .grid > .pc, .edit .fig, .edit .tx, .svc > div, .news .w > div, .cat-banner, .related, .look-card, .look-fig, .reviews, .occ li, .story-tx, .rv-home li, .ig li, .page-title",
+      )
+      .forEach((el, i) => {
+        if (el.getBoundingClientRect().top > window.innerHeight) {
+          el.classList.add("rv");
+          if (el.matches(".pc, .cat, .svc > div, .occ li, .rv-home li, .ig li")) el.style.transitionDelay = `${(i % 4) * 80}ms`;
+          io.observe(el);
+        }
+      });
+    cleanups.push(() => io.disconnect());
+
+    // پارالاکس هیرو و عکس داستان
     const fig = document.querySelector<HTMLElement>(".hero .fig");
+    const story = document.querySelector<HTMLElement>(".story > img, .story-art");
     let tick = false;
     const onScroll = () => {
-      if (!fig || tick || window.innerWidth <= 820) return;
+      if (tick || window.innerWidth <= 820) return;
       tick = true;
       requestAnimationFrame(() => {
-        fig.style.transform = `translate3d(0,${(Math.min(window.scrollY, 900) * 0.12).toFixed(1)}px,0)`;
+        if (fig) fig.style.transform = `translate3d(0,${(Math.min(window.scrollY, 900) * 0.12).toFixed(1)}px,0)`;
+        if (story) {
+          const r = story.parentElement!.getBoundingClientRect();
+          const k = (r.top + r.height / 2 - window.innerHeight / 2) / window.innerHeight;
+          story.style.transform = `translate3d(0,${(k * -60).toFixed(1)}px,0) scale(1.12)`;
+        }
         tick = false;
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      io.disconnect();
-      window.removeEventListener("scroll", onScroll);
-    };
-  }, []);
+    cleanups.push(() => window.removeEventListener("scroll", onScroll));
+
+    if (level === "full" && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      // اسکرول نرم (فقط دسکتاپ)
+      let lenis: { raf: (t: number) => void; destroy: () => void } | null = null;
+      let raf = 0;
+      import("lenis")
+        .then(({ default: Lenis }) => {
+          lenis = new Lenis({
+            duration: 1.1,
+            smoothWheel: true,
+            // سبد کشویی و پنجره‌ها اسکرول خودشان را دارند
+            prevent: (node: HTMLElement) => !!node.closest?.(".drawer, .veil, dialog, [data-lenis-prevent], .search-bar, .scroll"),
+          });
+          const loop = (t: number) => {
+            lenis?.raf(t);
+            raf = requestAnimationFrame(loop);
+          };
+          raf = requestAnimationFrame(loop);
+        })
+        .catch(() => {});
+      cleanups.push(() => {
+        cancelAnimationFrame(raf);
+        lenis?.destroy();
+      });
+
+      // کارت محصول و عکس محصول: چرخش سه‌بعدی نرم با نشانگر؛ دکمه‌ها: کشش مغناطیسی
+      const onMove = (e: PointerEvent) => {
+        const t = e.target as HTMLElement;
+        const card = t.closest<HTMLElement>(".pc .ph, .tilt");
+        if (card) {
+          const r = card.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width - 0.5;
+          const y = (e.clientY - r.top) / r.height - 0.5;
+          card.style.transform = `perspective(900px) rotateY(${(x * 7).toFixed(2)}deg) rotateX(${(-y * 7).toFixed(2)}deg) translateZ(0)`;
+          card.style.setProperty("--gx", `${((x + 0.5) * 100).toFixed(1)}%`);
+          card.style.setProperty("--gy", `${((y + 0.5) * 100).toFixed(1)}%`);
+          card.classList.add("tilting");
+        }
+        const btn = t.closest<HTMLElement>(".btn:not(.full)");
+        if (btn) {
+          const r = btn.getBoundingClientRect();
+          btn.style.transform = `translate(${((e.clientX - r.left - r.width / 2) * 0.12).toFixed(1)}px, ${((e.clientY - r.top - r.height / 2) * 0.2).toFixed(1)}px)`;
+        }
+      };
+      const onOut = (e: PointerEvent) => {
+        const t = e.target as HTMLElement;
+        const card = t.closest<HTMLElement>(".pc .ph, .tilt");
+        if (card && !card.contains(e.relatedTarget as Node)) {
+          card.style.transform = "";
+          card.classList.remove("tilting");
+        }
+        const btn = t.closest<HTMLElement>(".btn");
+        if (btn && !btn.contains(e.relatedTarget as Node)) btn.style.transform = "";
+      };
+      document.addEventListener("pointermove", onMove, { passive: true });
+      document.addEventListener("pointerout", onOut, { passive: true });
+      cleanups.push(() => {
+        document.removeEventListener("pointermove", onMove);
+        document.removeEventListener("pointerout", onOut);
+      });
+    }
+    return () => cleanups.forEach((f) => f());
+  }, [level]);
   return null;
+}
+
+/** ورود سینمایی: اولین بار در هر نشست، پردهٔ مشکی با لوگوی طلایی کنار می‌رود (فقط CSS؛ بدون مکث بارگذاری). */
+export function Intro() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    // فقط صفحهٔ اول؛ کسی که از اینستاگرام مستقیم به محصول می‌آید منتظر نمی‌ماند
+    if (window.location.pathname !== "/" || document.documentElement.dataset.motion !== "full" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    try {
+      if (sessionStorage.getItem("aven-intro")) return;
+      sessionStorage.setItem("aven-intro", "1");
+    } catch {
+      return;
+    }
+    setShow(true);
+    const t = window.setTimeout(() => setShow(false), 2300);
+    return () => window.clearTimeout(t);
+  }, []);
+  if (!show) return null;
+  return (
+    <div className="intro" aria-hidden="true" onClick={() => setShow(false)}>
+      <div className="intro-in">
+        <span className="lg">Aven</span>
+        <span className="ln" />
+        <span className="lc">COLLECTION</span>
+      </div>
+    </div>
+  );
 }
 
 /** منبع ورود، کد دعوت و آمار بازدید. روی همهٔ صفحه‌های فروشگاه. */

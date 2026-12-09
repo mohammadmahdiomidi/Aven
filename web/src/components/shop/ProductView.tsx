@@ -169,7 +169,7 @@ export function ProductView({
                 ))}
               </div>
             )}
-            <div className="stage">
+            <div className="stage tilt">
               {cur ? (
                 <a href={cur.src} target="_blank" rel="noopener" className="zoom" aria-label="نمایش بزرگ عکس">
                   <img src={cur.src} srcSet={cur.srcSet || undefined} sizes="(max-width:820px) 100vw, 55vw" alt={cur.alt} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />

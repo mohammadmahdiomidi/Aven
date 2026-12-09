@@ -4,6 +4,7 @@ import { getSetting } from "@/lib/settings";
 import { CatIcon, Icon } from "@/components/Icons";
 import { Newsletter } from "@/components/shop/Client";
 import { GiftArt, HeroArt } from "@/components/shop/Art";
+import { Hero3DView } from "@/components/shop/Hero3D";
 import { ProductGrid } from "@/components/shop/ProductCard";
 import { featuredReviews } from "@/lib/reviews";
 
@@ -55,7 +56,13 @@ export default async function Home() {
             ) : heroImg ? (
               <img src={imageUrl(heroImg, 1600)} alt="" fetchPriority="high" />
             ) : (
-              <HeroArt name={home.heroArt} />
+              home.heroArt === "3d" ? (
+                <Hero3DView>
+                  <HeroArt name="arch" />
+                </Hero3DView>
+              ) : (
+                <HeroArt name={home.heroArt} />
+              )
             )}
           </div>
         </div>

@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-export const HERO_ARTS = ["monogram", "arch", "silk", "form"] as const;
+export const HERO_ARTS = ["monogram", "arch", "silk", "form"] as const; // «3d» جداگانه در Hero3D.tsx
 export type HeroArtName = (typeof HERO_ARTS)[number];
 
 const G = "#B9A77F";

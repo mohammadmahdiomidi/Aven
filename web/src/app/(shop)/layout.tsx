@@ -2,7 +2,7 @@ import "@/styles/shop.css";
 import { getAdmin } from "@/lib/auth";
 import { getSetting } from "@/lib/settings";
 import { Icon, Logo } from "@/components/Icons";
-import { CartButton, CartDrawer, Countdown, HelpButton, Motion, SearchToggle, Track } from "@/components/shop/Client";
+import { CartButton, CartDrawer, Countdown, HelpButton, Intro, Motion, SearchToggle, Track } from "@/components/shop/Client";
 import { and, eq, gt, isNotNull } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { StoreProvider } from "@/components/shop/Store";
@@ -82,7 +82,8 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         </a>
       )}
       <CartDrawer />
-      <Motion />
+      <Motion level={store.motion} />
+      <Intro />
       <Track />
       <JsonLd
         data={[

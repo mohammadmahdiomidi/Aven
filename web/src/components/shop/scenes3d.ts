@@ -38,9 +38,20 @@ import {
   WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { buildGarment, FABRICS, type Fabric, type GarmentStyle } from "./garment3d";
 
-export type SceneKind = "ribbon" | "giftbox" | "card" | "gown";
-export type SceneOpts = { onReady?: () => void; label?: string; sub?: string };
+export type SceneKind = "ribbon" | "giftbox" | "card" | "gown" | "garment";
+export type SceneOpts = {
+  onReady?: () => void;
+  label?: string;
+  sub?: string;
+  /** garment: مدل لباس و پارچه؛ cycle = چرخیدن بین پارچه‌ها؛ still = بدون حرکت خودکار (برای عکس محصول) */
+  style?: GarmentStyle;
+  fabric?: number | Fabric;
+  cycle?: boolean;
+  still?: { angle: number; dust?: boolean };
+  onFabric?: (name: string) => void;
+};
 
 const GOLD = "#C2A267";
 
@@ -149,7 +160,7 @@ function roundedRect(w: number, h: number, r: number) {
 
 export function mountScene(kind: SceneKind, host: HTMLElement, opts: SceneOpts = {}) {
   const small = window.innerWidth < 820;
-  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: !!opts.still });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.75));
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
@@ -377,6 +388,77 @@ export function mountScene(kind: SceneKind, host: HTMLElement, opts: SceneOpts =
       glint.position.set(Math.sin(t * 0.5) * 5, 3, 4);
     });
     fit = () => (camera.position.z = camera.aspect < 0.8 ? 12.5 : 11.6);
+  }
+
+  if (kind === "garment") {
+    camera.position.set(0, 0.6, 7.2);
+    const styles: GarmentStyle[] = ["vest", "peplum", "jacket"];
+    let si = Math.max(0, styles.indexOf(opts.style ?? "vest"));
+    let fi = typeof opts.fabric === "number" ? opts.fabric : 0;
+    const fab = () => (typeof opts.fabric === "object" ? opts.fabric : FABRICS[fi % FABRICS.length]);
+    const holder = new Group();
+    scene.add(holder);
+    let g = buildGarment(styles[si], fab(), small ? "low" : "high");
+    holder.add(g.group);
+    opts.onFabric?.(fab().name);
+    holder.position.y = -0.55;
+    // سایهٔ نرم
+    const shadowTex = canvasTex(256, 256, (c) => {
+      const grd = c.createRadialGradient(128, 128, 0, 128, 128, 128);
+      grd.addColorStop(0, "rgba(0,0,0,.45)");
+      grd.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = grd;
+      c.fillRect(0, 0, 256, 256);
+    });
+    const shadow = new Mesh(new CircleGeometry(1, 48), new MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = -1.55;
+    if (!opts.still) scene.add(shadow);
+    if (!opts.still || opts.still.dust) {
+      const d = dust(small ? 90 : 160, [9, 6, 4]);
+      scene.add(d.obj);
+      ticks.push(d.tick);
+    }
+    let swapAt = 7;
+    let swapping = -1;
+    ticks.push((t) => {
+      if (opts.still) {
+        holder.rotation.y = opts.still.angle;
+        camera.position.set(0, 0.35, 5.3);
+        camera.lookAt(0, 0.02, 0);
+        return;
+      }
+      // هر چند ثانیه پارچه و مدل بعدی: کوچک شدن، تعویض، بزرگ شدن
+      if (opts.cycle && t > swapAt && swapping < 0) swapping = t;
+      if (swapping >= 0) {
+        const k = (t - swapping) / 1.2;
+        const sc = k < 0.5 ? 1 - k * 1.4 : 0.3 + (k - 0.5) * 1.4;
+        holder.scale.setScalar(Math.max(0.3, Math.min(1, sc)));
+        if (k >= 0.5 && g.group.userData.swapped !== swapping) {
+          holder.remove(g.group);
+          g.dispose();
+          fi++;
+          si = (si + 1) % styles.length;
+          g = buildGarment(styles[si], fab(), small ? "low" : "high");
+          g.group.userData.swapped = swapping;
+          holder.add(g.group);
+          opts.onFabric?.(fab().name);
+        }
+        if (k >= 1) {
+          swapping = -1;
+          swapAt = t + 7;
+          holder.scale.setScalar(1);
+        }
+      }
+      g.tick(t, Math.sin(t * 0.8) + mouse.x);
+      holder.rotation.y = Math.sin(t * 0.35) * 0.55 + t * 0.05 + mouse.x * 0.7;
+      holder.position.y = -0.55 + Math.sin(t * 0.9) * 0.05 - scroll * 0.5;
+      camera.position.x = mouse.x * 0.3;
+      camera.position.y = 0.6 - mouse.y * 0.2;
+      camera.lookAt(0, 0.05, 0);
+      glint.position.set(Math.sin(t * 0.5) * 5, 3, 4);
+    });
+    fit = () => (camera.position.z = camera.aspect < 1 ? 8.8 : 7.2);
   }
 
   if (kind === "card") {

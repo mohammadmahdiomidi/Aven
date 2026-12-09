@@ -190,6 +190,7 @@ export const products = pgTable(
     fit: text("fit").notNull().default(""), // «خوش‌فرم، کمی آزاد»
     occasions: jsonb("occasions").$type<string[]>().notNull().default([]), // مناسبت‌ها (از فهرست تنظیمات)
     edition: integer("edition"), // تولید محدود: چند عدد (خالی = نمایش نده)
+    look3d: text("look3d").notNull().default(""), // نمای سه‌بعدی ساخته‌شده با کد: «vest:tweed»، «peplum:crepe»، «jacket:sequin»؛ خالی = ندارد
     measurements: jsonb("measurements").$type<Measure[]>().notNull().default([]), // اندازهٔ خود لباس برای هر سایز (سانتی‌متر)
     detailImages: jsonb("detail_images").$type<number[]>().notNull().default([]), // عکس نزدیک پارچه و دوخت // حداقل سطح باشگاه (کلید سطح)؛ خالی = هر عضو با لینک دسترسی
     sort: integer("sort").notNull().default(0),

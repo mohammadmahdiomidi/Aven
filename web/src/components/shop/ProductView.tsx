@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { WishButton, beacon, flyToBag } from "./Client";
+import { Hero3DView } from "./Hero3D";
 import { useStore } from "./Store";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
@@ -35,10 +36,11 @@ export type PV = {
   fabric: string;
   fit: string;
   edition: number | null;
+  look3d: string;
   measurements: import("@/lib/db/schema").Measure[];
 };
 
-type Tab = "photos" | "spin" | "model" | "video";
+type Tab = "photos" | "spin" | "model" | "video" | "look";
 
 export const MEASURE_COLS: [keyof Omit<import("@/lib/db/schema").Measure, "size">, string][] = [
   ["length", "قد لباس"],
@@ -85,6 +87,7 @@ export function ProductView({
   const tabs: [Tab, string][] = [["photos", "عکس‌ها"]];
   if (p.spinFrames.length >= 2) tabs.push(["spin", "۳۶۰°"]);
   if (p.model) tabs.push(["model", "سه‌بعدی"]);
+  else if (p.look3d) tabs.push(["look", "سه‌بعدی"]);
   if (p.video) tabs.push(["video", "فیلم"]);
 
   const needSize = p.hasSizes && p.sizes.length > 0;
@@ -199,6 +202,19 @@ export function ProductView({
             >
               <button slot="ar-button" className="ar-btn">مشاهده در اتاق شما</button>
             </model-viewer>
+          </div>
+        )}
+        {tab === "look" && (
+          <div className="stage look3d">
+            <Hero3DView
+              kind="garment"
+              garment={{
+                style: (p.look3d.split(":")[0] || "vest") as "vest" | "peplum" | "jacket",
+                kind: (p.look3d.split(":")[1] || "tweed") as "tweed" | "crepe" | "sequin",
+                hex: (p.colors.find((c) => c.id === color) ?? p.colors[0])?.hex ?? "#CFC2AA",
+              }}
+            />
+            <span className="look3d-hint">با حرکت انگشت یا نشانگر بچرخانید · رنگ را از کنار انتخاب کنید</span>
           </div>
         )}
         {tab === "video" && (

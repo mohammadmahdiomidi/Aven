@@ -4,6 +4,7 @@ import { getDb, schema } from "@/lib/db";
 import { fa, toman } from "@/lib/format";
 import { getMediaMap, imageUrl } from "@/lib/media";
 import { Flash, type SP } from "@/components/admin/Flash";
+import { addSamples } from "./actions";
 
 export const metadata = { title: "محصولات" };
 const ST: Record<string, string> = { active: "فعال", draft: "پیش‌نویس", archived: "بایگانی" };
@@ -30,7 +31,7 @@ export default async function Products({ searchParams }: { searchParams: SP }) {
   const media = await getMediaMap(rows.map((r) => r.p.images[0]));
   return (
     <>
-      <div className="ad-top"><h1>محصولات</h1><a className="btn" href="/admin/products/new">+ محصول تازه</a></div>
+      <div className="ad-top"><h1>محصولات</h1><div className="row"><form action={addSamples}><button className="btn lt" type="submit">افزودن ۶ محصول نمونه</button></form><a className="btn" href="/admin/products/new">+ محصول تازه</a></div></div>
       <Flash sp={sp} />
       <form className="row" style={{ marginBottom: 12 }}>
         <input className="in" name="q" defaultValue={sp.q} placeholder="نام محصول" style={{ maxWidth: 260 }} />

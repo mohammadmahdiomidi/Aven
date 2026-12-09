@@ -74,6 +74,7 @@ export async function saveProduct(id: number | null, fd: FormData) {
     fit: str(fd, "fit", 120),
     occasions: [...new Set(fd.getAll("occasions").map((x) => String(x).trim().slice(0, 60)).filter(Boolean))].slice(0, 12),
     edition: intOrNull(fd, "edition"),
+    look3d: /^(vest|peplum|jacket):(tweed|crepe|sequin)$/.test(str(fd, "look3d", 20)) ? str(fd, "look3d", 20) : "",
     detailImages: ids(fd, "detailImages"),
     measurements: parseMeasurements(String(fd.get("measurements") || "[]")),
     seoTitle: str(fd, "seoTitle", 200),
@@ -167,4 +168,11 @@ export async function duplicateProduct(id: number) {
   const vars = await db.query.variants.findMany({ where: eq(schema.variants.productId, id) });
   if (vars.length) await db.insert(schema.variants).values(vars.map(({ id: _i, ...v }) => ({ ...v, productId: n.id, stock: 0 })));
   redirect(`/admin/products/${n.id}?ok=${encodeURIComponent("کپی ساخته شد (پیش‌نویس، موجودی صفر).")}`);
+}
+
+/** شش محصول نمونهٔ دوخت با عکس رندر سه‌بعدی و همهٔ جزئیات (تکراری‌ها رد می‌شوند). */
+export async function addSamples() {
+  await adminFor("catalog");
+  const n = await (await import("@/lib/samples")).addSampleProducts();
+  redirect(`/admin/products?ok=${encodeURIComponent(n ? `${n.toLocaleString("fa-IR")} محصول نمونه اضافه شد.` : "محصولات نمونه از قبل اضافه شده‌اند.")}`);
 }

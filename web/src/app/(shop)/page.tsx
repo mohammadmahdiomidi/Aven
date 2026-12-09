@@ -38,16 +38,18 @@ export default async function Home() {
   const giftImg = home.giftImageId ? media.get(home.giftImageId) : undefined;
 
   const editorial = home.heroArt === "editorial" && !heroVid && !heroImg;
-  const [line1, ...rest] = home.heroTitle.split("\n");
-  const line2 = rest.join(" ");
+  // تیتر دوتکه: خط اول/دوم؛ اگر تیتر یک‌خطی است از وسط کلمه‌ها نصف می‌شود
+  const titleLines = home.heroTitle.split("\n").map((x) => x.trim()).filter(Boolean);
+  const words = home.heroTitle.replace(/\s+/g, " ").trim().split(" ");
+  const [line1, line2] = titleLines.length >= 2 ? [titleLines[0], titleLines.slice(1).join(" ")] : [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")];
   return (
     <>
       {editorial ? (
         <section className="hero-ed">
           <div className="he-bg" aria-hidden="true">Aven</div>
           <div className="he-3d">
-            <Hero3DView kind="gown">
-              <HeroArt name="silk" />
+            <Hero3DView kind="garment" garment={{ cycle: true }} caption>
+              <HeroArt name="arch" />
             </Hero3DView>
           </div>
           <div className="w he-grid">

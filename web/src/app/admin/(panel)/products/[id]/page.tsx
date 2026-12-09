@@ -69,6 +69,15 @@ export default async function ProductEdit({ params, searchParams }: { params: Pr
                 <label className="f">جنس پارچه (کوتاه)<input className="in" name="fabric" defaultValue={p?.fabric} placeholder="ساتن ابریشم" /><span className="h">کنار قیمت و در فیلتر «جنس»</span></label>
                 <label className="f">فرم و حس پوشیدن<input className="in" name="fit" defaultValue={p?.fit} placeholder="خوش‌فرم، کمی آزاد در کمر" /></label>
               </div>
+              <label className="f">نمای سه‌بعدی (بدون فایل؛ رنگ از رنگ‌های محصول)
+                <select className="in" name="look3d" defaultValue={p?.look3d ?? ""}>
+                  <option value="">ندارد</option>
+                  {[["vest", "جلیقه پپلوم"], ["peplum", "کت/تاپ پپلوم آستین پفی"], ["jacket", "کت آستین‌بلند"]].flatMap(([sv, sl]) =>
+                    [["tweed", "تویید"], ["crepe", "کرپ"], ["sequin", "تویید پولکی"]].map(([fv, fl]) => <option key={`${sv}:${fv}`} value={`${sv}:${fv}`}>{`${sl} — ${fl}`}</option>),
+                  )}
+                </select>
+                <span className="h">اگر مدل GLB بگذارید، آن نشان داده می‌شود</span>
+              </label>
               <label className="f">تولید محدود (تعداد کل دوخته‌شده)<input className="in ltr" name="edition" inputMode="numeric" defaultValue={p?.edition ?? ""} placeholder="مثلاً 20" /><span className="h">اگر پر شود: «تولید محدود: ۲۰ عدد» در صفحهٔ محصول. خالی = نمایش نده.</span></label>
               {shop.occasions.length > 0 && (
                 <div className="f">مناسبت‌ها

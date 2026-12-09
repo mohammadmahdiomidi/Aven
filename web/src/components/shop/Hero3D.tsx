@@ -14,11 +14,29 @@ function webglOk() {
   }
 }
 
-type Kind = "hero" | "ribbon" | "giftbox" | "card" | "gown";
+type Kind = "hero" | "ribbon" | "giftbox" | "card" | "gown" | "garment";
 
-export function Hero3DView({ children, kind = "hero", label, sub, className = "" }: { children?: React.ReactNode; kind?: Kind; label?: string; sub?: string; className?: string }) {
+export function Hero3DView({
+  children,
+  kind = "hero",
+  label,
+  sub,
+  className = "",
+  garment,
+  caption = false,
+}: {
+  children?: React.ReactNode;
+  kind?: Kind;
+  label?: string;
+  sub?: string;
+  className?: string;
+  /** لباس سه‌بعدی: مدل، رنگ و جنس پارچه، چرخش بین پارچه‌ها */
+  garment?: { style?: "vest" | "peplum" | "jacket"; hex?: string; kind?: "tweed" | "crepe" | "sequin"; cycle?: boolean };
+  caption?: boolean;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
+  const [fabricName, setFabricName] = useState("");
   useEffect(() => {
     const el = host.current;
     if (!el) return;
@@ -31,7 +49,19 @@ export function Hero3DView({ children, kind = "hero", label, sub, className = ""
         ? undefined
         : (kind === "hero"
             ? import("./hero3d-scene").then(({ mountHero3D }) => (dead ? null : mountHero3D(el, { onReady: () => setReady(true) })))
-            : import("./scenes3d").then(({ mountScene }) => (dead ? null : mountScene(kind, el, { label, sub, onReady: () => setReady(true) })))
+            : Promise.all([import("./scenes3d"), import("./garment3d")]).then(([{ mountScene }, { fabricFromHex }]) =>
+                dead
+                  ? null
+                  : mountScene(kind, el, {
+                      label,
+                      sub,
+                      style: garment?.style,
+                      fabric: garment?.hex ? fabricFromHex(garment.hex, garment.kind ?? "tweed") : undefined,
+                      cycle: garment?.cycle,
+                      onFabric: caption ? setFabricName : undefined,
+                      onReady: () => setReady(true),
+                    }),
+              )
           )
             .then((sc) => {
               scene = sc;
@@ -45,11 +75,12 @@ export function Hero3DView({ children, kind = "hero", label, sub, className = ""
       scene?.dispose();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind]);
+  }, [kind, garment?.hex, garment?.style, garment?.kind]);
   return (
     <div className={`h3d${ready ? " on" : ""} ${className}`}>
       {children && <div className="h3d-fallback">{children}</div>}
       <div className="h3d-stage" ref={host} />
+      {caption && ready && fabricName && <span className="h3d-cap" key={fabricName}>{fabricName}</span>}
     </div>
   );
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "products" ADD COLUMN "look3d" text DEFAULT '' NOT NULL;

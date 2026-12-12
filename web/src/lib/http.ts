@@ -6,8 +6,9 @@ export function sameOrigin(req: Request) {
   const origin = req.headers.get("origin");
   if (!origin) return req.method === "GET";
   try {
-    const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
-    return new URL(origin).host === host;
+    const raw = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";
+    const host = raw.split(",")[0].trim().toLowerCase();
+    return !!host && new URL(origin).host.toLowerCase() === host;
   } catch {
     return false;
   }

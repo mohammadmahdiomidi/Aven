@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getCustomer } from "@/lib/auth";
 import { getDb, schema } from "@/lib/db";
 import { jdatetime, ORDER_STATUS, toman } from "@/lib/format";
@@ -37,6 +37,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <h1 style={{ fontSize: 30 }}>{o.status === "pending_payment" ? "در انتظار پرداخت" : "پرداخت انجام نشد"}</h1>
             {o.status === "failed" && <p className="muted">نگران نباشید؛ سفارش و سبد خریدتان سر جایش است و می‌توانید همین حالا دوباره پرداخت کنید. اگر مبلغی از حسابتان کم شده، حداکثر تا ۷۲ ساعت برمی‌گردد.</p>}
             {err === "stock" && <p className="err">متأسفانه بخشی از این سفارش دیگر موجود نیست. لطفاً با پشتیبانی تماس بگیرید.</p>}
+            {err === "giftcard" && <p className="err">اعتبار کارت هدیهٔ استفاده‌شده در این سفارش تغییر کرده است؛ لطفاً سفارش تازه‌ای ثبت کنید.</p>}
             {err === "gateway" && <p className="err">اتصال به درگاه ممکن نشد؛ چند دقیقه بعد دوباره تلاش کنید.</p>}
             <a className="btn" href={`/pay/${o.number}?key=${o.accessKey}`}>{o.status === "failed" ? "دوباره پرداخت کن" : "پرداخت"} — {toman(o.total)}</a>
           </>

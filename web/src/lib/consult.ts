@@ -3,7 +3,7 @@
  * همهٔ زمان‌ها به وقت تهران (+03:30، بدون ساعت تابستانی).
  */
 import "server-only";
-import { and, eq, gte, isNull, lte } from "drizzle-orm";
+import { and, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import { jdate } from "./format";
 import { notifyAdmins } from "./jobs";
@@ -58,10 +58,24 @@ export async function freeSlots() {
 
 export async function book(o: { at: string; name: string; mobile: string; topic: string; productId: number | null }) {
   const at = new Date(o.at);
+  if (Number.isNaN(at.getTime())) return { ok: false as const, message: "زمان را انتخاب کنید." };
   const free = (await freeSlots()).flatMap((d) => d.slots).some((s) => new Date(s.iso).getTime() === at.getTime());
   if (!free) return { ok: false as const, message: "این زمان دیگر خالی نیست؛ زمان دیگری انتخاب کنید." };
   const db = await getDb();
-  const [a] = await db.insert(schema.appointments).values({ startsAt: at, name: o.name, mobile: o.mobile, topic: o.topic, productId: o.productId }).returning();
+  const slotKey = Math.floor(at.getTime() / 60000);
+  const a = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(1405, ${slotKey}::int)`);
+    const taken = await tx.query.appointments.findFirst({
+      where: and(eq(schema.appointments.status, "booked"), eq(schema.appointments.startsAt, at)),
+    });
+    if (taken) return null;
+    const [row] = await tx
+      .insert(schema.appointments)
+      .values({ startsAt: at, name: o.name, mobile: o.mobile, topic: o.topic, productId: o.productId })
+      .returning();
+    return row;
+  });
+  if (!a) return { ok: false as const, message: "این زمان دیگر خالی نیست؛ زمان دیگری انتخاب کنید." };
   const label = slotLabel(at);
   const s = await getSetting("sms");
   if (s.enabled && s.consultTemplate) await sendSms(o.mobile, s.consultTemplate, [o.name.split(" ")[0], label]);

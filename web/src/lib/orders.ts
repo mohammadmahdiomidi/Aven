@@ -2,7 +2,7 @@
  * سفارش: ساخت از سبد، پرداخت، تغییر وضعیت، کم کردن موجودی، پیامک‌ها، «موجود شد، خبرم کن».
  */
 import "server-only";
-import { and, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import { randomKey } from "./auth";
 import { ORDER_STATUS } from "./format";
@@ -69,14 +69,24 @@ export async function createOrder(d: CheckoutData, pricing: Pricing, customerId:
   return { ...o, number };
 }
 
-/** پرداخت موفق: وضعیت، کم کردن موجودی (یک بار)، شمارش کد تخفیف، پیامک. */
+/** پرداخت موفق: تغییر وضعیت اتمی (جلوگیری از پردازش تکراری هم‌زمان)، کم کردن موجودی (یک بار)، شمارش کد تخفیف، پیامک و ایمیل. */
 export async function markPaid(orderId: number, ref: string) {
   const db = await getDb();
-  const o = await db.query.orders.findFirst({ where: eq(schema.orders.id, orderId) });
-  if (!o || (o.status !== "pending_payment" && o.status !== "failed")) return o;
-  await db.update(schema.orders).set({ status: "paid", paymentRef: ref, paidAt: new Date(), updatedAt: new Date() }).where(eq(schema.orders.id, orderId));
-  if (!o.stockReduced) {
-    const items = await db.query.orderItems.findMany({ where: eq(schema.orderItems.orderId, orderId) });
+  const now = new Date();
+  const [o] = await db
+    .update(schema.orders)
+    .set({ status: "paid", paymentRef: ref, paidAt: now, updatedAt: now })
+    .where(and(eq(schema.orders.id, orderId), inArray(schema.orders.status, ["pending_payment", "failed"])))
+    .returning();
+  if (!o) return db.query.orders.findFirst({ where: eq(schema.orders.id, orderId) });
+
+  const items = await db.query.orderItems.findMany({ where: eq(schema.orderItems.orderId, orderId) });
+  const [stockClaim] = await db
+    .update(schema.orders)
+    .set({ stockReduced: true })
+    .where(and(eq(schema.orders.id, orderId), eq(schema.orders.stockReduced, false)))
+    .returning({ id: schema.orders.id });
+  if (stockClaim) {
     for (const it of items) {
       if (!it.variantId) continue;
       const r = await db
@@ -89,7 +99,6 @@ export async function markPaid(orderId: number, ref: string) {
         await addEvent(orderId, `هشدار: موجودی «${it.name} ${it.size}» کافی نبود؛ لطفاً بررسی کنید`);
       }
     }
-    await db.update(schema.orders).set({ stockReduced: true }).where(eq(schema.orders.id, orderId));
   }
   const gc = await import("./giftcards");
   if (o.giftCardCode && o.giftCardAmount > 0) {
@@ -97,7 +106,6 @@ export async function markPaid(orderId: number, ref: string) {
     if (!r.ok) await addEvent(orderId, `هشدار: موجودی کارت هدیه ${o.giftCardCode} کافی نبود؛ فقط ${r.charged.toLocaleString("fa-IR")} تومان کم شد. مابه‌التفاوت را بررسی کنید.`);
   }
   // سفارش خرید کارت هدیه: صدور کارت‌ها
-  const items = await db.query.orderItems.findMany({ where: eq(schema.orderItems.orderId, orderId) });
   const cards = items.filter((i) => i.meta?.giftCard);
   for (const it of cards) {
     const m = it.meta.giftCard!;
@@ -132,7 +140,7 @@ export async function markPaid(orderId: number, ref: string) {
   }
   await addEvent(orderId, `پرداخت موفق (شمارهٔ پیگیری ${ref})`);
   await (await import("./jobs")).markCartRecovered(o.mobile, orderId);
-  await notifyStatus({ ...o, status: "paid" });
+  await notifyStatus(o);
   // رسید و فاکتور به ایمیل (اگر مشتری ایمیل داده و ایمیل در تنظیمات روشن است)
   try {
     const es = await getSetting("email");

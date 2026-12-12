@@ -165,7 +165,7 @@ systemctl daemon-reload
 systemctl enable aven-web >/dev/null 2>&1
 systemctl restart aven-web
 for i in $(seq 1 30); do
-  CODE="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/admin/login")"
+  CODE="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/api/health")"
   [ "$CODE" = "200" ] && break
   sleep 1
 done
@@ -229,7 +229,7 @@ cat <<NGX
         expires 1y;
         add_header Cache-Control "public, max-age=31536000, immutable";
         add_header X-Content-Type-Options nosniff;
-        types { image/webp webp; image/jpeg jpg jpeg; image/png png; video/mp4 mp4; video/webm webm; model/gltf-binary glb; model/vnd.usdz+zip usdz; }
+        types { image/webp webp; image/jpeg jpg jpeg; image/png png; video/mp4 mp4; video/webm webm; }
         default_type application/octet-stream;
         try_files \$uri =404;
     }

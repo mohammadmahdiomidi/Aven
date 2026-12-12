@@ -1,7 +1,7 @@
 /**
  * رسانه: ذخیرهٔ فایل‌های بارگذاری‌شده در UPLOAD_DIR و ساخت اندازه‌های WebP برای عکس‌ها.
  * - عکس: اصل فایل + WebP در عرض‌های ۴۰۰، ۸۰۰، ۱۲۰۰، ۱۶۰۰ (و ۲۴۰۰ برای بنرها).
- * - فیلم (MP4/WebM) و مدل سه‌بعدی (GLB/USDZ): همان فایل.
+ * - فیلم (MP4/WebM): همان فایل.
  * نشانی عمومی: /media/<path> (روی سرور Nginx مستقیم از دیسک می‌دهد؛ در توسعه src/app/media/[...path]).
  */
 import "server-only";
@@ -14,17 +14,15 @@ import { getDb, schema } from "./db";
 export const UPLOAD_DIR = path.resolve(/*turbopackIgnore: true*/ process.env.UPLOAD_DIR || "./uploads");
 const WIDTHS = [400, 800, 1200, 1600, 2400];
 
-export const LIMITS = { image: 25 * 1024 * 1024, video: 60 * 1024 * 1024, model: 40 * 1024 * 1024 };
+export const LIMITS = { image: 25 * 1024 * 1024, video: 60 * 1024 * 1024 };
 
-const TYPES: Record<string, { kind: "image" | "video" | "model"; mime: string }> = {
+const TYPES: Record<string, { kind: "image" | "video"; mime: string }> = {
   jpg: { kind: "image", mime: "image/jpeg" },
   jpeg: { kind: "image", mime: "image/jpeg" },
   png: { kind: "image", mime: "image/png" },
   webp: { kind: "image", mime: "image/webp" },
   mp4: { kind: "video", mime: "video/mp4" },
   webm: { kind: "video", mime: "video/webm" },
-  glb: { kind: "model", mime: "model/gltf-binary" },
-  usdz: { kind: "model", mime: "model/vnd.usdz+zip" },
 };
 
 export type MediaRow = typeof schema.media.$inferSelect;
@@ -60,7 +58,7 @@ export async function getMediaMap(ids: (number | null | undefined)[]) {
 export async function saveUpload(file: File, alt = ""): Promise<MediaRow> {
   const ext = (file.name.split(".").pop() || "").toLowerCase();
   const type = TYPES[ext];
-  if (!type) throw new Error("نوع فایل پشتیبانی نمی‌شود (JPG، PNG، WebP، MP4، WebM، GLB، USDZ)");
+  if (!type) throw new Error("نوع فایل پشتیبانی نمی‌شود (JPG، PNG، WebP، MP4، WebM)");
   if (file.size > LIMITS[type.kind]) throw new Error(`حجم فایل بیش از حد مجاز است (${Math.round(LIMITS[type.kind] / 1048576)} مگابایت)`);
 
   const buf = Buffer.from(await file.arrayBuffer());
@@ -95,9 +93,8 @@ export async function saveUpload(file: File, alt = ""): Promise<MediaRow> {
     }
   } else {
     const head = buf.subarray(0, 12).toString("latin1");
-    const okVideo = type.kind !== "video" || head.includes("ftyp") || buf.subarray(0, 4).toString("hex") === "1a45dfa3";
-    const okModel = type.kind !== "model" || (ext === "glb" ? head.startsWith("glTF") : buf.subarray(0, 2).toString("latin1") === "PK");
-    if (!okVideo || !okModel) throw new Error("محتوای فایل با پسوندش نمی‌خواند");
+    const okVideo = head.includes("ftyp") || buf.subarray(0, 4).toString("hex") === "1a45dfa3";
+    if (!okVideo) throw new Error("محتوای فایل با پسوندش نمی‌خواند");
     await fs.writeFile(path.join(/*turbopackIgnore: true*/ UPLOAD_DIR, rel), buf);
   }
 

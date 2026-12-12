@@ -157,7 +157,7 @@ export async function getProductBySlug(slug: string, includeDraft = false) {
   const vars = await db.query.variants.findMany({ where: eq(schema.variants.productId, p.id), orderBy: [asc(schema.variants.id)] });
   const colors = await getColors();
   const cat = p.categoryId ? await db.query.categories.findFirst({ where: eq(schema.categories.id, p.categoryId) }) : null;
-  const media = await getMediaMap([...p.images, ...p.spin, ...p.detailImages, p.videoId, p.modelId, p.modelIosId]);
+  const media = await getMediaMap([...p.images, ...p.spin, ...p.detailImages, p.videoId]);
   const shop = await getSetting("shop");
   const sizeOrder = (s: string) => {
     const i = shop.sizes.indexOf(s);
@@ -181,8 +181,6 @@ export async function getProductBySlug(slug: string, includeDraft = false) {
       .filter(Boolean)
       .map((m) => ({ id: m!.id, src: imageUrl(m, 1600), srcSet: srcSet(m), thumb: imageUrl(m, 800), alt: m!.alt || `جزئیات ${p.name}` })),
     video: p.videoId && media.get(p.videoId) ? `/media/${media.get(p.videoId)!.path}` : "",
-    model: p.modelId && media.get(p.modelId) ? `/media/${media.get(p.modelId)!.path}` : "",
-    modelIos: p.modelIosId && media.get(p.modelIosId) ? `/media/${media.get(p.modelIosId)!.path}` : "",
     sizes,
     colors: usedColors.map((c) => ({ id: c.id, name: c.name, hex: c.hex })),
     variants: activeVars.map((v) => ({ id: v.id, size: v.size, colorId: v.colorId, stock: v.stock, price: v.price ?? p.price })),

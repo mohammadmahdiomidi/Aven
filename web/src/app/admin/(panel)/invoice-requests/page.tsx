@@ -68,7 +68,13 @@ export default async function InvoiceRequests({ searchParams }: { searchParams: 
   const shop = await getSetting("shop");
   return (
     <>
-      <div className="ad-top"><h1>درخواست‌های فاکتور رسمی</h1></div>
+      <div className="ad-top">
+        <h1>درخواست‌های فاکتور رسمی</h1>
+        <div className="row">
+          <a className="btn lt" href={`/api/admin/invoice-requests/export?status=${status}`}>خروجی اکسل این بخش (CSV)</a>
+          <a className="btn lt" href="/api/admin/invoice-requests/export?status=all">خروجی همه (مودیان)</a>
+        </div>
+      </div>
       <p className="note" style={{ marginTop: -8 }}>صورتحساب را در سامانهٔ مودیان (یا با شرکت معتمد) با اطلاعات زیر صادر کنید، شمارهٔ مالیاتی را وارد و «صادر شد» را بزنید. مشتری پیامک/ایمیل می‌گیرد و فاکتور رسمی (با اطلاعات خریدار و مالیات بر ارزش افزوده) را از صفحهٔ سفارش دریافت می‌کند.</p>
       <Flash sp={sp} />
       <div className="tabs">

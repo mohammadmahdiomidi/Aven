@@ -42,16 +42,18 @@ function dice(a: string, b: string) {
 }
 
 /** شناسهٔ محصولات فعالِ منطبق با عبارت؛ اول تطابق کلمه‌ای، وگرنه نزدیک‌ترین‌ها. */
-export async function searchProductIds(q: string) {
+export async function searchProductIds(q: string, limit = 200) {
   const n = normalizeFa(q);
   if (!n) return { ids: [] as number[], fuzzy: false };
+  const cap = Math.max(1, Math.min(200, limit));
   const db = await getDb();
   const col = sql`translate(lower(${schema.products.name} || ' ' || ${schema.products.shortDescription} || ' ' || coalesce((select c.name from ${schema.categories} c where c.id = "products"."category_id"), '')), 'يكة' || chr(8204), 'یکه ')`;
   const tokens = n.split(" ").filter((t) => t.length > 0).slice(0, 6);
   const rows = await db
     .select({ id: schema.products.id })
     .from(schema.products)
-    .where(and(eq(schema.products.status, "active"), ...tokens.map((t) => sql`${col} like ${`%${t}%`}`)));
+    .where(and(eq(schema.products.status, "active"), ...tokens.map((t) => sql`${col} like ${`%${t}%`}`)))
+    .limit(cap);
   if (rows.length) return { ids: rows.map((r) => r.id), fuzzy: false };
   // غلط تایپی: مقایسهٔ هر کلمه با کلمه‌های نام محصول
   const all = await db.select({ id: schema.products.id, name: schema.products.name }).from(schema.products).where(eq(schema.products.status, "active"));
@@ -63,7 +65,7 @@ export async function searchProductIds(q: string) {
     })
     .filter((x) => x.score >= 0.45)
     .sort((a, b) => b.score - a.score)
-    .slice(0, 24);
+    .slice(0, Math.min(24, cap));
   return { ids: scored.map((x) => x.id), fuzzy: scored.length > 0 };
 }
 

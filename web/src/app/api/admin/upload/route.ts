@@ -1,4 +1,4 @@
-/** بارگذاری فایل از پنل (عکس، فیلم، مدل سه‌بعدی). فقط مدیران. */
+/** بارگذاری فایل از پنل (عکس و فیلم). فقط مدیران. */
 import { getAdmin } from "@/lib/auth";
 import { forbidden, json, sameOrigin } from "@/lib/http";
 import { imageUrl, mediaUrl, saveUpload } from "@/lib/media";

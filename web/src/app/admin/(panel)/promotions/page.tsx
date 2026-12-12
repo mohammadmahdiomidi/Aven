@@ -5,6 +5,7 @@ import { logAdmin } from "@/lib/audit";
 import { getDb, schema } from "@/lib/db";
 import { toJalaliInput, toman } from "@/lib/format";
 import { bool, int, intOrNull, jdate, str } from "@/lib/form";
+import { clearCountdownCache } from "@/lib/promo-cache";
 import { Flash, type SP } from "@/components/admin/Flash";
 import { Confirm } from "@/components/admin/Confirm";
 
@@ -34,6 +35,7 @@ async function save(id: number | null, fd: FormData) {
   const db = await getDb();
   if (id) await db.update(schema.promotions).set(data).where(eq(schema.promotions.id, id));
   else await db.insert(schema.promotions).values(data);
+  clearCountdownCache();
   await logAdmin(a.id, "promotion.save", name);
   redirect("/admin/promotions?ok=1");
 }
@@ -42,6 +44,7 @@ async function remove(id: number) {
   const a = await adminFor("marketing");
   const db = await getDb();
   await db.delete(schema.promotions).where(eq(schema.promotions.id, id));
+  clearCountdownCache();
   await logAdmin(a.id, "promotion.delete", `promotion:${id}`);
   redirect("/admin/promotions?ok=" + encodeURIComponent("حذف شد."));
 }

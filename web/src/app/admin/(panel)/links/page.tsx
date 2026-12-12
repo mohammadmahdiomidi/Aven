@@ -1,9 +1,10 @@
-import { and, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/admin";
 import { tehranDay } from "@/lib/analytics";
 import { getDb, schema } from "@/lib/db";
 import { fa, toman } from "@/lib/format";
 import { LinkBuilder } from "./builder";
+import { CartLinkBuilder } from "./cart-builder";
 
 export const metadata = { title: "لینک‌های پیگیری" };
 
@@ -21,6 +22,13 @@ export default async function Links() {
     .from(schema.orders)
     .where(and(inArray(schema.orders.status, ["paid", "processing", "shipped", "delivered"]), gte(schema.orders.paidAt, since)))
     .groupBy(schema.orders.source, schema.orders.campaign);
+  const variants = await db
+    .select({ id: schema.variants.id, name: schema.products.name, size: schema.variants.size, color: schema.colors.name, stock: schema.variants.stock })
+    .from(schema.variants)
+    .innerJoin(schema.products, eq(schema.variants.productId, schema.products.id))
+    .leftJoin(schema.colors, eq(schema.variants.colorId, schema.colors.id))
+    .where(and(eq(schema.products.status, "active"), eq(schema.variants.isActive, true), gt(schema.variants.stock, 0)))
+    .orderBy(asc(schema.products.name));
   const keys = [...new Set([...visits.map((v) => v.k), ...sales.map((x) => x.k || "مستقیم")])];
   const rows = keys
     .map((k) => {
@@ -36,6 +44,7 @@ export default async function Links() {
       <div className="ad-top"><h1>لینک‌های پیگیری</h1></div>
       <p className="note" style={{ marginTop: -8 }}>برای هر پیج، استوری، اینفلوئنسر یا تبلیغ یک لینک جدا بسازید تا ببینید هر کدام چند بازدیدکننده و چقدر فروش آورده. خرید تا ۳۰ روز پس از کلیک به همان منبع نسبت داده می‌شود (آخرین منبع).</p>
       <LinkBuilder site={site} />
+      <CartLinkBuilder site={site} variants={variants.map((v) => ({ ...v, color: v.color ?? "" }))} />
       <div className="box scroll">
         <h2>۳۰ روز اخیر</h2>
         <table className="tbl">

@@ -1,8 +1,8 @@
 # Build, test and publish the Aven website release (web/).
-# Every push that changes web/ or scripts/server/ produces a downloadable file:
+# Every push that changes web/ or scripts/server/ builds, runs unit tests, and smoke-tests
+# the packaged server against a real PostgreSQL 16 database.
+# Downloadable artifact:
 #   GitHub > Releases > "web-v<version>" > aven-web-<version>.tar.gz
-# That single file (it contains Node.js too) is what scripts/server/install.sh installs.
-# The release for a version is replaced on each push until package.json version is raised.
 name: web-release
 
 on:
@@ -16,6 +16,20 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: aven
+          POSTGRES_PASSWORD: aven_ci_password
+          POSTGRES_DB: aven
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U aven -d aven"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
     defaults:
       run:
         working-directory: web
@@ -30,25 +44,26 @@ jobs:
       - run: npx tsc --noEmit
       - run: npx vitest run
       - run: bash scripts/package.sh
-      - name: Smoke test the packaged server
+      - name: Smoke test the packaged server (PostgreSQL 16)
         run: |
           set +e
           cd release/aven-web-*/ || exit 1
-          export DATABASE_URL=pglite:$RUNNER_TEMP/smoke
+          export DATABASE_URL=postgres://aven:aven_ci_password@127.0.0.1:5432/aven
           ./node/bin/node scripts/seed.mjs --demo > $RUNNER_TEMP/seed.log 2>&1
           S=$?
           if [ $S -ne 0 ]; then tail -20 $RUNNER_TEMP/seed.log | sed 's/^/::error::seed: /'; exit 1; fi
           APP_SECRET=$(openssl rand -hex 32) NODE_ENV=production PORT=3100 HOSTNAME=127.0.0.1 ./node/bin/node server.js > $RUNNER_TEMP/server.log 2>&1 &
-          CODE=000
+          CODE_HEALTH=000
           for i in $(seq 1 40); do
-            CODE=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/admin/login)
-            [ "$CODE" = "200" ] && break
+            CODE_HEALTH=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/api/health)
+            [ "$CODE_HEALTH" = "200" ] && break
             sleep 1
           done
-          CODE2=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/p/satin-evening-dress)
-          echo "login=$CODE product=$CODE2"
-          if [ "$CODE" != "200" ] || [ "$CODE2" != "200" ]; then
-            echo "::error::smoke failed login=$CODE product=$CODE2"
+          CODE_LOGIN=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/admin/login)
+          CODE_PROD=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/p/satin-evening-dress)
+          echo "health=$CODE_HEALTH login=$CODE_LOGIN product=$CODE_PROD"
+          if [ "$CODE_HEALTH" != "200" ] || [ "$CODE_LOGIN" != "200" ] || [ "$CODE_PROD" != "200" ]; then
+            echo "::error::smoke failed health=$CODE_HEALTH login=$CODE_LOGIN product=$CODE_PROD"
             tail -30 $RUNNER_TEMP/server.log | sed 's/^/::error::server: /'
             exit 1
           fi
@@ -63,7 +78,7 @@ jobs:
         run: |
           V=$(node -p "require('./package.json').version")
           TAG="web-v$V"
-          NOTES="Aven website $V (commit ${GITHUB_SHA::7}, branch ${GITHUB_REF_NAME}). Install/update on the server: sudo bash install.sh aven-web-$V.tar.gz - see docs/web/DEPLOY.md"
+          NOTES="Aven website $V (commit ${GITHUB_SHA::7}, branch ${GITHUB_REF_NAME}). Install/update on the server: sudo bash update.sh aven-web-$V.tar.gz - see docs/web/DEPLOY.md"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release/*.tar.gz release/*.sha256 --clobber
             gh release edit "$TAG" --notes "$NOTES" --target "$GITHUB_SHA"

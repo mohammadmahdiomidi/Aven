@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { UPLOAD_DIR } from "@/lib/media";
 
-const TYPES: Record<string, string> = { webp: "image/webp", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", mp4: "video/mp4", webm: "video/webm", glb: "model/gltf-binary", usdz: "model/vnd.usdz+zip" };
+const TYPES: Record<string, string> = { webp: "image/webp", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", mp4: "video/mp4", webm: "video/webm" };
 
 export async function GET(req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const rel = (await params).path.map((s) => decodeURIComponent(s)).join("/");

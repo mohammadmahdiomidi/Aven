@@ -172,14 +172,13 @@ label.f .field { color: var(--ink); }
 .thumbs img { width: 100%; height: 100%; object-fit: cover; }
 .stage { position: relative; aspect-ratio: 4 / 5; background: var(--tile); overflow: hidden; }
 .stage::after { content: ""; position: absolute; inset: 10px; border: 1px solid rgba(185, 167, 127, .55); pointer-events: none; }
-.stage > img, .stage > video, .stage model-viewer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: var(--tile); }
+.stage > img, .stage > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: var(--tile); }
 .stage .zoom { cursor: zoom-in; }
 .spin-stage { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; user-select: none; }
 .spin-stage.grab { cursor: grabbing; }
 .spin-stage img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .hint { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); margin: 0; z-index: 2; background: rgba(26, 26, 26, .72); color: var(--iv); font-size: 13.5px; padding: 6px 14px; border-radius: 20px; transition: opacity .4s; pointer-events: none; white-space: nowrap; }
 .hint.off { opacity: 0; }
-.ar-btn { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); min-height: 44px; padding: 0 20px; border: 0; border-radius: 30px; background: var(--ink); color: var(--iv); font-size: 14.5px; }
 .info { position: sticky; top: 100px; }
 .info .cat-l { color: var(--an); font-size: 14.5px; }
 .info h1 { font-size: clamp(28px, 3vw, 38px); margin: 4px 0 6px; }

@@ -25,8 +25,6 @@ export type PV = {
   gallery: { id: number; src: string; srcSet: string; thumb: string; alt: string }[];
   spinFrames: string[];
   video: string;
-  model: string;
-  modelIos: string;
   sizes: string[];
   colors: { id: number; name: string; hex: string }[];
   variants: { id: number; size: string; colorId: number | null; stock: number; price: number }[];
@@ -35,7 +33,6 @@ export type PV = {
   fabric: string;
   fit: string;
   edition: number | null;
-  look3d: string;
   measurements: import("@/lib/db/schema").Measure[];
 };
 

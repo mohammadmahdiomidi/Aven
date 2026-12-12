@@ -4,6 +4,7 @@
  * انواع فیلد: text, textarea, number, bool, select, media (عکس/فیلم), links (منو), services, tiers, sizeTable, csv, code.
  */
 import { useState } from "react";
+import { parseNonNegInt, toLatinDigits } from "@/lib/format";
 import { MediaMulti, MediaSingle, type MediaItem } from "./Media";
 
 export type Field =
@@ -62,7 +63,7 @@ export function SettingsForm({ fields, value, media, galleries = {}, save }: { f
             case "code":
               return <label key={f.k} className="f">{f.label}<textarea className={`in${f.type === "code" ? " ltr" : ""}`} value={String(val ?? "")} onChange={(e) => up(f.k, e.target.value)} rows={f.type === "code" ? 4 : 3} />{hint}</label>;
             case "number":
-              return <label key={f.k} className="f">{f.label}<input className="in ltr" inputMode="numeric" value={String(val ?? 0)} onChange={(e) => up(f.k, Number(e.target.value.replace(/[^\d.-]/g, "")) || 0)} />{hint}</label>;
+              return <label key={f.k} className="f">{f.label}<input className="in ltr" inputMode="numeric" value={String(val ?? 0)} onChange={(e) => up(f.k, Number(toLatinDigits(e.target.value).replace(/[^\d.-]/g, "")) || 0)} />{hint}</label>;
             case "csv":
               return <Csv key={f.k} label={f.label} hint={hint} ltr={"ltr" in f && !!f.ltr} value={(val as string[] | undefined) ?? []} onChange={(v) => up(f.k, v)} />;
             case "select":
@@ -141,7 +142,7 @@ function Tiers({ rows, onChange }: { rows: Tier[]; onChange: (r: Tier[]) => void
           <div className="g3">
             <label className="f">نام سطح<input className="in" value={t.name} onChange={(e) => onChange(rows.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} /></label>
             <label className="f">نام انگلیسی<input className="in ltr" value={t.nameEn} onChange={(e) => onChange(rows.map((x, j) => (j === i ? { ...x, nameEn: e.target.value } : x)))} /></label>
-            <label className="f">حداقل خرید ۱۲ ماه (تومان)<input className="in ltr" inputMode="numeric" value={t.min} onChange={(e) => onChange(rows.map((x, j) => (j === i ? { ...x, min: Number(e.target.value.replace(/\D/g, "")) || 0 } : x)))} /></label>
+            <label className="f">حداقل خرید ۱۲ ماه (تومان)<input className="in ltr" inputMode="numeric" value={t.min} onChange={(e) => onChange(rows.map((x, j) => (j === i ? { ...x, min: parseNonNegInt(e.target.value, 0) } : x)))} /></label>
           </div>
           <label className="f" style={{ marginTop: 8 }}>مزایا (هر خط یکی)<textarea className="in" value={t.benefits.join("\n")} onChange={(e) => onChange(rows.map((x, j) => (j === i ? { ...x, benefits: e.target.value.split("\n").filter((s) => s.trim()) } : x)))} /></label>
         </div>
@@ -152,7 +153,7 @@ function Tiers({ rows, onChange }: { rows: Tier[]; onChange: (r: Tier[]) => void
 
 type Row = { size: string; b: [number, number]; w: [number, number]; hp: [number, number] };
 function SizeTable({ rows, onChange }: { rows: Row[]; onChange: (r: Row[]) => void }) {
-  const n = (s: string) => Number(s.replace(/\D/g, "")) || 0;
+  const n = (s: string) => parseNonNegInt(s, 0);
   const cell = (i: number, k: "b" | "w" | "hp", idx: 0 | 1) => (
     <input className="in ltr" style={{ width: 64 }} value={rows[i][k][idx]} onChange={(e) => onChange(rows.map((x, j) => (j === i ? { ...x, [k]: (idx === 0 ? [n(e.target.value), x[k][1]] : [x[k][0], n(e.target.value)]) as [number, number] } : x)))} />
   );

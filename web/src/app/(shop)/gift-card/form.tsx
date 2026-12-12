@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { parseNonNegInt } from "@/lib/format";
 
 const t = (n: number) => `${n.toLocaleString("fa-IR")} تومان`;
 
@@ -8,7 +9,7 @@ export function GiftForm({ amounts, min, max, me, validMonths }: { amounts: numb
   const [custom, setCustom] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const value = custom ? Number(custom.replace(/[^\d]/g, "")) : amount;
+  const value = custom.trim() ? parseNonNegInt(custom, 0) : amount;
   return (
     <form
       className="gift-form"

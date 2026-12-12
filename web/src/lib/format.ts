@@ -9,6 +9,14 @@ export const toman = (n: number) => `${nf.format(Math.round(n))} تومان`;
 export const toLatinDigits = (s: string) =>
   s.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 
+/** تبدیل ورودی عددی (با ارقام فارسی/عربی و جداکنندهٔ هزارگان) به عدد صحیح نامنفی. */
+export function parseNonNegInt(input: unknown, fallback = 0): number {
+  const clean = toLatinDigits(String(input ?? "")).replace(/\D/g, "");
+  if (!clean) return fallback;
+  const n = Number(clean);
+  return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : fallback;
+}
+
 const dateFmt = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Tehran" });
 const dateTimeFmt = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
   year: "numeric",

@@ -3,6 +3,7 @@ import { logAdmin } from "@/lib/audit";
 import { redirect } from "next/navigation";
 import { adminFor, requireAdmin } from "@/lib/admin";
 import { getDb, schema } from "@/lib/db";
+import { parseNonNegInt } from "@/lib/format";
 import { getSetting } from "@/lib/settings";
 import { notifyRestock } from "@/lib/orders";
 import { Flash, type SP } from "@/components/admin/Flash";
@@ -16,7 +17,7 @@ async function saveStock(fd: FormData) {
   const db = await getDb();
   const changes = [...fd.entries()]
     .filter(([k]) => /^s\d+$/.test(k))
-    .map(([k, v]) => ({ id: Number(k.slice(1)), stock: Math.max(0, Math.floor(Number(String(v).replace(/\D/g, "")) || 0)) }));
+    .map(([k, v]) => ({ id: Number(k.slice(1)), stock: parseNonNegInt(v, 0) }));
   if (!changes.length) redirect("/admin/inventory");
   const cur = await db.select({ id: schema.variants.id, stock: schema.variants.stock }).from(schema.variants).where(inArray(schema.variants.id, changes.map((c) => c.id)));
   let n = 0;

@@ -4,6 +4,7 @@
  * خروجی: input مخفی «variants» به شکل JSON که سرور بررسی و ذخیره می‌کند.
  */
 import { useMemo, useState } from "react";
+import { parseNonNegInt, toLatinDigits } from "@/lib/format";
 
 export type VRow = { size: string; colorId: number | null; sku: string; stock: number; price: number | null; isActive: boolean };
 type Color = { id: number; name: string; hex: string };
@@ -58,8 +59,8 @@ export function Variants({ sizes, colors, initial, hasSizes: hs0 }: { sizes: str
         {!colors.length && <span className="note">رنگی تعریف نشده (کاتالوگ › رنگ‌ها). بدون رنگ هم می‌شود.</span>}
       </div>
       <div className="row">
-        <input className="in ltr" style={{ maxWidth: 120 }} placeholder="موجودی" value={bulk} onChange={(e) => setBulk(e.target.value.replace(/\D/g, ""))} />
-        <button type="button" className="btn lt sm" onClick={() => bulk && combos.forEach(({ s, c }) => upd(s, c, { stock: Number(bulk) }))}>اعمال برای همه</button>
+        <input className="in ltr" style={{ maxWidth: 120 }} placeholder="موجودی" value={bulk} onChange={(e) => setBulk(toLatinDigits(e.target.value).replace(/\D/g, ""))} />
+        <button type="button" className="btn lt sm" onClick={() => bulk && combos.forEach(({ s, c }) => upd(s, c, { stock: parseNonNegInt(bulk, 0) }))}>اعمال برای همه</button>
         <span className="sp" />
         <span className="note">جمع موجودی فعال: {total.toLocaleString("fa-IR")}</span>
       </div>
@@ -73,8 +74,8 @@ export function Variants({ sizes, colors, initial, hasSizes: hs0 }: { sizes: str
               return (
                 <tr key={key(s, c)} style={{ opacity: r.isActive ? 1 : 0.5 }}>
                   <td>{[s, col?.name].filter(Boolean).join(" · ") || "بدون تنوع"}</td>
-                  <td><input className="in ltr" inputMode="numeric" value={r.stock} onChange={(e) => upd(s, c, { stock: Number(e.target.value.replace(/\D/g, "")) || 0 })} /></td>
-                  <td><input className="in ltr" inputMode="numeric" style={{ width: 130 }} value={r.price ?? ""} placeholder="مثل محصول" onChange={(e) => { const v = e.target.value.replace(/\D/g, ""); upd(s, c, { price: v ? Number(v) : null }); }} /></td>
+                  <td><input className="in ltr" inputMode="numeric" value={r.stock} onChange={(e) => upd(s, c, { stock: parseNonNegInt(e.target.value, 0) })} /></td>
+                  <td><input className="in ltr" inputMode="numeric" style={{ width: 130 }} value={r.price ?? ""} placeholder="مثل محصول" onChange={(e) => { const v = toLatinDigits(e.target.value).replace(/\D/g, ""); upd(s, c, { price: v ? Number(v) : null }); }} /></td>
                   <td><input className="in ltr" style={{ width: 120 }} value={r.sku} onChange={(e) => upd(s, c, { sku: e.target.value.slice(0, 60) })} /></td>
                   <td><input type="checkbox" checked={r.isActive} onChange={(e) => upd(s, c, { isActive: e.target.checked })} /></td>
                 </tr>
@@ -127,7 +128,7 @@ export function Measurements({ sizes, initial }: { sizes: string[]; initial: MRo
             <tr key={r.size}>
               <td>{r.size}</td>
               {MCOLS.map(([k]) => (
-                <td key={k}><input className="in ltr" style={{ width: 64 }} inputMode="decimal" value={r[k] ?? ""} onChange={(e) => { const v = e.target.value.replace(/[^\d.]/g, ""); setRows((l) => l.map((x, j) => (j === i ? { ...x, [k]: v } : x))); }} /></td>
+                <td key={k}><input className="in ltr" style={{ width: 64 }} inputMode="decimal" value={r[k] ?? ""} onChange={(e) => { const v = toLatinDigits(e.target.value).replace(/[^\d.]/g, ""); setRows((l) => l.map((x, j) => (j === i ? { ...x, [k]: v } : x))); }} /></td>
               ))}
             </tr>
           ))}

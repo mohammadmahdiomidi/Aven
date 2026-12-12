@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jdate, normalizeMobile, parseJalali, slugify, toJalaliInput, toLatinDigits } from "../src/lib/format";
+import { jdate, normalizeMobile, parseJalali, parseNonNegInt, slugify, toJalaliInput, toLatinDigits } from "../src/lib/format";
 
 describe("تاریخ شمسی", () => {
   it("تبدیل رفت و برگشت برای ۲۰ سال با Intl یکی است", () => {
@@ -27,6 +27,12 @@ describe("ورودی‌ها", () => {
   it("نامک", () => {
     expect(slugify("Satin Dress  ۲")).toBe("satin-dress-۲");
     expect(slugify("<script>")).toBe("script");
+  });
+  it("اعداد فارسی و عربی با جداکننده", () => {
+    expect(parseNonNegInt("۷٬۰۰۰٬۰۰۰")).toBe(7000000);
+    expect(parseNonNegInt("١٢٣٤")).toBe(1234);
+    expect(parseNonNegInt("۰")).toBe(0);
+    expect(parseNonNegInt("", 5)).toBe(5);
   });
 });
 

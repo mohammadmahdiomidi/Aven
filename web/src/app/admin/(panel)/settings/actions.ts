@@ -2,6 +2,7 @@
 import { logAdmin } from "@/lib/audit";
 import sanitizeHtml from "sanitize-html";
 import { adminFor } from "@/lib/admin";
+import { toLatinDigits } from "@/lib/format";
 import { DEFAULTS, saveSetting, type SettingKey } from "@/lib/settings";
 
 const AREA: Record<SettingKey, "content" | "settings" | "secure"> = {
@@ -25,7 +26,11 @@ function coerce(def: unknown, val: unknown): unknown {
     for (const [k, d] of Object.entries(def)) out[k] = coerce(d, (val as Record<string, unknown> | null)?.[k]);
     return out;
   }
-  if (typeof def === "number") return Number.isFinite(Number(val)) ? Number(val) : def;
+  if (typeof def === "number") {
+    const raw = typeof val === "string" ? toLatinDigits(val).replace(/[,،_\s]/g, "") : val;
+    const num = Number(raw);
+    return raw !== "" && Number.isFinite(num) ? num : def;
+  }
   if (typeof def === "boolean") return !!val;
   if (typeof def === "string") return typeof val === "string" ? val.slice(0, 5000) : typeof val === "number" ? String(val) : def;
   return def;
@@ -49,7 +54,6 @@ export async function saveSettings(key: SettingKey, json: string) {
     }
     if (key === "sms") {
       // ارقام فارسی/عربی (از کپی پنل ملی پیامک) و فاصله‌های اضافه
-      const { toLatinDigits } = await import("@/lib/format");
       for (const f of ["username", "apiKey", "otpTemplate", "orderTemplate", "restockTemplate", "priceDropTemplate", "adminTemplate", "cartTemplate", "reviewTemplate", "giftTemplate", "returnTemplate", "consultTemplate", "birthdayTemplate"]) {
         value[f] = toLatinDigits(String(value[f] ?? "")).replace(/[\s\u200c\u200f\u200e]+/g, "");
       }
@@ -71,7 +75,6 @@ export async function saveSettings(key: SettingKey, json: string) {
     if (key === "payment") {
       // رمز و client_secret دیجی‌پی در فرم نمایش داده نمی‌شوند؛ خالی = بدون تغییر
       const prev = await (await import("@/lib/settings")).getSetting("payment");
-      const { toLatinDigits } = await import("@/lib/format");
       for (const f of ["digipayUsername", "digipayPassword", "digipayClientId", "digipayClientSecret", "zarinpalMerchant", "zibalMerchant"]) {
         value[f] = toLatinDigits(String(value[f] ?? "")).trim();
       }
@@ -84,7 +87,6 @@ export async function saveSettings(key: SettingKey, json: string) {
     if (key === "invoice" && !/^#[0-9a-fA-F]{6}$/.test(String(value.stampColor))) value.stampColor = "#7A6A48";
     if (key === "shop") {
       const v = value as { vatRate: number; sizes: string[]; priceRanges: (string | number)[] };
-      const { toLatinDigits } = await import("@/lib/format");
       v.priceRanges = (v.priceRanges ?? [])
         .map((x) => Number(toLatinDigits(String(x)).replace(/[^\d]/g, "")))
         .filter((x) => x > 0)

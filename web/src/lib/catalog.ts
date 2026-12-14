@@ -14,6 +14,7 @@ export type CardProduct = {
   slug: string;
   name: string;
   price: number;
+  fromPrice?: boolean;
   compareAtPrice: number | null;
   category: string;
   image: string;
@@ -42,6 +43,7 @@ export async function getColors() {
 type ListOpts = {
   category?: string;
   size?: string[];
+  available?: boolean;
   sort?: string;
   q?: string;
   ids?: number[];
@@ -79,25 +81,25 @@ export async function listProducts(opts: ListOpts = {}): Promise<CardProduct[]> 
     searchOrder = ids;
   }
   // همهٔ شرط‌ها باید روی همان ردیف موجودی برقرار باشند.
-  if (opts.size?.length || opts.colors?.length) {
-    const v = schema.variants;
-    where.push(sql`exists (
-      select 1 from ${v} v where v.product_id = "products"."id" and v.is_active and v.stock > 0
+  const matchingStock = sql`from ${schema.variants} v where v.product_id = "products"."id" and v.is_active and v.stock > 0
+      ${opts.min ? sql`and coalesce(v.price,"products"."price") >= ${opts.min}` : sql.empty()}
+      ${opts.max ? sql`and coalesce(v.price,"products"."price") < ${opts.max}` : sql.empty()}
       ${opts.size?.length ? sql`and v.size in ${opts.size}` : sql.empty()}
       ${opts.colors?.length ? sql`and v.color_id in ${opts.colors}` : sql.empty()}
-    )`);
+  `;
+  if (opts.available || opts.size?.length || opts.colors?.length || opts.min || opts.max) {
+    where.push(sql`exists (select 1 ${matchingStock})`);
   }
+  const startingPrice = sql`coalesce((select min(coalesce(v.price,"products"."price")) ${matchingStock}),"products"."price")`;
   if (opts.occasion) where.push(sql`${schema.products.occasions} @> ${JSON.stringify([opts.occasion])}::jsonb`);
   if (opts.fabric) where.push(eq(schema.products.fabric, opts.fabric));
-  if (opts.min) where.push(sql`${schema.products.price} >= ${opts.min}`);
-  if (opts.max) where.push(sql`${schema.products.price} < ${opts.max}`);
   const order =
     opts.sort === "new"
       ? [desc(schema.products.createdAt)]
       : opts.sort === "price"
-        ? [asc(schema.products.price)]
+        ? [asc(startingPrice), asc(schema.products.id)]
         : opts.sort === "price-desc"
-          ? [desc(schema.products.price)]
+          ? [desc(startingPrice), asc(schema.products.id)]
           : [asc(schema.products.sort), desc(schema.products.createdAt)];
 
   const rows = await db.select().from(schema.products).where(and(...where)).orderBy(...order).limit(opts.limit ?? 200);
@@ -110,7 +112,7 @@ export async function listProducts(opts: ListOpts = {}): Promise<CardProduct[]> 
   const stockMap = new Map(stock.map((s) => [s.productId, Number(s.total)]));
   // رنگ و سایزهای موجود برای کارت محصول
   const live = await db
-    .select({ productId: schema.variants.productId, size: schema.variants.size, colorId: schema.variants.colorId })
+    .select({ productId: schema.variants.productId, size: schema.variants.size, colorId: schema.variants.colorId, price: schema.variants.price })
     .from(schema.variants)
     .where(and(inArray(schema.variants.productId, rows.map((r) => r.id)), eq(schema.variants.isActive, true), sql`${schema.variants.stock} > 0`));
   const allColors = await getColors();
@@ -119,22 +121,31 @@ export async function listProducts(opts: ListOpts = {}): Promise<CardProduct[]> 
   cats = cats.length ? cats : [];
   const newCut = Date.now() - shop.newDays * 86400000;
   const privateLabel = (await getSetting("privateSale")).label;
-  const list = rows.map((r) => {
+  const list: CardProduct[] = rows.map((r) => {
     const img = mediaMap.get(r.images[0]);
     const hover = mediaMap.get(r.images[1]);
     const inStock = (stockMap.get(r.id) ?? 0) > 0;
+    const variants = live.filter(v => v.productId === r.id);
+    const matches = variants.filter(v => {
+      const price = v.price ?? r.price;
+      return (!opts.size?.length || opts.size.includes(v.size)) &&
+        (!opts.colors?.length || (v.colorId !== null && opts.colors.includes(v.colorId))) &&
+        (!opts.min || price >= opts.min) && (!opts.max || price < opts.max);
+    });
+    const price = matches.length ? Math.min(...matches.map(v => v.price ?? r.price)) : r.price;
     const isNew = r.isNew || r.createdAt.getTime() > newCut;
     return {
       id: r.id,
       slug: r.slug,
       name: r.name,
-      price: r.price,
+      price,
+      fromPrice: matches.some(v => (v.price ?? r.price) > price),
       compareAtPrice: r.compareAtPrice,
       category: cats.find((c) => c.id === r.categoryId)?.name ?? "",
       image: imageUrl(img, 800),
       imageSet: srcSet(img),
       hoverImage: imageUrl(hover, 800),
-      badge: !inStock ? "ناموجود" : isExclusive(r) ? privateLabel : r.compareAtPrice && r.compareAtPrice > r.price ? "فروش ویژه" : isNew ? "جدید" : "",
+      badge: !inStock ? "ناموجود" : isExclusive(r) ? privateLabel : r.compareAtPrice && r.compareAtPrice > price ? "فروش ویژه" : isNew ? "جدید" : "",
       mediaLabel: r.spin.length >= 2 ? "۳۶۰°" : r.videoId ? "فیلم" : "",
       inStock,
       colors: allColors
@@ -195,7 +206,7 @@ export function recommendSize(table: { size: string; b: [number, number]; w: [nu
   for (const r of table) {
     if ((m.b ?? 0) <= r.b[1] && (m.w ?? 0) <= r.w[1] && (m.hp ?? 0) <= r.hp[1]) return r.size;
   }
-  return table[table.length - 1]?.size ?? "";
+  return "";
 }
 
 /** گزینه‌های فیلتر بر اساس محصولات فعال: جنس‌ها و رنگ‌هایی که واقعاً موجودند. */

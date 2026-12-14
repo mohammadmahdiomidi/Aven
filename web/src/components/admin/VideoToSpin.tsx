@@ -1,11 +1,11 @@
 "use client";
 /**
  * ابزار تبدیل ویدیوی چرخش لباس (MP4/WebM) به ۲۴ یا ۳۶ فریم ۳۶۰ درجه مستقیماً در مرورگر.
- * بدون نیاز به نصب ffmpeg روی سرور: فریم‌ها با نسبت ۴:۵ (۱۲۰۰×۱۵۰۰) برش و به عنوان فایل‌های
+ * بدون نیاز به نصب ffmpeg روی سرور: فریم‌ها با نسبت ۴:۵ (۱۲۰۰×۱۵۰۰) بدون برش و به عنوان فایل‌های
  * 01.jpg تا 24.jpg از طریق /api/admin/upload بارگذاری می‌شوند.
  */
 import { useState } from "react";
-import { upload, type MediaItem } from "./Media";
+import { upload, type MediaItem } from "./upload";
 
 export function VideoToSpin({ onExtracted }: { onExtracted: (items: MediaItem[]) => void }) {
   const [framesCount, setFramesCount] = useState<24 | 36>(24);
@@ -41,7 +41,7 @@ export function VideoToSpin({ onExtracted }: { onExtracted: (items: MediaItem[])
 
       const vw = video.videoWidth;
       const vh = video.videoHeight;
-      const scale = Math.max(targetW / vw, targetH / vh);
+      const scale = Math.min(targetW / vw, targetH / vh);
       const drawW = vw * scale;
       const drawH = vh * scale;
       const dx = (targetW - drawW) / 2;

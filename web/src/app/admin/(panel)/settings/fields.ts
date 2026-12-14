@@ -251,6 +251,7 @@ Object.assign(SECTIONS, {
 } satisfies Record<string, (typeof SECTIONS)[string]>);
 
 export const HOME_FIELDS: Field[] = [
+  { k: "heroKicker", label: "عنوان کوتاه کالکشن", type: "text", ltr: true },
   { k: "heroTitle", label: "تیتر بالای صفحه (هر خط یک سطر)", type: "textarea" },
   { k: "heroTagline", label: "شعار انگلیسی زیر تیتر", type: "text", ltr: true },
   { k: "heroText", label: "متن", type: "textarea" },

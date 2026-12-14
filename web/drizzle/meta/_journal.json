@@ -64,6 +64,13 @@
       "when": 1797242193860,
       "tag": "0008_checkout_shipping",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797259092964,
+      "tag": "0009_boutique",
+      "breakpoints": true
     }
   ]
 }

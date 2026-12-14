@@ -22,6 +22,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const paid = ["paid", "processing", "shipped", "delivered"].includes(o.status);
   const method = o.trackingCode ? await db.query.shippingMethods.findFirst({ where: eq(schema.shippingMethods.name, o.shippingMethod) }) : undefined;
   const trackUrl = method?.trackingUrl ? method.trackingUrl.replace("{code}", encodeURIComponent(o.trackingCode)) : "";
+  const steps = ["paid","processing","shipped","delivered"];
   const cards = paid ? await db.query.giftCards.findMany({ where: eq(schema.giftCards.orderId, o.id) }) : [];
   return (
     <div className="w band" style={{ maxWidth: 900 }}>
@@ -30,7 +31,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <>
             <ClearPaidCart />
             <h1 style={{ fontSize: 30 }}>سفارش شما ثبت شد</h1>
-            <p className="muted">کد سفارش <b className="ltr">{o.number}</b>. پیامک پیگیری برایتان ارسال می‌شود.</p>
+            <p className="muted">کد سفارش <b className="ltr">{o.number}</b>. این صفحه را برای پیگیری نگه دارید.</p>
           </>
         ) : o.status === "failed" || o.status === "pending_payment" ? (
           <>
@@ -45,6 +46,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <h1 style={{ fontSize: 30 }}>{ORDER_STATUS[o.status]}</h1>
         )}
       </div>
+      {paid && !cards.length && <ol className="order-progress" aria-label="مراحل سفارش">
+        {steps.map((status,i) => <li key={status} aria-current={status === o.status ? "step" : undefined} className={i <= steps.indexOf(o.status) ? "done" : ""}>{ORDER_STATUS[status]}</li>)}
+      </ol>}
+      {o.deliveryEstimate && o.status !== "delivered" && paid && <p className="note">برآورد تحویل هنگام سفارش — {o.deliveryEstimate}</p>}
       <div className="row"><span>وضعیت</span><span className={`st ${o.status}`}>{ORDER_STATUS[o.status]}</span></div>
       <div className="row"><span>تاریخ</span><span>{jdatetime(o.createdAt)}</span></div>
       {o.trackingCode && (

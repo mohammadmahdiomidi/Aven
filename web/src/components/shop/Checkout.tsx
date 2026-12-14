@@ -2,7 +2,7 @@
 /** فرم تسویه‌حساب: اطلاعات تماس، نشانی، ارسال، هدیه، کد تخفیف، خلاصهٔ سفارش (قیمت‌ها از سرور). */
 import { useEffect, useRef, useState } from "react";
 import { normalizeMobile } from "@/lib/format";
-import { calendar } from "@/lib/business-days";
+import { deadlineMessage } from "@/lib/business-days";
 import { useStore } from "./Store";
 import { beacon } from "./Client";
 
@@ -15,7 +15,7 @@ type Pricing = {
   discount: number;
   coupon: string;
   couponMessage: string;
-  shipping: { id: number; name: string; description: string; cost: number; free: boolean }[];
+  shipping: { estimate: {label:string; latest:string} | null; id: number; name: string; description: string; cost: number; free: boolean }[];
   shippingId: number | null;
   shippingCost: number;
   total: number;
@@ -31,28 +31,10 @@ type Pricing = {
 
 type Addr = { name: string; mobile: string; province: string; city: string; address: string; postcode: string };
 
-/** تاریخ تحویل تقریبی: روزهای کاری (جمعه حساب نمی‌شود). */
-function deliveryRange(min: number, max: number, holidays: string) {
-  if (!max) return "";
-  const working = calendar(holidays);
-  const add = (n: number) => {
-    const d = new Date();
-    let left = n;
-    while (left > 0) {
-      d.setUTCDate(d.getUTCDate() + 1);
-      if (working(d)) left--;
-    }
-    return d;
-  };
-  const f = (d: Date) => new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone: "Asia/Tehran", weekday: "long", day: "numeric", month: "long" }).format(d);
-  return min >= max ? f(add(max)) : `${f(add(Math.max(1, min)))} تا ${f(add(max))}`;
-}
-
 const REMEMBER = "aven-co";
 
-export function Checkout({ policies, holidays, reminderEnabled, provinces, customer, addresses, giftEnabled, gatewayReady, gatewayNote = "", vatRate, deliveryMin = 0, deliveryMax = 0, badges = [] }: {
+export function Checkout({ policies, reminderEnabled, provinces, customer, addresses, giftEnabled, gatewayReady, gatewayNote = "", vatRate, badges = [] }: {
   policies: { href: string; label: string }[];
-  holidays: string;
   reminderEnabled: boolean;
   provinces: string[];
   customer: { name: string; mobile: string; email: string } | null;
@@ -61,8 +43,6 @@ export function Checkout({ policies, holidays, reminderEnabled, provinces, custo
   gatewayReady: boolean;
   gatewayNote?: string;
   vatRate: number;
-  deliveryMin?: number;
-  deliveryMax?: number;
   badges?: string[];
 }) {
   const { items, setQty, remove, clear } = useStore();
@@ -98,11 +78,10 @@ export function Checkout({ policies, holidays, reminderEnabled, provinces, custo
   const [priceFailed, setPriceFailed] = useState(false);
   const attempt = useRef("");
   const alert = useRef<HTMLParagraphElement>(null);
-  const [eta, setEta] = useState("");
+  const [deadline, setDeadline] = useState("");
 
   // نام و نشانی خرید قبلی روی همین دستگاه (اگر از حساب نشانی نیامده)
   useEffect(() => {
-    setEta(deliveryRange(deliveryMin, deliveryMax, holidays));
     if (customer) return;
     try {
       const r = JSON.parse(localStorage.getItem(REMEMBER) || "null");
@@ -206,6 +185,7 @@ export function Checkout({ policies, holidays, reminderEnabled, provinces, custo
     const timeout = window.setTimeout(() => controller.abort(), 25000);
     try {
       attempt.current ||= crypto.randomUUID();
+      beacon("submit_checkout");
       const r = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -225,8 +205,10 @@ export function Checkout({ policies, holidays, reminderEnabled, provinces, custo
         return;
       }
       if (j.pricing) setPricing(j.pricing);
+      beacon("checkout_error");
       setError(j.message || "ثبت سفارش ممکن نشد. دوباره تلاش کنید.");
     } catch {
+      beacon("checkout_network");
       setError("پاسخ فروشگاه دریافت نشد. اتصال را بررسی کنید و بدون تغییر فرم دوباره بزنید تا وضعیت همین سفارش بررسی شود.");
     } finally {
       window.clearTimeout(timeout);
@@ -256,9 +238,9 @@ export function Checkout({ policies, holidays, reminderEnabled, provinces, custo
             <label className="f">استان
               <select className="field" value={f.province} onChange={set("province")}>{provinces.map((p) => <option key={p}>{p}</option>)}</select>
             </label>
-            <label className="f">شهر<input className="field" value={f.city} onChange={set("city")} required /></label>
-            <label className="f s2">نشانی کامل<textarea className="field" value={f.address} onChange={set("address")} required placeholder="خیابان، کوچه، پلاک، واحد" /></label>
-            <label className="f">کد پستی<input className="field" value={f.postcode} onChange={set("postcode")} required inputMode="numeric" dir="ltr" style={{ textAlign: "right" }} /></label>
+            <label className="f">شهر<input autoComplete="address-level2" className="field" value={f.city} onChange={set("city")} required /></label>
+            <label className="f s2">نشانی کامل<textarea autoComplete="street-address" className="field" value={f.address} onChange={set("address")} required placeholder="خیابان، کوچه، پلاک، واحد" /></label>
+            <label className="f">کد پستی<input autoComplete="postal-code" className="field" value={f.postcode} onChange={set("postcode")} required inputMode="numeric" dir="ltr" style={{ textAlign: "right" }} /></label>
             {customer ? (
               <label className="f" style={{ flexDirection: "row", display: "flex", alignItems: "center", gap: 8, marginTop: 28 }}>
                 <input type="checkbox" checked={f.saveAddress} onChange={set("saveAddress")} /> ذخیرهٔ این نشانی در حساب
@@ -275,12 +257,19 @@ export function Checkout({ policies, holidays, reminderEnabled, provinces, custo
         </div>
         <div className="step">
           <h3>روش ارسال</h3>
+          <details className="deadline">
+            <summary>برای تاریخ خاصی لازم دارید؟</summary>
+            <label className="f">تاریخ مراسم (شمسی، اختیاری)
+              <input autoComplete="off" className="field ltr" placeholder="۱۴۰۵/۰۹/۲۸" value={deadline} onChange={e=>setDeadline(e.target.value)}/>
+            </label>
+            <p className="note">این تاریخ فقط در مرورگر شما بررسی می‌شود.</p>
+          </details>
           {!f.city.trim() && <p className="note">برای دیدن روش‌های محلی، شهر را وارد کنید.</p>}
           {pricing?.shipping.length ? (
             pricing.shipping.map((s) => (
               <label key={s.id} className="opt">
-                <input type="radio" name="ship" checked={pricing.shippingId === s.id} onChange={() => setShippingId(s.id)} />
-                <span>{s.name}{s.description && <small>{s.description}</small>}</span>
+                <input type="radio" name="ship" checked={pricing.shippingId === s.id} onChange={() => {setShippingId(s.id); beacon("shipping");}} />
+                <span>{s.name}{s.estimate ? <small>تحویل تقریبی {s.estimate.label}</small> : s.description && <small>{s.description}</small>}</span>
                 <span className="price" style={{ flex: "none" }}>{s.free ? "رایگان" : toman(s.cost)}</span>
               </label>
             ))
@@ -288,6 +277,7 @@ export function Checkout({ policies, holidays, reminderEnabled, provinces, custo
             <p className="note">{updating ? "در حال بررسی روش‌های ارسال…" : "برای این مقصد روش ارسالی پیدا نشد."}</p>
           )}
         </div>
+        {deadline && !updating && !priceFailed && <p className="deadline-message" role="status">{deadlineMessage(deadline,selected?.estimate?.latest)}</p>}
         {giftEnabled && (
           <div className="step">
             <label className="opt" style={{ marginBottom: 0 }}>
@@ -362,7 +352,7 @@ export function Checkout({ policies, holidays, reminderEnabled, provinces, custo
           </>
         )}
         {selected && !updating && !priceFailed && (
-          <p className="co-eta">{selected.name} <b>{selected.description || eta}</b></p>
+          <p className="co-eta">{selected.name} <b>{selected.estimate?.label || selected.description}</b></p>
         )}
         {priceFailed && <p role="alert">دریافت مبلغ نهایی ممکن نشد. <button className="link" type="button" onClick={() => setRetry(n => n + 1)}>تلاش دوباره</button></p>}
         {error && <p ref={alert} tabIndex={-1} style={{ scrollMarginBlock: 160 }} className="err" role="alert">{error}</p>}

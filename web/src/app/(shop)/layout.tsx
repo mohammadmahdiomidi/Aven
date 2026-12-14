@@ -1,10 +1,12 @@
 import "@/styles/shop.css";
+import "@/styles/boutique.css";
+import { ShopMenu } from "@/components/shop/Boutique";
 import { policies } from "@/lib/policies";
 import { getAdmin } from "@/lib/auth";
 import { getActiveCountdown } from "@/lib/promo-cache";
 import { getSetting } from "@/lib/settings";
 import { Icon, Logo } from "@/components/Icons";
-import { CartButton, CartDrawer, Countdown, HelpButton, Motion, SearchToggle, Track } from "@/components/shop/Client";
+import { Newsletter, CartButton, CartDrawer, Countdown, HelpButton, Motion, SearchToggle, Track } from "@/components/shop/Client";
 import { StoreProvider } from "@/components/shop/Store";
 import { JsonLd } from "@/components/JsonLd";
 import { SocialIcons, socialLinks } from "@/components/shop/Social";
@@ -30,6 +32,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       {cd && <Countdown name={cd.name} endsAt={cd.endsAt} />}
       <header className="hd">
         <div className="w hd-in" style={{ position: "relative" }}>
+          <ShopMenu links={menu.header}/>
           <nav aria-label="منوی اصلی">
             <ul className="menu">
               {menu.header.map((m) => (
@@ -121,6 +124,10 @@ function ComingSoon() {
       <div className="soon-tx">
         <p className="en" dir="ltr">Sewn with love, worn with confidence.</p>
         <p className="soon-s">به‌زودی</p>
+        <div className="news soon-news">
+          <p>برای دریافت خبر رونمایی و دعوت‌نامهٔ کالکشن آون، با شمارهٔ موبایل یا ایمیل عضو شوید.</p>
+          <Newsletter/>
+        </div>
       </div>
     </main>
   );

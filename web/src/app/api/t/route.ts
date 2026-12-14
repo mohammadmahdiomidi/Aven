@@ -1,4 +1,5 @@
 /** نشانگر آمار (از مرورگر): view | cart | checkout. بدون کوکی؛ ربات‌ها شمرده نمی‌شوند. */
+import { shopEvents } from "@/lib/shop-events";
 import { clientInfo } from "@/lib/auth";
 import { bump, isBot, newVisitor } from "@/lib/analytics";
 
@@ -18,6 +19,7 @@ export async function POST(req: Request) {
       await bump("cart");
       if (Number(b.p) > 0) await bump("cart_product", String(Number(b.p)));
     } else if (b.e === "checkout") await bump("checkout");
+    else if (b.e && Object.hasOwn(shopEvents,b.e)) await bump(b.e);
   } catch {}
   return new Response(null, { status: 204 });
 }

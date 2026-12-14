@@ -203,6 +203,13 @@ export const products = pgTable(
 );
 
 /** هر ترکیب سایز × رنگ یک ردیف با موجودی خودش. محصول بدون سایز/رنگ یک ردیف با size و color خالی دارد. */
+// فقط برای گزارش داخلی؛ در دادهٔ محصول فروشگاه یا فاکتور نیست.
+export const productCosts = pgTable("product_costs", {
+  productId: integer("product_id").primaryKey().references(() => products.id, { onDelete:"cascade" }),
+  unitCost: money("unit_cost").notNull(),
+  updatedAt: updated(),
+});
+
 export const variants = pgTable(
   "variants",
   {
@@ -256,6 +263,8 @@ export const shippingMethods = pgTable("shipping_methods", {
   cost: money("cost").notNull(),
   // all: همهٔ استان‌ها | فهرست استان‌ها با کاما (مثلاً «تهران»)
   cities: text("cities").notNull().default(""),
+  minDays: integer("min_days"),
+  maxDays: integer("max_days"),
   cutoffHour: integer("cutoff_hour").notNull().default(0),
   provinces: text("provinces").notNull().default("all"),
   freeEligible: boolean("free_eligible").notNull().default(true), // مشمول ارسال رایگان بالای آستانه؟
@@ -269,6 +278,7 @@ export const orders = pgTable(
   {
     id: serial("id").primaryKey(),
     number: text("number").notNull().unique(), // مثل AVN-10023
+    deliveryEstimate: text("delivery_estimate").notNull().default(""),
     checkoutHash: text("checkout_hash").unique(),
     accessKey: text("access_key").notNull(), // برای دیدن سفارش و فاکتور بدون ورود
     customerId: integer("customer_id").references(() => customers.id, { onDelete: "set null" }),

@@ -2,6 +2,7 @@ import { getCategories, listProducts } from "@/lib/catalog";
 import { getMediaMap, imageUrl, mediaUrl, srcSet } from "@/lib/media";
 import { getSetting } from "@/lib/settings";
 import { CatIcon, Icon } from "@/components/Icons";
+import { CampaignFilm } from "@/components/shop/Boutique";
 import { Newsletter } from "@/components/shop/Client";
 import { GiftArt, HERO_ARTS, HeroArt } from "@/components/shop/Art";
 import { ProductGrid } from "@/components/shop/ProductCard";
@@ -33,6 +34,7 @@ export default async function Home() {
   const insta = home.instagramImages.map((id) => media.get(id)).filter((m): m is NonNullable<typeof m> => !!m).slice(0, 6);
   const igUrl = store.instagram ? `https://instagram.com/${store.instagram.replace(/^@/, "")}` : "";
   const heroImg = home.heroImageId ? media.get(home.heroImageId) : undefined;
+  const firstLook = fresh.find(p => p.image);
   const heroVid = home.heroVideoId ? media.get(home.heroVideoId) : undefined;
   const giftImg = home.giftImageId ? media.get(home.giftImageId) : undefined;
 
@@ -40,27 +42,25 @@ export default async function Home() {
   const heroArt = (HERO_ARTS as readonly string[]).includes(home.heroArt) ? home.heroArt : "arch";
   return (
     <>
-      <section className="hero">
-        <div className="w">
-          <div className="tx">
-            <h1>{home.heroTitle}</h1>
-            {home.heroTagline && <span className="en" dir="ltr">{home.heroTagline}</span>}
-            <p>{home.heroText}</p>
-            <div className="btns">
-              {home.heroPrimary.label && <a className="btn iv" href={home.heroPrimary.href}>{home.heroPrimary.label}</a>}
-              {home.heroSecondary.label && <a className="btn ghost-iv" href={home.heroSecondary.href}>{home.heroSecondary.label}</a>}
-            </div>
+      <section className="campaign">
+        <div className="campaign-plate">
+          {heroVid ? (
+            <CampaignFilm src={mediaUrl(heroVid.path)} poster={heroImg ? imageUrl(heroImg,1200) : undefined} />
+          ) : heroImg ? (
+            <img src={imageUrl(heroImg,1200)} srcSet={srcSet(heroImg) || undefined} sizes="(max-width:760px) 100vw, 55vw" alt={heroImg.alt} fetchPriority="high"/>
+          ) : firstLook ? (
+            <img src={firstLook.image} alt={firstLook.name} fetchPriority="high" />
+          ) : <HeroArt name={heroArt} />}
+        </div>
+        <div className="campaign-copy">
+          {home.heroKicker && <span className="collection-kicker" dir="auto">{home.heroKicker}</span>}
+          <h1>{home.heroTitle}</h1>
+          {home.heroText && <p>{home.heroText}</p>}
+          <div className="btns">
+            {home.heroPrimary.label && <a className="btn" href={home.heroPrimary.href}>{home.heroPrimary.label}<span aria-hidden="true">←</span></a>}
+            {home.heroSecondary.label && <a className="secondary-link" href={home.heroSecondary.href}>{home.heroSecondary.label}</a>}
           </div>
-          <div className="fig">
-            {(heroVid || heroImg || heroArt === "form") && <div className="ribbon" aria-hidden="true" />}
-            {heroVid ? (
-              <video src={mediaUrl(heroVid.path)} poster={heroImg ? imageUrl(heroImg, 1200) : undefined} autoPlay muted loop playsInline aria-hidden="true" />
-            ) : heroImg ? (
-              <img src={imageUrl(heroImg, 1600)} alt="" fetchPriority="high" />
-            ) : (
-              <HeroArt name={heroArt} />
-            )}
-          </div>
+          {home.heroTagline && <span className="en" dir="ltr">{home.heroTagline}</span>}
         </div>
       </section>
 
@@ -104,7 +104,7 @@ export default async function Home() {
       {occasions.length > 0 && (
         <section className="band pt0">
           <div className="w">
-            <div className="sh"><h2>{home.occasionsTitle}</h2></div>
+            <div className="sh"><h2>{home.occasionsTitle}</h2><a href="/stylist">انتخاب استایل</a></div>
             <ul className="occ">
               {occasions.map((o) => (
                 <li key={o.name}>

@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { WishButton, beacon, flyToBag } from "./Client";
+import { GarmentFit } from "./GarmentFit";
 import { useStore } from "./Store";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
@@ -90,7 +91,9 @@ export function ProductView({
   const available = (s: string, c: number | null) =>
     p.variants.some((v) => v.stock > 0 && (!needSize || !s || v.size === s) && (!needColor || c === null || v.colorId === c));
   const selected = (!needSize || size) && (!needColor || color !== null) ? match(size, color) : p.variants.length === 1 ? p.variants[0] : undefined;
-  const price = selected?.price ?? p.price;
+  const prices = p.variants.filter(v=>v.stock > 0 && (!size || size===v.size) && (color===null || v.colorId===color)).map(v=>v.price);
+  const price = selected?.price ?? (prices.length ? Math.min(...prices) : p.price);
+  const fromPrice = !selected && prices.some(n=>n>price);
   const oos = useMemo(() => p.variants.filter((v) => v.stock <= 0), [p.variants]);
 
   const stockText = !selected
@@ -103,7 +106,7 @@ export function ProductView({
       ? "ناموجود"
       : selected.stock <= lowStock
         ? `فقط ${fa(selected.stock)} عدد باقی مانده`
-        : "موجود، ارسال از فردا";
+        : "موجود";
 
   function addToCart() {
     if (!selected || selected.stock <= 0) {
@@ -134,6 +137,23 @@ export function ProductView({
   }, []);
 
   const cur = p.gallery[img];
+  const zoom = useRef<HTMLDialogElement>(null);
+  const start = useRef<{x:number;y:number} | null>(null);
+  const [large, setLarge] = useState(false);
+  const step = (by:number) => setImg(n => (n + by + p.gallery.length) % p.gallery.length);
+  const swipe = {
+    onTouchStart(e: React.TouchEvent) {
+      start.current = e.touches.length === 1 ? { x:e.touches[0].clientX, y:e.touches[0].clientY } : null;
+    },
+    onTouchEnd(e: React.TouchEvent) {
+      const point = start.current;
+      start.current = null;
+      if (!point || p.gallery.length < 2) return;
+      const dx = e.changedTouches[0].clientX - point.x;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(e.changedTouches[0].clientY - point.y)*1.5) step(dx > 0 ? 1 : -1);
+    },
+  };
+  function chooseSize(s:string) { setSize(s); if (s) beacon("choose_size",p.id); }
 
   return (
     <div className="pd">
@@ -141,7 +161,7 @@ export function ProductView({
         {tabs.length > 1 && (
           <div className="media-tabs" role="tablist" aria-label="نمایش محصول">
             {tabs.map(([k, l]) => (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => {setTab(k); if(k !== "photos") beacon(k, p.id);}}>
                 {l}
               </button>
             ))}
@@ -158,12 +178,33 @@ export function ProductView({
                 ))}
               </div>
             )}
-            <div className="stage">
-              {cur ? (
-                <a href={cur.src} target="_blank" rel="noopener" className="zoom" aria-label="نمایش بزرگ عکس">
-                  <img src={cur.src} srcSet={cur.srcSet || undefined} sizes="(max-width:820px) 100vw, 55vw" alt={cur.alt} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-                </a>
-              ) : null}
+            <div className="stage" {...swipe}>
+              {cur ? <>
+                <button type="button" className="zoom photo-open" aria-label="نمایش بزرگ عکس" onClick={() => {zoom.current?.showModal(); beacon("zoom",p.id);}}>
+                  <img src={cur.src} srcSet={cur.srcSet || undefined} sizes="(max-width:820px) 100vw, 55vw" alt={cur.alt} fetchPriority="high"/>
+                  <span aria-hidden="true">＋</span>
+                </button>
+                {p.gallery.length > 1 && <div className="gal-nav">
+                  <button type="button" aria-label="عکس قبلی" onClick={() => step(-1)}>→</button>
+                  <span aria-live="polite">{fa(img+1)} از {fa(p.gallery.length)}</span>
+                  <button type="button" aria-label="عکس بعدی" onClick={() => step(1)}>←</button>
+                </div>}
+                <dialog className="photo-dialog" ref={zoom} aria-label={p.name} onClose={() => setLarge(false)}
+                  onTouchStart={e => e.stopPropagation()} onTouchEnd={e => e.stopPropagation()}
+                  onKeyDown={e => { if(e.key === "ArrowRight") step(-1); if(e.key === "ArrowLeft") step(1); }}>
+                  <div className="photo-tools">
+                    <button type="button" aria-label="بستن تصویر" onClick={() => zoom.current?.close()}>×</button>
+                    <button type="button" aria-pressed={large} onClick={() => setLarge(!large)}>{large ? "اندازهٔ اصلی" : "بزرگ‌نمایی"}</button>
+                    {p.gallery.length > 1 && <>
+                      <button type="button" onClick={() => step(-1)}>قبلی</button>
+                      <button type="button" onClick={() => step(1)}>بعدی</button>
+                    </>}
+                  </div>
+                  <div className={large ? "enlarged" : ""} {...(large ? {} : swipe)}>
+                    <img loading="lazy" src={cur.src} srcSet={cur.srcSet || undefined} sizes={large ? "175vw" : "100vw"} alt={cur.alt}/>
+                  </div>
+                </dialog>
+              </> : <span className="photo-empty">تصویر در دست آماده‌سازی است</span>}
             </div>
           </div>
         )}
@@ -183,7 +224,7 @@ export function ProductView({
         <h1>{p.name}</h1>
         <div className="price">
           {p.compareAtPrice && p.compareAtPrice > price && <del>{toman(p.compareAtPrice)}</del>}
-          {toman(price)}
+          {fromPrice && "از "}{toman(price)}
         </div>
         {(p.fabric || p.fit || p.modelInfo) && (
           <ul className="pv-sum">
@@ -227,7 +268,7 @@ export function ProductView({
               </div>
               <div className="sizes" role="group" aria-label="سایز">
                 {p.sizes.map((s) => (
-                  <button key={s} type="button" aria-pressed={size === s} disabled={!available(s, color)} className={recSize === s ? "rec" : ""} onClick={() => setSize(size === s ? "" : s)}>
+                  <button key={s} type="button" aria-pressed={size === s} disabled={!available(s, color)} className={recSize === s ? "rec" : ""} onClick={() => chooseSize(size === s ? "" : s)}>
                     {s}
                   </button>
                 ))}
@@ -239,7 +280,8 @@ export function ProductView({
                   <a href="/account/sizes">اندازه‌هایتان را ثبت کنید تا سایز مناسب را پیشنهاد کنیم</a>
                 ) : null}
               </p>
-              {!recSize && quickSize && <SizeFinder table={quickSize} sizes={p.sizes} available={(s) => available(s, color)} onPick={setSize} />}
+              <GarmentFit rows={p.measurements} sizes={p.sizes} available={s => available(s,color)} pick={chooseSize}/>
+              {!recSize && quickSize && <SizeFinder table={quickSize} sizes={p.sizes} available={(s) => available(s, color)} onPick={chooseSize} />}
             </>
           )}
           <p className={`stock${selected && selected.stock <= 0 ? " out" : ""}`}>{stockText}</p>
@@ -325,7 +367,7 @@ export function ProductView({
       <div className={`buybar${barOn ? " on" : ""}`} aria-hidden="true">
         <div className="bb-info">
           <span className="bb-t">{p.name}</span>
-          <span className="bb-p">{toman(price)}</span>
+          <span className="bb-p">{fromPrice && "از "}{toman(price)}</span>
         </div>
         <button className="btn" type="button" tabIndex={-1} onClick={addToCart}>
           افزودن به سبد
@@ -339,42 +381,28 @@ function Spin({ frames, name }: { frames: string[]; name: string }) {
   const [i, setI] = useState(0);
   const [touched, setTouched] = useState(false);
   const drag = useRef<{ x: number; f: number } | null>(null);
-  const ref = useRef<HTMLDivElement>(null);
   const n = frames.length;
   const show = (k: number) => setI(((k % n) + n) % n);
-
   useEffect(() => {
-    let loaded = 0;
-    frames.forEach((src) => {
-      const im = new Image();
-      im.onload = () => {
-        loaded++;
-        if (loaded === n && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          let k = 0;
-          const t = window.setInterval(() => {
-            setI((x) => (x + 1) % n);
-            if (++k >= n) window.clearInterval(t);
-          }, 70);
-          (ref.current as unknown as { t?: number } | null) && ((ref.current as unknown as { t?: number }).t = t);
-        }
-      };
-      im.src = src;
-    });
-  }, [frames, n]);
-
-  const stop = () => {
-    setTouched(true);
-    const t = (ref.current as unknown as { t?: number } | null)?.t;
-    if (t) window.clearInterval(t);
-  };
-
+    // فقط همسایه‌ها، پس از توقف انگشت. کاربران ذخیرهٔ داده فقط فریم فعلی را می‌گیرند.
+    if ((navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData) return;
+    const t = setTimeout(() => {
+      for (const delta of [-1,1]) {
+        const im = new Image();
+        im.fetchPriority = "low";
+        im.src = frames[(i + n + delta) % n];
+      }
+    },120);
+    return () => clearTimeout(t);
+  },[frames,n,i]);
+  const stop = () => setTouched(true);
   return (
     <div className="stage">
       <div
-        ref={ref}
+        onPointerCancel={e => { drag.current = null; e.currentTarget.classList.remove("grab"); }}
         className="spin-stage"
         tabIndex={0}
-        role="img"
+        role="slider" aria-valuemin={1} aria-valuemax={n} aria-valuenow={i+1}
         aria-label={`نمای ۳۶۰ درجهٔ ${name}؛ برای چرخاندن بکشید یا از کلیدهای جهت استفاده کنید`}
         onPointerDown={(e) => {
           stop();
@@ -455,9 +483,9 @@ export function quickSizeFor(table: string, sizes: string[], h: number, w: numbe
     .map((x) => x.split(":").map((y) => y.trim()))
     .filter(([s, n]) => s && Number(n) > 0)
     .map(([s, n]) => ({ s: s.toUpperCase(), max: Number(n) }));
-  if (!rows.length || !w) return "";
+  if (!rows.length || !Number.isFinite(h) || !Number.isFinite(w) || w <= 0 || h <= 0) return "";
   let i = rows.findIndex((r) => w <= r.max);
-  if (i < 0) i = rows.length - 1;
+  if (i < 0) return "";
   if (h >= 176) i++;
   if (h && h <= 155) i--;
   if (fit === "loose") i++;
@@ -474,6 +502,7 @@ function SizeFinder({ table, sizes, available, onPick }: { table: string; sizes:
   const [open, setOpen] = useState(false);
   const [v, setV] = useState({ h: "", w: "", fit: "regular" as Fit });
   const [res, setRes] = useState("");
+  const [noMatch, setNoMatch] = useState(false);
   const [rememberSize, setRememberSize] = useState(false);
   useEffect(() => {
     try {
@@ -492,25 +521,26 @@ function SizeFinder({ table, sizes, available, onPick }: { table: string; sizes:
     e.preventDefault();
     const r = quickSizeFor(table, sizes, num(v.h), num(v.w), v.fit);
     setRes(r);
+    setNoMatch(!r);
     try {
-      if (rememberSize) localStorage.setItem("aven-size", JSON.stringify({ h: String(num(v.h)), w: String(num(v.w)), fit: v.fit }));
+      if (r && rememberSize) localStorage.setItem("aven-size", JSON.stringify({ h: String(num(v.h)), w: String(num(v.w)), fit: v.fit }));
     } catch {
       /* */
     }
-    if (r && available(r)) onPick(r);
+    if (r) { setOpen(false); beacon("fit_quick"); }
   }
   return (
     <div className="sf">
       {res && !open ? (
         <p className="size-hint">
-          سایز پیشنهادی برای شما: <b>{res}</b>{" "}
+          تخمین براساس قد و وزن: <b>{res}</b>{" "}
           {available(res) ? <button type="button" className="sf-l" onClick={() => onPick(res)}>انتخاب</button> : <small>(این سایز الان موجود نیست)</small>}{" "}
           <button type="button" className="sf-l" onClick={() => setOpen(true)}>تغییر</button>
         </p>
       ) : !open ? (
-        <button type="button" className="sf-l" onClick={() => setOpen(true)}>سایز من چیه؟ (سه سؤال کوتاه)</button>
+        <button type="button" className="sf-l" onClick={() => setOpen(true)}>تخمین سریع سایز با قد و وزن</button>
       ) : (
-        <form className="sf-box" onSubmit={calc}>
+        <form className="sf-box" onChange={()=>setNoMatch(false)} onSubmit={calc}>
           <div className="sf-row">
             <label className="f">قد (سانتی‌متر)<input className="field" inputMode="numeric" value={v.h} onChange={(e) => setV({ ...v, h: e.target.value })} placeholder="۱۶۵" required /></label>
             <label className="f">وزن (کیلوگرم)<input className="field" inputMode="numeric" value={v.w} onChange={(e) => setV({ ...v, w: e.target.value })} placeholder="۵۸" required /></label>
@@ -526,7 +556,7 @@ function SizeFinder({ table, sizes, available, onPick }: { table: string; sizes:
             if (!e.target.checked) { try { localStorage.removeItem("aven-size"); } catch {} }
           }} /> ذخیرهٔ قد و وزن روی این دستگاه</label>
           <button className="btn lt" type="submit">پیشنهاد سایز</button>
-          {res && <p className="size-hint">سایز پیشنهادی: <b>{res}</b></p>}
+          {noMatch && <p role="status">با این اعداد تخمینی نداریم. اندازه‌های لباس و جدول سایز را بررسی کنید.</p>}
         </form>
       )}
     </div>

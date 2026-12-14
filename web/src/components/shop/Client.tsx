@@ -182,10 +182,14 @@ export function Newsletter() {
           e.preventDefault();
           const f = e.currentTarget;
           const contact = (f.elements.namedItem("contact") as HTMLInputElement).value;
-          const r = await fetch("/api/newsletter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contact }) });
-          const j = await r.json().catch(() => ({}));
-          setMsg(j.message ?? "خطا؛ دوباره تلاش کنید");
-          if (j.ok) f.reset();
+          try {
+            const r = await fetch("/api/newsletter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contact }) });
+            const j = await r.json().catch(() => ({}));
+            setMsg(j.message ?? "دوباره تلاش کنید.");
+            if (j.ok) f.reset();
+          } catch {
+            setMsg("ارتباط برقرار نشد. دوباره تلاش کنید.");
+          }
         }}
       >
         <label className="sr" htmlFor="nl">ایمیل یا شمارهٔ موبایل</label>

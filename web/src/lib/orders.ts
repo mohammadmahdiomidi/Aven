@@ -57,6 +57,7 @@ export async function createOrder(d: CheckoutData, pricing: Pricing, customerId:
         giftCardCode: pricing.giftCard,
         giftCardAmount: pricing.giftCardAmount,
         shippingMethod: ship?.name ?? "",
+        deliveryEstimate: ship?.estimate?.label ?? "",
         gateway,
       })
       .onConflictDoNothing({ target: schema.orders.checkoutHash })

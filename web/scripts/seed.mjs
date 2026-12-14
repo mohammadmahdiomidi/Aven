@@ -35,8 +35,8 @@ if (await empty("colors")) {
 
 if (await empty("shipping_methods")) {
   await db.q("insert into shipping_methods (name, description, cost, provinces, free_eligible, sort, cities, cutoff_hour) values ($1,$2,$3,$4,$5,$6,$4,16)", ["پیک همان‌روز", "سفارش‌های پیش از ساعت ۱۶، همان روز", 150000, "تهران", true, 1]);
-  await db.q("insert into shipping_methods (name, description, cost, provinces, free_eligible, sort) values ($1,$2,$3,$4,$5,$6)", ["تیپاکس", "۱ تا ۲ روز کاری", 180000, "all", true, 2]);
-  await db.q("insert into shipping_methods (name, description, cost, provinces, free_eligible, sort) values ($1,$2,$3,$4,$5,$6)", ["پست پیشتاز", "۲ تا ۴ روز کاری", 120000, "all", true, 3]);
+  await db.q("insert into shipping_methods (name, description, cost, provinces, free_eligible, sort, min_days, max_days) values ($1,$2,$3,$4,$5,$6,1,2)", ["تیپاکس", "۱ تا ۲ روز کاری", 180000, "all", true, 2]);
+  await db.q("insert into shipping_methods (name, description, cost, provinces, free_eligible, sort, min_days, max_days) values ($1,$2,$3,$4,$5,$6,2,4)", ["پست پیشتاز", "۲ تا ۴ روز کاری", 120000, "all", true, 3]);
   done.push("shipping");
 }
 

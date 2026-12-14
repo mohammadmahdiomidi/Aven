@@ -11,7 +11,7 @@ async function getCat(slug: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const c = await getCat((await params).slug);
-  return c ? { title: c.seoTitle || c.name, description: c.seoDescription || c.description } : {};
+  return c ? { title: c.seoTitle || c.name, description: c.seoDescription || c.description, alternates:{ canonical: `/c/${c.slug}` } } : {};
 }
 
 export default async function CategoryPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {

@@ -17,7 +17,13 @@ async function save(id: number | null, fd: FormData) {
   const name = str(fd, "name", 80);
   if (!name) redirect("/admin/shipping?err=" + encodeURIComponent("نام روش ارسال را وارد کنید."));
   const provs = fd.getAll("provinces").map(String).filter((p) => PROVINCES.includes(p));
+  const minDays = str(fd,"minDays") ? int(fd,"minDays") : null;
+  const maxDays = str(fd,"maxDays") ? int(fd,"maxDays") : null;
+  if ((minDays === null) !== (maxDays === null) ||
+    (minDays !== null && maxDays !== null && (minDays < 1 || maxDays > 365 || minDays > maxDays)))
+    redirect("/admin/shipping?err=" + encodeURIComponent("بازهٔ روز کاری باید بین ۱ تا ۳۶۵ باشد. هر دو مقدار را وارد کنید یا هر دو را خالی بگذارید."));
   const data = {
+    minDays, maxDays,
     name,
     cities: str(fd, "cities", 500),
     cutoffHour: Math.max(0, Math.min(23, int(fd, "cutoffHour"))),
@@ -61,6 +67,11 @@ export default async function Shipping({ searchParams }: { searchParams: SP }) {
         <label className="f">پایان پذیرش ارسال همان‌روز به وقت تهران (صفر یعنی بدون محدودیت روز و ساعت)
           <input className="in" name="cutoffHour" type="number" min="0" max="23" defaultValue={m?.cutoffHour ?? 0} />
         </label>
+        <div className="g2">
+          <label className="f">حداقل روز کاری<input type="number" min="1" max="365" className="in" name="minDays" defaultValue={m?.minDays ?? ""}/></label>
+          <label className="f">حداکثر روز کاری<input type="number" min="1" max="365" className="in" name="maxDays" defaultValue={m?.maxDays ?? ""}/></label>
+        </div>
+        <span className="h">با تعیین ساعت پایان، زمان تحویل همان روز است. برای سایر روش‌ها بازهٔ روز کاری شامل آماده‌سازی و حمل است.</span>
         <label className="f">توضیح (مثل «۱ تا ۲ روز کاری»)<input className="in" name="description" defaultValue={m?.description} /></label>
         <label className="f">نشانی رهگیری (اختیاری؛ {"{code}"} = کد رهگیری)<input className="in ltr" name="trackingUrl" defaultValue={m?.trackingUrl} placeholder="https://tracking.post.ir/?id={code}" /><span className="h">مشتری در صفحهٔ سفارش دکمهٔ «رهگیری مرسوله» می‌بیند.</span></label>
         <details>

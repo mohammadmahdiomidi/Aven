@@ -46,3 +46,29 @@ export function servesDestination(
   if (method.cities && !matches(method.cities, city)) return false;
   return !method.cutoffHour || (working(now) && new Date(now.getTime() + offset).getUTCHours() < method.cutoffHour);
 }
+
+export function estimateDelivery(now: Date, min: number, max: number, working: (d:Date) => boolean) {
+  function add(days: number) {
+    let n = localDay(now);
+    let count = Math.max(0, Math.trunc(days));
+    while (count > 0) {
+      n++;
+      if (working(new Date(n * day))) count--;
+    }
+    return new Date(n * day);
+  }
+  if (![min,max].every(Number.isFinite) || min < 0 || max < min || max > 365) return null;
+  const first = add(min), last = add(max);
+  const fmt = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { weekday:"long", day:"numeric", month:"long", timeZone:"Asia/Tehran" });
+  return { label: min === max ? fmt.format(last) : fmt.format(first) + " تا " + fmt.format(last), latest: toJalaliInput(last,false) };
+}
+
+export function deadlineMessage(input: string, latest: string | undefined) {
+  if (!input.trim()) return "";
+  const d = parseJalali(input);
+  if (!d || invalidHoliday(input)) return "تاریخ شمسی را مانند ۱۴۰۵/۰۹/۲۸ بنویسید.";
+  if (!latest) return "برای زمان دقیق با پشتیبانی هماهنگ کنید.";
+  const event = toJalaliInput(d,false);
+  if (latest >= event) return "ممکن است تا پیش از این تاریخ نرسد. روش سریع‌تر را بررسی کنید.";
+  return "طبق برآورد، پیش از این تاریخ می‌رسد. زمان تحویل قطعی نیست.";
+}

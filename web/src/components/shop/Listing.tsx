@@ -4,7 +4,7 @@ import { getSetting } from "@/lib/settings";
 import { PageStage } from "./PageStage";
 import { ProductGrid } from "./ProductCard";
 
-type SP = { sort?: string; size?: string; q?: string; view?: string; occ?: string; color?: string; fabric?: string; price?: string };
+type SP = { available?: string; sort?: string; size?: string; q?: string; view?: string; occ?: string; color?: string; fabric?: string; price?: string };
 
 const faN = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toLocaleString("fa-IR")} میلیون` : n.toLocaleString("fa-IR"));
 
@@ -23,17 +23,19 @@ export async function Listing({ category, sp, title, banner }: { category?: stri
   const rangeLabel = (r: { min: number; max: number }) => (!r.min ? `زیر ${faN(r.max)}` : !r.max ? `بالای ${faN(r.min)}` : `${faN(r.min)} تا ${faN(r.max)}`);
   const [cats, items] = await Promise.all([
     getCategories(),
-    listProducts({ category, sort: sp.sort, size: sizes, q: sp.q, exclusiveOnly: sp.view === "private", occasion: occ, colors: colorIds, fabric, min: pr?.min || undefined, max: pr?.max || undefined }),
+    listProducts({ category, available: sp.available === "1", sort: sp.sort, size: sizes, q: sp.q, exclusiveOnly: sp.view === "private", occasion: occ, colors: colorIds, fabric, min: pr?.min || undefined, max: pr?.max || undefined }),
   ]);
   if (sp.q) await logSearch(sp.q, items.length);
   const base = category ? `/c/${category}` : "/shop";
   const qs = (patch: Record<string, string | undefined>) => {
     const u = new URLSearchParams();
-    const next = { sort: sp.sort, size: sizes.join(",") || undefined, q: sp.q, view: sp.view, occ, color: colorIds.join(",") || undefined, fabric, price: pr ? sp.price : undefined, ...patch };
+    const next = { available: sp.available === "1" ? "1" : undefined, sort: sp.sort, size: sizes.join(",") || undefined, q: sp.q, view: sp.view, occ, color: colorIds.join(",") || undefined, fabric, price: pr ? sp.price : undefined, ...patch };
     Object.entries(next).forEach(([k, v]) => v && u.set(k, v));
     const s = u.toString();
     return s ? `?${s}` : "";
   };
+  const available = sp.available === "1";
+  const active = [available && "فقط موجود", occ, ...sizes, ...facets.colors.filter(c => colorIds.includes(c.id)).map(c => c.name), fabric, pr && rangeLabel(pr)].filter(Boolean);
   const heading = sp.q ? `نتیجهٔ جست‌وجو برای «${sp.q}»` : sp.view === "private" ? (await getSetting("privateSale")).label : occ || title;
   return (
     <>
@@ -42,7 +44,7 @@ export async function Listing({ category, sp, title, banner }: { category?: stri
       <div className="filters">
         <div className="chips">
           <a className="chip" href={`/shop${qs({ q: undefined })}`} aria-current={!category && sp.sort !== "new" ? "true" : "false"}>همه</a>
-          <a className="chip" href={`/shop?sort=new`} aria-current={!category && sp.sort === "new" ? "true" : "false"}>جدیدترین‌ها</a>
+          <a className="chip" href={`/shop${qs({ sort:"new", q:undefined })}`} aria-current={!category && sp.sort === "new" ? "true" : "false"}>جدیدترین‌ها</a>
           {cats.map((c) => (
             <a key={c.id} className="chip" href={`/c/${c.slug}${qs({ q: undefined })}`} aria-current={c.slug === category ? "true" : "false"}>{c.name}</a>
           ))}
@@ -60,6 +62,8 @@ export async function Listing({ category, sp, title, banner }: { category?: stri
         )}
         <span className="sp" />
         <form action={base}>
+          {sp.available === "1" && <input type="hidden" name="available" value="1"/>}
+          {sp.view === "private" && <input type="hidden" name="view" value="private"/>}
           {sizes.length > 0 && <input type="hidden" name="size" value={sizes.join(",")} />}
           {sp.q && <input type="hidden" name="q" value={sp.q} />}
           {occ && <input type="hidden" name="occ" value={occ} />}
@@ -78,9 +82,13 @@ export async function Listing({ category, sp, title, banner }: { category?: stri
         </form>
       </div>
       {(shop.occasions.length > 0 || facets.colors.length > 0 || facets.fabrics.length > 0 || ranges.length > 0) && (
-        <details className="more-f" open={!!(occ || colorIds.length || fabric || pr)}>
-          <summary>فیلترهای بیشتر{occ || colorIds.length || fabric || pr ? " (فعال)" : ""}</summary>
+        <details className="more-f" open={!available && !!(occ || colorIds.length || fabric || pr)}>
+          <summary>فیلترهای بیشتر{active.length > 0 && " · " + active.join("، ")}</summary>
           <div className="mf-body">
+            <div className="mf-row">
+              <span>موجودی</span>
+              <div className="chips"><a className="chip sm" aria-current={available} href={`${base}${qs({ available:available ? undefined : "1" })}`}>فقط موجود</a></div>
+            </div>
             {shop.occasions.length > 0 && (
               <div className="mf-row">
                 <span>مناسبت</span>
@@ -127,7 +135,7 @@ export async function Listing({ category, sp, title, banner }: { category?: stri
                 </div>
               </div>
             )}
-            {(occ || colorIds.length > 0 || fabric || pr) && <a className="mf-clear" href={`${base}${qs({ occ: undefined, color: undefined, fabric: undefined, price: undefined })}`}>پاک کردن فیلترها</a>}
+            {active.length > 0 && <a className="mf-clear" href={`${base}${qs({ available: undefined, size: undefined, occ: undefined, color: undefined, fabric: undefined, price: undefined })}`}>پاک کردن فیلترها</a>}
           </div>
         </details>
       )}

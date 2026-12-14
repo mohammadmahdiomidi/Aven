@@ -74,14 +74,17 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       description: p.seoDescription || p.shortDescription,
       image: p.gallery.map((g) => site + g.src),
       sku: String(p.id),
+      ...(p.fabric ? {material:p.fabric} : {}),
+      ...(p.colors.length ? {color:p.colors.map(c=>c.name)} : {}),
+      ...(p.sizes.length ? {size:p.sizes} : {}),
       url: `${site}/p/${p.slug}`,
       brand: { "@type": "Brand", name: "Aven Collection" },
       ...(p.categoryName ? { category: p.categoryName } : {}),
       offers: {
         "@type": "AggregateOffer",
         priceCurrency: "IRR",
-        lowPrice: Math.min(p.price, ...prices) * 10,
-        highPrice: Math.max(p.price, ...prices) * 10,
+        lowPrice: (prices.length ? Math.min(...prices) : p.price) * 10,
+        highPrice: (prices.length ? Math.max(...prices) : p.price) * 10,
         offerCount: Math.max(1, p.variants.length),
         availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
         itemCondition: "https://schema.org/NewCondition",
@@ -123,7 +126,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         shippingText={shop.shippingText}
         consultHref={cons.enabled ? `/consult?p=${p.id}&n=${encodeURIComponent(p.name)}` : ""}
         freeExchange={ret.enabled && ret.freeExchange ? ret.freeExchangeText : ""}
-        recSize={rec}
+        recSize={p.sizes.includes(rec) ? rec : ""}
         quickSize={shop.quickSize}
         lowStock={shop.lowStock}
         restock={shop.restockEnabled && sms.enabled && !!sms.restockTemplate}

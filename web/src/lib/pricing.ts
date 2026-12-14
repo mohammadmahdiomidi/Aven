@@ -6,7 +6,7 @@
  * - مالیات بر ارزش افزوده داخل قیمت: سهم = مبلغ × نرخ ÷ (۱۰۰ + نرخ)
  */
 import "server-only";
-import { calendar, servesDestination } from "./business-days";
+import { calendar, servesDestination, estimateDelivery } from "./business-days";
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import { getMediaMap, imageUrl } from "./media";
@@ -36,7 +36,7 @@ export type PricedLine = {
   categoryId?: number | null;
 };
 
-export type ShippingOption = { id: number; name: string; description: string; cost: number; free: boolean };
+export type ShippingOption = { estimate: ReturnType<typeof estimateDelivery>; id: number; name: string; description: string; cost: number; free: boolean };
 
 export type Pricing = {
   lines: PricedLine[];
@@ -221,7 +221,10 @@ export async function priceCart(
     .filter((m) => servesDestination(m, opts.province ?? "", opts.city ?? "", nowShipping, working))
     .map((m) => {
       const free = freeShipCoupon || (m.freeEligible && freeByAmount);
-      return { id: m.id, name: m.name, description: m.description, cost: free ? 0 : m.cost, free };
+      const range = m.cutoffHour ? [0,0] : m.minDays && m.maxDays ? [m.minDays,m.maxDays]
+        : !m.description && shop.deliveryMax > 0 ? [shop.deliveryMin,shop.deliveryMax] : null;
+      const estimate = range ? estimateDelivery(nowShipping, range[0], range[1], working) : null;
+      return { estimate, id: m.id, name: m.name, description: m.description, cost: free ? 0 : m.cost, free };
     });
   const chosen = shipping.find((s) => s.id === opts.shippingId) ?? shipping[0] ?? null;
   const shippingCost = lines.length && chosen ? chosen.cost : 0;

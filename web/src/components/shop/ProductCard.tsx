@@ -36,7 +36,7 @@ export function ProductCard({ p, priority }: { p: CardProduct; priority?: boolea
           <span>{p.category}</span>
           <span className="price">
             {p.compareAtPrice && p.compareAtPrice > p.price && <del>{toman(p.compareAtPrice)}</del>}
-            {toman(p.price)}
+            {p.fromPrice && "از "}{toman(p.price)}
           </span>
         </div>
       </div>

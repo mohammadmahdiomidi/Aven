@@ -29,6 +29,7 @@ export const DEFAULTS = {
   },
   announcement: { enabled: true, text: "ارسال رایگان برای سفارش‌های بالای ۳۰ میلیون تومان، در جعبهٔ هدیهٔ Aven" },
   home: {
+    heroKicker: "AVEN COLLECTION",
     heroTitle: "دوخته با عشق،\nپوشیده با اطمینان",
     heroTagline: "Sewn with love, worn with confidence.",
     heroText: "کالکشن زمستان ۱۴۰۵؛ لباس‌های مجلسی و روزمره از ساتن، کرپ و ابریشم، در تعداد محدود.",

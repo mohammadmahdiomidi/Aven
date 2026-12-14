@@ -19,7 +19,6 @@ export default async function CheckoutPage() {
       <h1 className="page-title">تکمیل خرید</h1>
       <Checkout
         policies={(await policies()).published}
-        holidays={shop.holidays}
         reminderEnabled={!!(marketing.cartReminder && sms.enabled && sms.cartTemplate)}
         provinces={PROVINCES}
         customer={customer ? { name: customer.name, mobile: customer.mobile, email: customer.email } : null}
@@ -28,8 +27,6 @@ export default async function CheckoutPage() {
         gatewayReady={!!gw}
         gatewayNote={gw === "digipay" ? "پرداخت با دیجی‌پی: نقدی، کیف پول یا اقساطی (خرید اعتباری)" : ""}
         vatRate={shop.showVat ? shop.vatRate : 0}
-        deliveryMin={shop.deliveryMin}
-        deliveryMax={shop.deliveryMax}
         badges={shop.checkoutBadges}
       />
     </div>

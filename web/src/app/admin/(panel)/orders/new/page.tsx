@@ -1,4 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
+import { getSetting } from "@/lib/settings";
 import { requireAdmin } from "@/lib/admin";
 import { getDb, schema } from "@/lib/db";
 import { PROVINCES } from "@/lib/format";
@@ -25,7 +26,8 @@ export default async function NewOrder({ searchParams }: { searchParams: SP }) {
       <Flash sp={await searchParams} />
       <ManualOrder
         variants={vars.map((v) => ({ id: v.id, label: [v.name, v.size, v.color].filter(Boolean).join(" · "), price: v.vprice ?? v.price, stock: v.stock }))}
-        shipping={ship.map((s) => ({ id: s.id, name: s.name, cost: s.cost }))}
+        holidays={(await getSetting("shop")).holidays}
+        shipping={ship.map(({ id, name, cost, cities, provinces, cutoffHour }) => ({ id, name, cost, cities, provinces, cutoffHour }))}
         provinces={PROVINCES}
       />
     </>

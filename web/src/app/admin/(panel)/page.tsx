@@ -1,4 +1,5 @@
 import { and, desc, gte, inArray, lte, sql } from "drizzle-orm";
+import { policies } from "@/lib/policies";
 import { requireAdmin } from "@/lib/admin";
 import { can } from "@/lib/auth";
 import { getDb, schema } from "@/lib/db";
@@ -22,6 +23,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const db = await getDb();
   const shop = await getSetting("shop");
   const store = await getSetting("store");
+  const { missing } = await policies();
   const now = Date.now();
   const sum = async (from: number) => {
     const r = await db
@@ -61,6 +63,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <>
       <div className="ad-top"><h1>پیشخوان</h1></div>
       {denied && <div className="msg err">به آن بخش دسترسی ندارید.</div>}
+      {can(a.role, "content") && missing.length > 0 && (
+        <div className="msg err">پیش از فروش عمومی، متن این برگه‌ها را بررسی و منتشر کنید‌ — <a href="/admin/pages">{missing.map(m => m.label).join("، ")}</a></div>
+      )}
       {store.comingSoon && <div className="msg err">سایت در حالت «به‌زودی» است و مشتری‌ها فروشگاه را نمی‌بینند. برای راه‌اندازی: تنظیمات › فروشگاه.</div>}
       <div className="kpis">
         <div className="kpi"><span>فروش امروز</span><b>{toman(today.s)}</b><span>{fa(today.n)} سفارش</span></div>

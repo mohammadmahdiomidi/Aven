@@ -474,10 +474,12 @@ function SizeFinder({ table, sizes, available, onPick }: { table: string; sizes:
   const [open, setOpen] = useState(false);
   const [v, setV] = useState({ h: "", w: "", fit: "regular" as Fit });
   const [res, setRes] = useState("");
+  const [rememberSize, setRememberSize] = useState(false);
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("aven-size") || "null");
       if (saved?.w) {
+        setRememberSize(true);
         setV(saved);
         setRes(quickSizeFor(table, sizes, Number(saved.h), Number(saved.w), saved.fit));
       }
@@ -491,7 +493,7 @@ function SizeFinder({ table, sizes, available, onPick }: { table: string; sizes:
     const r = quickSizeFor(table, sizes, num(v.h), num(v.w), v.fit);
     setRes(r);
     try {
-      localStorage.setItem("aven-size", JSON.stringify({ h: String(num(v.h)), w: String(num(v.w)), fit: v.fit }));
+      if (rememberSize) localStorage.setItem("aven-size", JSON.stringify({ h: String(num(v.h)), w: String(num(v.w)), fit: v.fit }));
     } catch {
       /* */
     }
@@ -519,6 +521,10 @@ function SizeFinder({ table, sizes, available, onPick }: { table: string; sizes:
               <button key={k} type="button" role="radio" aria-checked={v.fit === k} onClick={() => setV({ ...v, fit: k })}>{l}</button>
             ))}
           </div>
+          <label className="note"><input type="checkbox" checked={rememberSize} onChange={(e) => {
+            setRememberSize(e.target.checked);
+            if (!e.target.checked) { try { localStorage.removeItem("aven-size"); } catch {} }
+          }} /> ذخیرهٔ قد و وزن روی این دستگاه</label>
           <button className="btn lt" type="submit">پیشنهاد سایز</button>
           {res && <p className="size-hint">سایز پیشنهادی: <b>{res}</b></p>}
         </form>

@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { PageStage } from "@/components/shop/PageStage";
 import { getDb, schema } from "@/lib/db";
 import { getSetting } from "@/lib/settings";
+import { policies } from "@/lib/policies";
 import { Icon } from "@/components/Icons";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ export async function generateMetadata() {
 
 export default async function WhyAven() {
   const [t, store, ret, consult] = await Promise.all([getSetting("trust"), getSetting("store"), getSetting("returns"), getSetting("consult")]);
+  const showReturns = ret.enabled && (await policies()).published.some(r => r.href === "/pages/returns");
   const db = await getDb();
   const [rv] = await db
     .select({ n: sql<number>`count(*)::int`, avg: sql<number>`coalesce(avg(${schema.reviews.rating}),0)::float` })
@@ -40,7 +42,7 @@ export default async function WhyAven() {
       <div className="btns" style={{ justifyContent: "center", marginTop: 32 }}>
         <a className="btn" href="/shop">دیدن کالکشن</a>
         {consult.enabled && <a className="btn lt" href="/consult">مشاورهٔ تصویری رایگان</a>}
-        {ret.enabled && <a className="btn lt" href="/pages/returns">شرایط بازگشت</a>}
+        {showReturns && <a className="btn lt" href="/pages/returns">شرایط بازگشت</a>}
       </div>
       {store.trustHtml && <div className="trust" style={{ textAlign: "center", marginTop: 40 }} dangerouslySetInnerHTML={{ __html: store.trustHtml }} />}
     </div>

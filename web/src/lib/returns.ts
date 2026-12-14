@@ -1,5 +1,6 @@
 /** مرجوعی و تعویض: درخواست مشتری، بررسی و پردازش در پنل، برگشت موجودی، پیامک وضعیت. */
 import "server-only";
+import { returnDays, returnExpired } from "./business-days";
 import { and, desc, eq, like, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import { addEvent, notifyRestock } from "./orders";
@@ -29,7 +30,7 @@ export async function canRequestReturn(o: { id: number; status: string }) {
   const r = await getSetting("returns");
   if (!r.enabled || o.status !== "delivered") return { ok: false, reason: "مرجوعی فقط برای سفارش‌های تحویل‌شده ممکن است." };
   const d = await deliveredAt(o.id);
-  if (d && Date.now() - d.getTime() > r.days * 86400000) return { ok: false, reason: `مهلت ${r.days.toLocaleString("fa-IR")} روزهٔ مرجوعی این سفارش تمام شده است.` };
+  if (d && returnExpired(d, new Date(), r.days, (await getSetting("shop")).holidays)) return { ok: false, reason: `مهلت ${returnDays(r.days).toLocaleString("fa-IR")} روز کاری مرجوعی این سفارش تمام شده است.` };
   const db = await getDb();
   const open = await db.query.returnRequests.findFirst({ where: and(eq(schema.returnRequests.orderId, o.id), sql`${schema.returnRequests.status} in ('requested','approved','received')`) });
   if (open) return { ok: false, reason: "برای این سفارش یک درخواست باز دارید." };

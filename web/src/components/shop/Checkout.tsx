@@ -1,6 +1,8 @@
 "use client";
 /** فرم تسویه‌حساب: اطلاعات تماس، نشانی، ارسال، هدیه، کد تخفیف، خلاصهٔ سفارش (قیمت‌ها از سرور). */
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { normalizeMobile } from "@/lib/format";
+import { calendar } from "@/lib/business-days";
 import { useStore } from "./Store";
 import { beacon } from "./Client";
 
@@ -30,24 +32,28 @@ type Pricing = {
 type Addr = { name: string; mobile: string; province: string; city: string; address: string; postcode: string };
 
 /** تاریخ تحویل تقریبی: روزهای کاری (جمعه حساب نمی‌شود). */
-function deliveryRange(min: number, max: number) {
+function deliveryRange(min: number, max: number, holidays: string) {
   if (!max) return "";
+  const working = calendar(holidays);
   const add = (n: number) => {
     const d = new Date();
     let left = n;
     while (left > 0) {
-      d.setDate(d.getDate() + 1);
-      if (d.getDay() !== 5) left--;
+      d.setUTCDate(d.getUTCDate() + 1);
+      if (working(d)) left--;
     }
     return d;
   };
-  const f = (d: Date) => new Intl.DateTimeFormat("fa-IR-u-ca-persian", { weekday: "long", day: "numeric", month: "long" }).format(d);
+  const f = (d: Date) => new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone: "Asia/Tehran", weekday: "long", day: "numeric", month: "long" }).format(d);
   return min >= max ? f(add(max)) : `${f(add(Math.max(1, min)))} تا ${f(add(max))}`;
 }
 
 const REMEMBER = "aven-co";
 
-export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayReady, gatewayNote = "", vatRate, deliveryMin = 0, deliveryMax = 0, badges = [] }: {
+export function Checkout({ policies, holidays, reminderEnabled, provinces, customer, addresses, giftEnabled, gatewayReady, gatewayNote = "", vatRate, deliveryMin = 0, deliveryMax = 0, badges = [] }: {
+  policies: { href: string; label: string }[];
+  holidays: string;
+  reminderEnabled: boolean;
   provinces: string[];
   customer: { name: string; mobile: string; email: string } | null;
   addresses: Addr[];
@@ -72,7 +78,7 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
     note: "",
     isGift: false,
     giftNote: "",
-    saveAddress: !!customer && !first,
+    saveAddress: false,
   });
   const [coupon, setCoupon] = useState("");
   const [applied, setApplied] = useState("");
@@ -85,16 +91,23 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
   const [error, setError] = useState("");
   const [showCoupon, setShowCoupon] = useState(false);
   const [showNote, setShowNote] = useState(false);
-  const [remember, setRemember] = useState(true);
+  const [remember, setRemember] = useState(false);
+  const [reminder, setReminder] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+  const [retry, setRetry] = useState(0);
+  const [updating, setUpdating] = useState(true);
+  const [priceFailed, setPriceFailed] = useState(false);
+  const attempt = useRef("");
+  const alert = useRef<HTMLParagraphElement>(null);
   const [eta, setEta] = useState("");
 
   // نام و نشانی خرید قبلی روی همین دستگاه (اگر از حساب نشانی نیامده)
   useEffect(() => {
-    setEta(deliveryRange(deliveryMin, deliveryMax));
-    if (first) return;
+    setEta(deliveryRange(deliveryMin, deliveryMax, holidays));
+    if (customer) return;
     try {
       const r = JSON.parse(localStorage.getItem(REMEMBER) || "null");
       if (r && typeof r === "object") {
+        setRemember(true);
         setF((cur) => ({
           ...cur,
           name: cur.name || r.name || "",
@@ -112,36 +125,58 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const refresh = useCallback(async () => {
-    const r = await fetch("/api/cart", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })), coupon: applied, giftCard: giftApplied, province: f.province, shippingId, mobile: f.mobile }),
-    });
-    setPricing(await r.json());
-  }, [items, applied, giftApplied, f.province, shippingId, f.mobile]);
+  const mobile = normalizeMobile(f.mobile);
+  const lines = items.map(({ variantId, qty }) => ({ variantId, qty }));
+  const cart = JSON.stringify(lines);
+  const firstQuote = useRef(true);
+  const quote = JSON.stringify({
+    items: lines, coupon: applied, giftCard: giftApplied,
+    province: f.province, city: f.city.trim(), shippingId, mobile,
+  });
+  const selected = pricing?.shipping.find(s => s.id === pricing.shippingId);
+  const disabled = updating || priceFailed || busy || !pricing?.ok || (!gatewayReady && pricing.total > 0);
 
   useEffect(() => {
-    if (items.length) refresh();
-  }, [refresh, items.length]);
+    if (!items.length) return;
+    const controller = new AbortController();
+    setUpdating(true);
+    setPriceFailed(false);
+    const timer = window.setTimeout(async () => {
+      const timeout = window.setTimeout(() => controller.abort("timeout"), 12000);
+      try {
+        const response = await fetch("/api/cart", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: quote, signal: controller.signal,
+        });
+        if (!response.ok) throw new Error();
+        const result = await response.json();
+        firstQuote.current = false;
+        if (!controller.signal.aborted) setPricing(result);
+      } catch {
+        if (controller.signal.reason !== "stale") setPriceFailed(true);
+      } finally {
+        window.clearTimeout(timeout);
+        if (controller.signal.reason !== "stale") setUpdating(false);
+      }
+    }, firstQuote.current ? 0 : 250);
+    return () => { window.clearTimeout(timer); controller.abort("stale"); };
+  }, [quote, retry, items.length]);
 
-  useEffect(() => {
-    beacon("checkout");
-  }, []);
+  useEffect(() => { beacon("checkout"); }, []);
+  useEffect(() => { if (error) alert.current?.focus(); }, [error]);
+  useEffect(() => { setReminder("idle"); }, [mobile, cart]);
 
-  // ذخیرهٔ سبد برای یادآوری (فقط وقتی موبایل کامل وارد شده)
-  useEffect(() => {
-    const m = f.mobile.replace(/[^\d۰-۹]/g, "");
-    if (m.length < 11 || !items.length) return;
-    const t = window.setTimeout(() => {
-      fetch("/api/cart/save", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mobile: f.mobile, name: f.name, items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })) }),
-      }).catch(() => {});
-    }, 1500);
-    return () => window.clearTimeout(t);
-  }, [f.mobile, f.name, items]);
+  async function requestReminder() {
+    setReminder("saving");
+    try {
+      const r = await fetch("/api/cart/save", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ consent: true, mobile, name: f.name, items: lines }),
+        signal: AbortSignal.timeout(12000),
+      });
+      setReminder(r.ok ? "saved" : "failed");
+    } catch { setReminder("failed"); }
+  }
 
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF({ ...f, [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value });
@@ -158,30 +193,45 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
 
   async function pay(e: React.FormEvent) {
     e.preventDefault();
+    if (disabled || !pricing) return;
     setBusy(true);
     setError("");
     try {
-      if (remember) localStorage.setItem(REMEMBER, JSON.stringify({ name: f.name, mobile: f.mobile, email: f.email, province: f.province, city: f.city, address: f.address, postcode: f.postcode }));
-      else localStorage.removeItem(REMEMBER);
+      if (!customer && remember) localStorage.setItem(REMEMBER, JSON.stringify({ name: f.name, mobile: f.mobile, email: f.email, province: f.province, city: f.city, address: f.address, postcode: f.postcode }));
+      else if (!customer) localStorage.removeItem(REMEMBER);
     } catch {
       /* */
     }
-    const r = await fetch("/api/checkout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...f, items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })), coupon: applied, giftCard: giftApplied, shippingId: pricing?.shippingId }),
-    });
-    const j = await r.json().catch(() => ({ ok: false, message: "خطای شبکه" }));
-    if (j.ok) {
-      // سبد تا پرداخت موفق می‌ماند (صفحهٔ سفارش پرداخت‌شده آن را خالی می‌کند)؛ سفارش رایگان همین‌جا تمام است
-      if (!pricing || pricing.total <= 0) clear();
-      else sessionStorage.setItem("aven-pending", "1");
-      window.location.href = j.redirect;
-      return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 25000);
+    try {
+      attempt.current ||= crypto.randomUUID();
+      const r = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          ...f, items: lines, coupon: applied, giftCard: giftApplied,
+          shippingId: pricing.shippingId, expectedTotal: pricing.total, attempt: attempt.current,
+        }),
+      });
+      const j = await r.json();
+      if (j.ok && j.redirect) {
+        if (pricing.total <= 0) clear();
+        else {
+          try { sessionStorage.setItem("aven-pending", "1"); } catch { /* مرور خصوصی */ }
+        }
+        window.location.assign(j.redirect);
+        return;
+      }
+      if (j.pricing) setPricing(j.pricing);
+      setError(j.message || "ثبت سفارش ممکن نشد. دوباره تلاش کنید.");
+    } catch {
+      setError("پاسخ فروشگاه دریافت نشد. اتصال را بررسی کنید و بدون تغییر فرم دوباره بزنید تا وضعیت همین سفارش بررسی شود.");
+    } finally {
+      window.clearTimeout(timeout);
+      setBusy(false);
     }
-    setError(j.message);
-    if (j.pricing) setPricing(j.pricing);
-    setBusy(false);
   }
 
   return (
@@ -215,13 +265,17 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
               </label>
             ) : (
               <label className="f" style={{ flexDirection: "row", display: "flex", alignItems: "center", gap: 8, marginTop: 28 }}>
-                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> به خاطر سپردن روی این دستگاه
+                <input type="checkbox" checked={remember} onChange={(e) => {
+                  setRemember(e.target.checked);
+                  if (!e.target.checked) { try { localStorage.removeItem(REMEMBER); } catch {} }
+                }} /> به خاطر سپردن روی این دستگاه
               </label>
             )}
           </div>
         </div>
         <div className="step">
           <h3>روش ارسال</h3>
+          {!f.city.trim() && <p className="note">برای دیدن روش‌های محلی، شهر را وارد کنید.</p>}
           {pricing?.shipping.length ? (
             pricing.shipping.map((s) => (
               <label key={s.id} className="opt">
@@ -231,7 +285,7 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
               </label>
             ))
           ) : (
-            <p className="note">برای این استان روش ارسالی تعریف نشده است.</p>
+            <p className="note">{updating ? "در حال بررسی روش‌های ارسال…" : "برای این مقصد روش ارسالی پیدا نشد."}</p>
           )}
         </div>
         {giftEnabled && (
@@ -307,11 +361,23 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
             {vatRate > 0 && <p className="note" style={{ margin: "6px 0 16px" }}>شامل {toman(pricing.vat)} مالیات بر ارزش افزوده</p>}
           </>
         )}
-        {eta && <p className="co-eta">تحویل تقریبی: <b>{eta}</b></p>}
-        {error && <p className="err" role="alert">{error}</p>}
-        <button className="btn full" type="submit" disabled={busy || !pricing?.ok || (!gatewayReady && (pricing?.total ?? 1) > 0)}>
+        {selected && !updating && !priceFailed && (
+          <p className="co-eta">{selected.name} <b>{selected.description || eta}</b></p>
+        )}
+        {priceFailed && <p role="alert">دریافت مبلغ نهایی ممکن نشد. <button className="link" type="button" onClick={() => setRetry(n => n + 1)}>تلاش دوباره</button></p>}
+        {error && <p ref={alert} tabIndex={-1} style={{ scrollMarginBlock: 160 }} className="err" role="alert">{error}</p>}
+        <button className="btn full" type="submit" disabled={disabled}>
           {busy ? "در حال ثبت…" : pricing ? (pricing.total > 0 ? `پرداخت ${toman(pricing.total)}` : "ثبت سفارش") : "پرداخت"}
         </button>
+        {reminderEnabled && mobile && (
+          <div className="note" role="status">
+            {reminder === "saved" ? "درخواست یادآوری این سبد ثبت شد." : (
+              <button type="button" className="link" onClick={requestReminder} disabled={reminder === "saving"}>
+                {reminder === "failed" ? "ثبت نشد، دوباره تلاش کنید" : "اگر خرید را کامل نکردم، این سبد را ذخیره و با پیامک یادآوری کنید"}
+              </button>
+            )}
+          </div>
+        )}
         {badges.length > 0 && (
           <ul className="co-badges">
             {badges.map((b) => <li key={b}>{b}</li>)}
@@ -319,15 +385,19 @@ export function Checkout({ provinces, customer, addresses, giftEnabled, gatewayR
         )}
         {!gatewayReady && <p className="note">پرداخت آنلاین به‌زودی فعال می‌شود.</p>}
         {gatewayReady && gatewayNote && <p className="note" style={{ textAlign: "center" }}>{gatewayNote}</p>}
-        <p className="note" style={{ textAlign: "center" }}>با پرداخت، <a href="/pages/terms">شرایط خرید</a> را می‌پذیرید.</p>
+        {policies.length > 0 && (
+          <nav className="co-policies" aria-label="راهنمای خرید">
+            {policies.map(p => <a key={p.href} href={p.href} target="_blank" rel="noopener">{p.label}</a>)}
+          </nav>
+        )}
       </aside>
       {pricing && (
-        <div className="co-bar" aria-hidden={busy}>
+        <div className="co-bar" aria-busy={busy || updating}>
           <div>
             <small>مبلغ قابل پرداخت</small>
-            <b className="price">{toman(pricing.total)}</b>
+            <b className="price">{updating || priceFailed ? "—" : toman(pricing.total)}</b>
           </div>
-          <button className="btn" type="submit" tabIndex={-1} disabled={busy || !pricing.ok || (!gatewayReady && pricing.total > 0)}>
+          <button className="btn" type="submit" disabled={disabled}>
             {busy ? "…" : pricing.total > 0 ? "پرداخت" : "ثبت سفارش"}
           </button>
         </div>

@@ -2,6 +2,7 @@
 import { logAdmin } from "@/lib/audit";
 import sanitizeHtml from "sanitize-html";
 import { adminFor } from "@/lib/admin";
+import { invalidHoliday, returnDays } from "@/lib/business-days";
 import { toLatinDigits } from "@/lib/format";
 import { DEFAULTS, saveSetting, type SettingKey } from "@/lib/settings";
 
@@ -85,7 +86,10 @@ export async function saveSettings(key: SettingKey, json: string) {
       }
     }
     if (key === "invoice" && !/^#[0-9a-fA-F]{6}$/.test(String(value.stampColor))) value.stampColor = "#7A6A48";
+    if (key === "returns") value.days = returnDays(Number(value.days));
     if (key === "shop") {
+      const badDate = invalidHoliday(String(value.holidays || ""));
+      if (badDate) return { ok: false, message: `تاریخ تعطیل «${badDate}» معتبر نیست. نمونهٔ درست ۱۴۰۵/۰۱/۰۱ است.` };
       const v = value as { vatRate: number; sizes: string[]; priceRanges: (string | number)[] };
       v.priceRanges = (v.priceRanges ?? [])
         .map((x) => Number(toLatinDigits(String(x)).replace(/[^\d]/g, "")))

@@ -109,6 +109,7 @@ try {
   await guest.goto(`${BASE}/checkout`);
   const saved = guest.waitForResponse((r) => r.url().includes("/api/cart/save") && r.status() === 200, { timeout: 15000 });
   await fillCheckout(guest, "09125550000");
+  await guest.getByRole("button", { name: /اگر خرید را کامل نکردم/ }).click();
   await saved;
   await guest.waitForTimeout(300);
   const r1 = await cronUntil("every15", "carts");
@@ -119,7 +120,7 @@ try {
   const g2 = watch(await (await browser.newContext()).newPage());
   await g2.goto(`${BASE}${link}`);
   await g2.waitForURL(/\/checkout/);
-  must(/نورا/.test(await g2.textContent("body")), "restored cart has the product");
+  await g2.locator(".sum").getByText(/نورا/).first().waitFor();
   ok("cart saved, reminder sent, restore link works");
 
   step = "redeem gift card";

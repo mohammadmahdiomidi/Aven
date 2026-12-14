@@ -78,20 +78,19 @@ export async function listProducts(opts: ListOpts = {}): Promise<CardProduct[]> 
     where.push(inArray(schema.products.id, ids));
     searchOrder = ids;
   }
-  if (opts.size?.length) {
-    where.push(
-      sql`exists (select 1 from ${schema.variants} v where v.product_id = "products"."id" and v.is_active and v.stock > 0 and v.size in ${opts.size})`,
-    );
+  // همهٔ شرط‌ها باید روی همان ردیف موجودی برقرار باشند.
+  if (opts.size?.length || opts.colors?.length) {
+    const v = schema.variants;
+    where.push(sql`exists (
+      select 1 from ${v} v where v.product_id = "products"."id" and v.is_active and v.stock > 0
+      ${opts.size?.length ? sql`and v.size in ${opts.size}` : sql.empty()}
+      ${opts.colors?.length ? sql`and v.color_id in ${opts.colors}` : sql.empty()}
+    )`);
   }
   if (opts.occasion) where.push(sql`${schema.products.occasions} @> ${JSON.stringify([opts.occasion])}::jsonb`);
   if (opts.fabric) where.push(eq(schema.products.fabric, opts.fabric));
   if (opts.min) where.push(sql`${schema.products.price} >= ${opts.min}`);
   if (opts.max) where.push(sql`${schema.products.price} < ${opts.max}`);
-  if (opts.colors?.length) {
-    where.push(
-      sql`exists (select 1 from ${schema.variants} v where v.product_id = "products"."id" and v.is_active and v.stock > 0 and v.color_id in ${opts.colors})`,
-    );
-  }
   const order =
     opts.sort === "new"
       ? [desc(schema.products.createdAt)]

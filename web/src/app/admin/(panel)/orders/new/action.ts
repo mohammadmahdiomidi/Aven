@@ -22,9 +22,10 @@ export async function createManualOrder(fd: FormData) {
   const mobile = normalizeMobile(str(fd, "mobile"));
   if (!mobile) fail("موبایل درست نیست.");
   const province = PROVINCES.includes(str(fd, "province")) ? str(fd, "province") : "تهران";
-  const pricing = await priceCart(items.map((i) => ({ variantId: i.id, qty: i.qty })), { coupon: str(fd, "coupon") || undefined, province, shippingId: int(fd, "shippingId") || null, mobile });
+  const pricing = await priceCart(items.map((i) => ({ variantId: i.id, qty: i.qty })), { coupon: str(fd, "coupon") || undefined, province, city: str(fd, "city"), shippingId: int(fd, "shippingId") || null, mobile });
   const bad = pricing.lines.find((l) => l.problem);
   if (bad) fail(`${bad.name}: ${bad.problem}`);
+  if (int(fd, "shippingId") && pricing.shippingId !== int(fd, "shippingId")) fail("روش ارسال انتخابی برای این مقصد یا ساعت فعال نیست.");
   if (!pricing.shippingId) fail("روش ارسال برای این استان تعریف نشده.");
   if (str(fd, "coupon") && !pricing.coupon) fail(pricing.couponMessage);
   const manual = Math.max(0, Math.min(int(fd, "manualDiscount"), pricing.subtotal - pricing.discount));

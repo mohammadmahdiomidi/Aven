@@ -32,12 +32,12 @@ export const CAT_ICONS = Object.keys(C);
 export function Logo({ href = "/" }: { href?: string | null }) {
   const inner = (
     <>
-      <span className="lg">Aven</span>
+      <span className="lg">Aven</span>{" "}
       <span className="lc">COLLECTION</span>
     </>
   );
   return href ? (
-    <a className="logo" href={href} aria-label="Aven Collection، صفحهٔ اول">
+    <a className="logo" href={href} aria-label="Aven COLLECTION، صفحهٔ اول" dir="ltr">
       {inner}
     </a>
   ) : (

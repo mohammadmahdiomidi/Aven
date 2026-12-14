@@ -1,11 +1,16 @@
 "use client";
 import { useMemo, useState } from "react";
+import { calendar, servesDestination } from "@/lib/business-days";
 import { createManualOrder } from "./action";
 
 type V = { id: number; label: string; price: number; stock: number };
 const t = (n: number) => `${n.toLocaleString("fa-IR")} تومان`;
 
-export function ManualOrder({ variants, shipping, provinces }: { variants: V[]; shipping: { id: number; name: string; cost: number }[]; provinces: string[] }) {
+export function ManualOrder({ variants, shipping, provinces, holidays }: { holidays: string; variants: V[]; shipping: { id: number; name: string; cost: number; cities: string; provinces: string; cutoffHour: number }[]; provinces: string[] }) {
+  const [city, setCity] = useState("");
+  const [province, setProvince] = useState("تهران");
+  const working = calendar(holidays);
+  const methods = shipping.filter(m => servesDestination(m, province, city, new Date(), working));
   const [lines, setLines] = useState<{ id: number; qty: number }[]>([]);
   const [q, setQ] = useState("");
   const [paid, setPaid] = useState(false);
@@ -52,8 +57,8 @@ export function ManualOrder({ variants, shipping, provinces }: { variants: V[]; 
             <div className="g2">
               <label className="f">نام و نام خانوادگی<input className="in" name="name" required /></label>
               <label className="f">موبایل<input className="in ltr" name="mobile" required /></label>
-              <label className="f">استان<select className="in" name="province" defaultValue="تهران">{provinces.map((p) => <option key={p}>{p}</option>)}</select></label>
-              <label className="f">شهر<input className="in" name="city" required /></label>
+              <label className="f">استان<select className="in" name="province" value={province} onChange={e => setProvince(e.target.value)}>{provinces.map((p) => <option key={p}>{p}</option>)}</select></label>
+              <label className="f">شهر<input className="in" name="city" value={city} onChange={e => setCity(e.target.value)} required /></label>
             </div>
             <label className="f">نشانی کامل<textarea className="in" name="address" required rows={2} /></label>
             <div className="g2">
@@ -73,7 +78,7 @@ export function ManualOrder({ variants, shipping, provinces }: { variants: V[]; 
               </select>
             </label>
             <label className="f">روش ارسال
-              <select className="in" name="shippingId">{shipping.map((s) => <option key={s.id} value={s.id}>{s.name} — {s.cost ? t(s.cost) : "رایگان"}</option>)}</select>
+              <select className="in" name="shippingId" required>{methods.map((s) => <option key={s.id} value={s.id}>{s.name} — {s.cost ? t(s.cost) : "رایگان"}</option>)}</select>
             </label>
             <label className="f">کد تخفیف (اختیاری)<input className="in ltr" name="coupon" /></label>
             <label className="f">تخفیف دستی (تومان، اختیاری)<input className="in ltr" name="manualDiscount" inputMode="numeric" /></label>

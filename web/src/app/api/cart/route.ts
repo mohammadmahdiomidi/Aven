@@ -7,7 +7,7 @@ import { readAttribution } from "@/lib/tracking";
 
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return forbidden();
-  const b = await body<{ items: CartInput; coupon?: string; giftCard?: string; province?: string; shippingId?: number; mobile?: string }>(req);
+  const b = await body<{ items: CartInput; coupon?: string; giftCard?: string; province?: string; city?: string; shippingId?: number; mobile?: string }>(req);
   if (b.giftCard) {
     const { ip } = await clientInfo();
     if (await rateLimited(`gcq:${ip}`, 30, 3600)) b.giftCard = "";
@@ -18,6 +18,7 @@ export async function POST(req: Request) {
     coupon: b.coupon,
     giftCard: b.giftCard,
     province: b.province,
+    city: b.city,
     shippingId: b.shippingId ? Number(b.shippingId) : null,
     customerId: c?.id ?? null,
     mobile: normalizeMobile(b.mobile || "") || c?.mobile,

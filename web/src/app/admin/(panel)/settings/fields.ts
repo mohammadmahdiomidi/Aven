@@ -37,6 +37,7 @@ export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "
       { k: "occasions", label: "مناسبت‌ها (با کاما) — کاشی‌های صفحهٔ اول و فیلتر", type: "csv", hint: "در صفحهٔ هر محصول تیک بزنید کدام مناسبت‌ها" },
       { k: "priceRanges", label: "مرزهای فیلتر قیمت (تومان، با کاما)", type: "csv", ltr: true },
       { k: "quickSize", label: "«سایز من چیه؟»: سقف وزن هر سایز (کیلوگرم)", type: "text", ltr: true, hint: "مثل XS:52,S:58,M:65,L:73,XL:200 — بر اساس قد و ترجیح فرم (جذب/آزاد) یک سایز جابه‌جا می‌شود" },
+      { k: "holidays", label: "تعطیلات ارسال و مرجوعی", type: "textarea", hint: "تاریخ شمسی مانند ۱۴۰۵/۰۱/۰۱، هر تاریخ در یک سطر. جمعه‌ها خودکار لحاظ می‌شوند." },
       { k: "deliveryMin", label: "تحویل تقریبی: از چند روز کاری بعد", type: "number" },
       { k: "deliveryMax", label: "تحویل تقریبی: تا چند روز کاری بعد (۰ = نمایش نده)", type: "number" },
       { k: "checkoutBadges", label: "نشان‌های اطمینان کنار دکمهٔ پرداخت (با کاما)", type: "csv" },
@@ -137,7 +138,7 @@ export const SECTIONS: Record<string, { title: string; key: "store" | "shop" | "
     key: "returns",
     fields: [
       { k: "enabled", label: "درخواست مرجوعی/تعویض از حساب مشتری", type: "bool" },
-      { k: "days", label: "مهلت (روز پس از تحویل)", type: "number" },
+      { k: "days", label: "مهلت پس از تحویل (حداقل ۷ روز کاری)", type: "number" },
       { k: "freeExchange", label: "تعویض سایز رایگان (نمایش در صفحهٔ محصول و مرجوعی)", type: "bool" },
       { k: "freeExchangeText", label: "متن تعویض رایگان", type: "text" },
       { k: "reasons", label: "دلیل‌ها (با کاما)", type: "csv" },

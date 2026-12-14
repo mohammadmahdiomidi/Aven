@@ -1,4 +1,5 @@
 import "@/styles/shop.css";
+import { policies } from "@/lib/policies";
 import { getAdmin } from "@/lib/auth";
 import { getActiveCountdown } from "@/lib/promo-cache";
 import { getSetting } from "@/lib/settings";
@@ -18,6 +19,9 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
     getActiveCountdown(),
   ]);
   if (store.comingSoon && !(await getAdmin())) return <ComingSoon />;
+  const { published, missing } = await policies();
+  const help = menu.footerHelp.filter(m => !missing.some(r => r.href === m.href));
+  help.push(...published.filter(r => !help.some(m => m.href === r.href)));
   const site = (process.env.SITE_URL || "").replace(/\/$/, "");
   return (
     <StoreProvider freeShippingOver={shop.freeShippingOver}>
@@ -61,7 +65,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
           </div>
           <div>
             <h4>راهنما</h4>
-            <ul>{menu.footerHelp.map((m) => <li key={m.href + m.label}><a href={m.href}>{m.label}</a></li>)}</ul>
+            <ul>{help.map((m) => <li key={m.href + m.label}><a href={m.href}>{m.label}</a></li>)}</ul>
           </div>
           <div>
             <h4>ارتباط</h4>

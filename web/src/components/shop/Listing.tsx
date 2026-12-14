@@ -38,7 +38,7 @@ export async function Listing({ category, sp, title, banner }: { category?: stri
   return (
     <>
     {banner ?? <PageStage title={heading} kicker={occ ? "Occasion" : sp.q ? "Search" : "Collection"} sub={`${items.length.toLocaleString("fa-IR")} قطعه`} />}
-    <div className="w band">
+    <div className="w band shop-list">
       <div className="filters">
         <div className="chips">
           <a className="chip" href={`/shop${qs({ q: undefined })}`} aria-current={!category && sp.sort !== "new" ? "true" : "false"}>همه</a>
@@ -53,7 +53,7 @@ export async function Listing({ category, sp, title, banner }: { category?: stri
               const on = sizes.includes(s);
               const next = on ? sizes.filter((x) => x !== s) : [...sizes, s];
               return (
-                <a key={s} className="chip sm" aria-pressed={on} href={`${base}${qs({ size: next.join(",") || undefined })}`}>{s}</a>
+                <a key={s} className="chip sm" aria-current={on} href={`${base}${qs({ size: next.join(",") || undefined })}`}>{s}</a>
               );
             })}
           </div>
@@ -86,7 +86,7 @@ export async function Listing({ category, sp, title, banner }: { category?: stri
                 <span>مناسبت</span>
                 <div className="chips">
                   {shop.occasions.map((o) => (
-                    <a key={o} className="chip sm" aria-pressed={occ === o} href={`${base}${qs({ occ: occ === o ? undefined : o })}`}>{o}</a>
+                    <a key={o} className="chip sm" aria-current={occ === o} href={`${base}${qs({ occ: occ === o ? undefined : o })}`}>{o}</a>
                   ))}
                 </div>
               </div>
@@ -99,7 +99,7 @@ export async function Listing({ category, sp, title, banner }: { category?: stri
                     const on = colorIds.includes(c.id);
                     const next = on ? colorIds.filter((x) => x !== c.id) : [...colorIds, c.id];
                     return (
-                      <a key={c.id} className="chip sm sw-chip" aria-pressed={on} href={`${base}${qs({ color: next.join(",") || undefined })}`}>
+                      <a key={c.id} className="chip sm sw-chip" aria-current={on} href={`${base}${qs({ color: next.join(",") || undefined })}`}>
                         <i style={{ background: c.hex }} />{c.name}
                       </a>
                     );
@@ -112,7 +112,7 @@ export async function Listing({ category, sp, title, banner }: { category?: stri
                 <span>قیمت (تومان)</span>
                 <div className="chips">
                   {ranges.map((r, i) => (
-                    <a key={i} className="chip sm" aria-pressed={pr === r} href={`${base}${qs({ price: pr === r ? undefined : String(i) })}`}>{rangeLabel(r)}</a>
+                    <a key={i} className="chip sm" aria-current={pr === r} href={`${base}${qs({ price: pr === r ? undefined : String(i) })}`}>{rangeLabel(r)}</a>
                   ))}
                 </div>
               </div>
@@ -122,7 +122,7 @@ export async function Listing({ category, sp, title, banner }: { category?: stri
                 <span>جنس</span>
                 <div className="chips">
                   {facets.fabrics.map((f) => (
-                    <a key={f} className="chip sm" aria-pressed={fabric === f} href={`${base}${qs({ fabric: fabric === f ? undefined : f })}`}>{f}</a>
+                    <a key={f} className="chip sm" aria-current={fabric === f} href={`${base}${qs({ fabric: fabric === f ? undefined : f })}`}>{f}</a>
                   ))}
                 </div>
               </div>
@@ -131,7 +131,7 @@ export async function Listing({ category, sp, title, banner }: { category?: stri
           </div>
         </details>
       )}
-      {items.length ? <ProductGrid items={items} /> : (
+      {items.length ? <ProductGrid items={items} prioritize /> : (
         <p className="empty">محصولی با این مشخصات پیدا نشد. <a href="/shop">همهٔ محصولات</a></p>
       )}
     </div>

@@ -255,6 +255,8 @@ export const shippingMethods = pgTable("shipping_methods", {
   description: text("description").notNull().default(""),
   cost: money("cost").notNull(),
   // all: همهٔ استان‌ها | فهرست استان‌ها با کاما (مثلاً «تهران»)
+  cities: text("cities").notNull().default(""),
+  cutoffHour: integer("cutoff_hour").notNull().default(0),
   provinces: text("provinces").notNull().default("all"),
   freeEligible: boolean("free_eligible").notNull().default(true), // مشمول ارسال رایگان بالای آستانه؟
   trackingUrl: text("tracking_url").notNull().default(""), // نشانی رهگیری با {code}، مثل https://tracking.post.ir/?id={code}
@@ -267,6 +269,7 @@ export const orders = pgTable(
   {
     id: serial("id").primaryKey(),
     number: text("number").notNull().unique(), // مثل AVN-10023
+    checkoutHash: text("checkout_hash").unique(),
     accessKey: text("access_key").notNull(), // برای دیدن سفارش و فاکتور بدون ورود
     customerId: integer("customer_id").references(() => customers.id, { onDelete: "set null" }),
     // pending_payment | paid | processing | shipped | delivered | cancelled | refunded | failed

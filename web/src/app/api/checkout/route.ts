@@ -1,4 +1,5 @@
 /** ثبت سفارش و رفتن به درگاه. همهٔ قیمت‌ها دوباره در سرور حساب می‌شوند. */
+import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { clientInfo, getCustomer, rateLimited } from "@/lib/auth";
 import { getDb, schema } from "@/lib/db";
@@ -11,6 +12,8 @@ import { getSetting } from "@/lib/settings";
 import { readAttribution } from "@/lib/tracking";
 
 type In = {
+  attempt?: string;
+  expectedTotal?: number;
   items: CartInput;
   coupon?: string;
   giftCard?: string;
@@ -49,16 +52,32 @@ export async function POST(req: Request) {
   if (!/^\d{10}$/.test(postcode)) errors.push("کد پستی باید ۱۰ رقم باشد.");
   if (errors.length) return json({ ok: false, message: errors.join(" ") }, 400);
 
+  // درخواست تکراری همان سبد و همان خریدار را پیش از محاسبهٔ مجدد موجودی بازیابی کن.
+  const checkoutHash = b.attempt && /^[a-f0-9-]{36}$/i.test(b.attempt)
+    ? createHash("sha256").update(JSON.stringify([customer?.id ?? null, b])).digest("hex")
+    : null;
+  const resume = (order: { number: string; accessKey: string }) =>
+    json({ ok: true, redirect: `/order/${order.number}?key=${order.accessKey}` });
+  if (checkoutHash) {
+    const db = await getDb();
+    const previous = await db.query.orders.findFirst({ where: eq(schema.orders.checkoutHash, checkoutHash) });
+    if (previous) return resume(previous);
+  }
   const attr = await readAttribution();
   const pricing = await priceCart(Array.isArray(b.items) ? b.items : [], {
     ref: attr.ref,
     coupon: b.coupon,
     giftCard: b.giftCard,
     province: b.province,
+    city: b.city,
     shippingId: b.shippingId ? Number(b.shippingId) : null,
     customerId: customer?.id ?? null,
     mobile,
   });
+  if ((b.shippingId && b.shippingId !== pricing.shippingId) ||
+      (b.expectedTotal !== undefined && pricing.total !== b.expectedTotal)) {
+    return json({ ok: false, message: "مبلغ یا روش ارسال تغییر کرده است. لطفاً خلاصهٔ سفارش را دوباره بررسی کنید.", pricing }, 409);
+  }
   if (!pricing.ok) return json({ ok: false, message: pricing.lines.find((l) => l.problem)?.problem ?? "سبد خرید یا روش ارسال معتبر نیست.", pricing }, 400);
   if (b.coupon && !pricing.coupon) return json({ ok: false, message: pricing.couponMessage, pricing }, 400);
   if (b.giftCard && !pricing.giftCard) return json({ ok: false, message: pricing.giftCardMessage, pricing }, 400);
@@ -84,7 +103,9 @@ export async function POST(req: Request) {
     customer?.id ?? null,
     gateway,
     attr,
+    checkoutHash,
   );
+  if (order.replayed) return resume(order);
 
   if (customer) {
     const db = await getDb();

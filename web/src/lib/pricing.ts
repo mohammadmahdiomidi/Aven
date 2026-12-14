@@ -6,6 +6,7 @@
  * - مالیات بر ارزش افزوده داخل قیمت: سهم = مبلغ × نرخ ÷ (۱۰۰ + نرخ)
  */
 import "server-only";
+import { calendar, servesDestination } from "./business-days";
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import { getMediaMap, imageUrl } from "./media";
@@ -61,7 +62,7 @@ export type Pricing = {
 
 export async function priceCart(
   input: CartInput,
-  opts: { coupon?: string; province?: string; shippingId?: number | null; customerId?: number | null; mobile?: string; giftCard?: string; ref?: string } = {},
+  opts: { coupon?: string; province?: string; city?: string; shippingId?: number | null; customerId?: number | null; mobile?: string; giftCard?: string; ref?: string } = {},
 ): Promise<Pricing> {
   const db = await getDb();
   const shop = await getSetting("shop");
@@ -214,8 +215,10 @@ export async function priceCart(
   const methods = await db.query.shippingMethods.findMany({ where: eq(schema.shippingMethods.isActive, true), orderBy: [asc(schema.shippingMethods.sort)] });
   const afterDiscount = subtotal - promoDiscount - refDiscount - discount;
   const freeByAmount = shop.freeShippingOver > 0 && afterDiscount >= shop.freeShippingOver;
+  const working = calendar(shop.holidays);
+  const nowShipping = new Date();
   const shipping = methods
-    .filter((m) => m.provinces === "all" || !opts.province || m.provinces.split(/[,،]/).map((s) => s.trim()).includes(opts.province))
+    .filter((m) => servesDestination(m, opts.province ?? "", opts.city ?? "", nowShipping, working))
     .map((m) => {
       const free = freeShipCoupon || (m.freeEligible && freeByAmount);
       return { id: m.id, name: m.name, description: m.description, cost: free ? 0 : m.cost, free };

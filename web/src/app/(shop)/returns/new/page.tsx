@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { getCustomer } from "@/lib/auth";
 import { getDb, schema } from "@/lib/db";
+import { returnDays } from "@/lib/business-days";
 import { canRequestReturn, RETURN_STATUS } from "@/lib/returns";
 import { getSetting } from "@/lib/settings";
 import { jdate } from "@/lib/format";
@@ -58,7 +59,7 @@ export default async function NewReturn({ searchParams }: { searchParams: Promis
   return (
     <div className="w band" style={{ maxWidth: 820 }}>
       <h1 className="page-title">مرجوعی و تعویض</h1>
-      <p className="muted">سفارش <span className="ltr">{o.number}</span>. تا {cfg.days.toLocaleString("fa-IR")} روز پس از تحویل، کالای پوشیده‌نشده با برچسب سالم را می‌توانید بازگردانید یا سایزش را عوض کنید.</p>
+      <p className="muted">سفارش <span className="ltr">{o.number}</span>. تا {returnDays(cfg.days).toLocaleString("fa-IR")} روز کاری پس از تحویل، کالای پوشیده‌نشده با برچسب سالم را می‌توانید بازگردانید یا سایزش را عوض کنید.</p>
       {sp.err && <p className="err" role="alert">{sp.err}</p>}
       {sp.done && <div className="gift-box"><b>درخواست شما ثبت شد.</b>{"\n"}پس از بررسی، نتیجه و نشانی ارسال با پیامک اعلام می‌شود.</div>}
       {reqs.map((r) => (

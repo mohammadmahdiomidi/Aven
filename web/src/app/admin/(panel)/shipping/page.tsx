@@ -19,6 +19,8 @@ async function save(id: number | null, fd: FormData) {
   const provs = fd.getAll("provinces").map(String).filter((p) => PROVINCES.includes(p));
   const data = {
     name,
+    cities: str(fd, "cities", 500),
+    cutoffHour: Math.max(0, Math.min(23, int(fd, "cutoffHour"))),
     description: str(fd, "description", 200),
     cost: Math.max(0, int(fd, "cost")),
     provinces: bool(fd, "allProvinces") || !provs.length ? "all" : provs.join(","),
@@ -53,6 +55,12 @@ export default async function Shipping({ searchParams }: { searchParams: SP }) {
           <label className="f">هزینه (تومان؛ ۰ = رایگان)<input className="in ltr" name="cost" defaultValue={m?.cost ?? 0} /></label>
           <label className="f">ترتیب<input className="in ltr" name="sort" defaultValue={m?.sort ?? 0} /></label>
         </div>
+        <label className="f">شهرهای مجاز (با ویرگول، خالی یعنی همهٔ شهرهای استان‌های انتخابی)
+          <input className="in" name="cities" defaultValue={m?.cities} maxLength={500} placeholder="تهران، شهریار" />
+        </label>
+        <label className="f">پایان پذیرش ارسال همان‌روز به وقت تهران (صفر یعنی بدون محدودیت روز و ساعت)
+          <input className="in" name="cutoffHour" type="number" min="0" max="23" defaultValue={m?.cutoffHour ?? 0} />
+        </label>
         <label className="f">توضیح (مثل «۱ تا ۲ روز کاری»)<input className="in" name="description" defaultValue={m?.description} /></label>
         <label className="f">نشانی رهگیری (اختیاری؛ {"{code}"} = کد رهگیری)<input className="in ltr" name="trackingUrl" defaultValue={m?.trackingUrl} placeholder="https://tracking.post.ir/?id={code}" /><span className="h">مشتری در صفحهٔ سفارش دکمهٔ «رهگیری مرسوله» می‌بیند.</span></label>
         <details>

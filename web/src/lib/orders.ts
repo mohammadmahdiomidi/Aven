@@ -30,43 +30,54 @@ export async function addEvent(orderId: number, message: string, adminId?: numbe
   await db.insert(schema.orderEvents).values({ orderId, message, adminId: adminId ?? null });
 }
 
-export async function createOrder(d: CheckoutData, pricing: Pricing, customerId: number | null, gateway: string, attr: { source?: string; campaign?: string } = {}) {
+export async function createOrder(d: CheckoutData, pricing: Pricing, customerId: number | null, gateway: string, attr: { source?: string; campaign?: string } = {}, checkoutHash: string | null = null) {
   const db = await getDb();
-  const ship = pricing.shipping.find((s) => s.id === pricing.shippingId);
-  const [o] = await db
-    .insert(schema.orders)
-    .values({
-      number: `TMP-${randomKey(8)}`,
-      accessKey: randomKey(16),
-      customerId,
-      status: "pending_payment",
-      ...d,
-      giftNote: d.isGift ? d.giftNote.slice(0, 200) : "",
-      subtotal: pricing.subtotal,
-      discount: pricing.discount + pricing.promoDiscount + pricing.refDiscount,
-      promotion: pricing.promoName,
-      referrerId: pricing.referrerId,
-      source: attr.source ?? "",
-      campaign: attr.campaign ?? "",
-      shippingCost: pricing.shippingCost,
-      total: pricing.total,
-      vat: pricing.vat,
-      couponCode: pricing.coupon,
-      giftCardCode: pricing.giftCard,
-      giftCardAmount: pricing.giftCardAmount,
-      shippingMethod: ship?.name ?? "",
-      gateway,
-    })
-    .returning();
-  const number = `AVN-${10000 + o.id}`;
-  await db.update(schema.orders).set({ number }).where(eq(schema.orders.id, o.id));
-  await db.insert(schema.orderItems).values(
-    pricing.lines.map((l) => ({ orderId: o.id, productId: l.productId, variantId: l.variantId, name: l.name, size: l.size, color: l.color, price: l.price, qty: l.qty, image: l.image })),
-  );
-  await addEvent(o.id, "سفارش ثبت شد؛ در انتظار پرداخت");
-  if (pricing.promoName) await addEvent(o.id, `تخفیف خودکار: ${pricing.promoName}${pricing.promoDiscount ? ` (${pricing.promoDiscount.toLocaleString("fa-IR")} تومان)` : ""}`);
-  if (pricing.refDiscount) await addEvent(o.id, `تخفیف دعوت دوست: ${pricing.refDiscount.toLocaleString("fa-IR")} تومان`);
-  return { ...o, number };
+  return db.transaction(async (tx) => {
+    const ship = pricing.shipping.find((s) => s.id === pricing.shippingId);
+    const [o] = await tx
+      .insert(schema.orders)
+      .values({
+        number: `TMP-${randomKey(8)}`,
+        checkoutHash,
+        accessKey: randomKey(16),
+        customerId,
+        status: "pending_payment",
+        ...d,
+        giftNote: d.isGift ? d.giftNote.slice(0, 200) : "",
+        subtotal: pricing.subtotal,
+        discount: pricing.discount + pricing.promoDiscount + pricing.refDiscount,
+        promotion: pricing.promoName,
+        referrerId: pricing.referrerId,
+        source: attr.source ?? "",
+        campaign: attr.campaign ?? "",
+        shippingCost: pricing.shippingCost,
+        total: pricing.total,
+        vat: pricing.vat,
+        couponCode: pricing.coupon,
+        giftCardCode: pricing.giftCard,
+        giftCardAmount: pricing.giftCardAmount,
+        shippingMethod: ship?.name ?? "",
+        gateway,
+      })
+      .onConflictDoNothing({ target: schema.orders.checkoutHash })
+      .returning();
+    if (!o) {
+      if (!checkoutHash) throw new Error("Order creation failed");
+      const [existing] = await tx.select().from(schema.orders).where(eq(schema.orders.checkoutHash, checkoutHash));
+      if (!existing) throw new Error("Order recovery failed");
+      return { ...existing, replayed: true };
+    }
+    const number = `AVN-${10000 + o.id}`;
+    await tx.update(schema.orders).set({ number }).where(eq(schema.orders.id, o.id));
+    await tx.insert(schema.orderItems).values(
+      pricing.lines.map((l) => ({ orderId: o.id, productId: l.productId, variantId: l.variantId, name: l.name, size: l.size, color: l.color, price: l.price, qty: l.qty, image: l.image })),
+    );
+    const record = (message: string) => tx.insert(schema.orderEvents).values({ orderId: o.id, message });
+    await record("سفارش ثبت شد؛ در انتظار پرداخت");
+    if (pricing.promoName) await record(`تخفیف خودکار: ${pricing.promoName}${pricing.promoDiscount ? ` (${pricing.promoDiscount.toLocaleString("fa-IR")} تومان)` : ""}`);
+    if (pricing.refDiscount) await record(`تخفیف دعوت دوست: ${pricing.refDiscount.toLocaleString("fa-IR")} تومان`);
+    return { ...o, number, replayed: false };
+  });
 }
 
 /** پرداخت موفق: تغییر وضعیت اتمی (جلوگیری از پردازش تکراری هم‌زمان)، کم کردن موجودی (یک بار)، شمارش کد تخفیف، پیامک و ایمیل. */

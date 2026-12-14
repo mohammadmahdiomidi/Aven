@@ -723,3 +723,30 @@ html:not([data-motion="off"]) .rail-panel { animation: rise .6s cubic-bezier(.2,
 
 /* گالری با یک عکس: بدون ستون بندانگشتی */
 .gal.one { grid-template-columns: minmax(0, 1fr); }
+
+.co-policies { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 14px; }
+.co-policies a { padding-block: 10px; }
+@media (max-width: 820px) {
+  /* پشتیبانی در جریان صفحه باشد تا نام لباس یا فرم نشانی را نپوشاند. */
+  .help-fab { position: static; display: flex; margin: 16px auto 110px; width: fit-content; padding: 8px 18px; border-radius: 0; font-size: 14px; }
+  .pstage:has(+ .shop-list) { padding-top: 16px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+  .pstage:has(+ .shop-list) .kick { display: none; }
+  .pstage:has(+ .shop-list) .page-title { font-size: 22px; margin: 0; }
+  .pstage + .shop-list.band { padding-top: 10px; }
+  .shop-list .filters { margin-bottom: 10px; padding-bottom: 8px; gap: 8px; }
+  .shop-list .filters > .chips { flex-wrap: nowrap; overflow-x: auto; gap: 5px; }
+  .shop-list .filters > .chips:first-child { flex-basis: 100%; }
+  .shop-list .filters .chip { flex: none; padding: 5px 10px; }
+  .shop-list .sizes-f { flex: 1; }
+  .shop-list .sizes-f .chip { min-width: 34px; padding-inline: 5px; }
+  .shop-list .sort { max-width: 112px; padding-inline: 5px; font-size: 14px; }
+  .shop-list .more-f { margin: 0 0 12px; }
+  .shop-list .more-f summary { padding-bottom: 8px; }
+}
+.pi .price { display: flex; flex-wrap: wrap; column-gap: 6px; }
+.pi .price del { margin-inline-end: 0; }
+@media (max-width: 600px) {
+  .shop-list .filters > .chips:first-child { gap: 4px; }
+  .shop-list .sizes-f { gap: 3px; }
+  .shop-list .sizes-f .chip { min-width: 30px; }
+}

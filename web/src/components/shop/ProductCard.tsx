@@ -4,13 +4,13 @@ import { WishButton } from "./Client";
 
 const toman = (n: number) => `${n.toLocaleString("fa-IR")} تومان`;
 
-export function ProductCard({ p }: { p: CardProduct }) {
+export function ProductCard({ p, priority }: { p: CardProduct; priority?: boolean }) {
   return (
     <li className="pc">
       <a className="ph" href={`/p/${p.slug}`} aria-label={p.name}>
         {p.image ? (
           <>
-            <img src={p.image} srcSet={p.imageSet || undefined} sizes="(max-width:600px) 50vw, (max-width:980px) 33vw, 300px" alt="" loading="lazy" />
+            <img src={p.image} srcSet={p.imageSet || undefined} sizes="(max-width:600px) 50vw, (max-width:980px) 33vw, 300px" alt="" loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} />
             {p.hoverImage && <img className="alt" src={p.hoverImage} alt="" loading="lazy" aria-hidden="true" />}
           </>
         ) : (
@@ -44,11 +44,11 @@ export function ProductCard({ p }: { p: CardProduct }) {
   );
 }
 
-export function ProductGrid({ items }: { items: CardProduct[] }) {
+export function ProductGrid({ items, prioritize = false }: { items: CardProduct[]; prioritize?: boolean }) {
   return (
     <ul className="grid">
-      {items.map((p) => (
-        <ProductCard key={p.id} p={p} />
+      {items.map((p, index) => (
+        <ProductCard key={p.id} p={p} priority={prioritize && index < 2} />
       ))}
     </ul>
   );
